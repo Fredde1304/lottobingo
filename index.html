@@ -39,10 +39,11 @@ select,input[type=text]{background:var(--bg);border:1px solid var(--line);border
 .nums{display:flex;gap:3px;flex-wrap:nowrap;max-width:360px}
 .grid div{background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:8px 0;text-align:center}
 .grid div.on{background:var(--acc);color:var(--acc-tx);border-color:var(--acc)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .nums b{background:#000;color:#fff;border-color:#6b7380}}:root[data-theme="dark"] .nums b{background:#000;color:#fff;border-color:#6b7380}
 .nums b.hit{background:#0b63ce;color:#fff;border-color:#08408a;box-shadow:inset 0 0 0 1px #fff}
-.nums b.miss{background:#fff;color:#000;border-color:#c9ced4}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .nums b.miss{background:#000;color:#fff;border-color:#3a4047}}
-:root[data-theme="dark"] .nums b.miss{background:#000;color:#fff;border-color:#3a4047}
+.nums b.miss{background:#fff;color:#000;border-color:#8a939c}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .nums b.miss{background:#000;color:#fff;border-color:#6b7380}}
+:root[data-theme="dark"] .nums b.miss{background:#000;color:#fff;border-color:#6b7380}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .nums b.hit{background:#1f78ff;color:#fff;border-color:#9cc6ff;box-shadow:none}}
 :root[data-theme="dark"] .nums b.hit{background:#1f78ff;color:#fff;border-color:#9cc6ff;box-shadow:none}
 .pl.bingo{animation:bingo 1s ease-in-out infinite;border-radius:10px;padding-left:8px;padding-right:8px}
@@ -51,7 +52,7 @@ select,input[type=text]{background:var(--bg);border:1px solid var(--line);border
 :root[data-theme="dark"] .pl.bingo{animation-name:bingod}
 @keyframes bingod{0%,100%{background:transparent;box-shadow:none}50%{background:#16305a;box-shadow:0 0 0 2px #7cb6ff}}
 @media (prefers-reduced-motion:reduce){.pl.bingo{animation:none;background:#d6e6ff}}
-.nums b{background:var(--bg);border:1px solid var(--line);border-radius:999px;flex:1 1 0;min-width:1.55rem;max-width:2.3rem;text-align:center;padding:2px 0;font-size:.88rem;font-weight:700;line-height:1.35}
+.nums b{background:#fff;color:#000;border:1px solid #8a939c;border-radius:999px;flex:1 1 0;min-width:1.55rem;max-width:2.3rem;text-align:center;padding:2px 0;font-size:.88rem;font-weight:700;line-height:1.35}
 .pl{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
 .pl:first-of-type{border-top:0}
 .in{color:var(--ok);font-weight:600}.out{color:var(--mut)}.pend{color:var(--mut)}
@@ -66,7 +67,8 @@ input[type=password],input[type=datetime-local],input[type=date]{background:var(
 button.pen{background:transparent;color:var(--tx);border:1px solid var(--line);border-radius:999px;width:36px;height:36px;padding:0;font-size:1.05rem;flex:0 0 auto}
 .drow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.drow:first-of-type{border-top:0}
 .dn{font-size:1.6rem;font-weight:800;line-height:1;min-width:2.1rem;text-align:right;color:var(--acc)}.dd{font-weight:700;min-width:3.1rem;font-size:.95rem}
-.drow .nums{flex:1 1 auto;max-width:none;gap:3px}.drow .nums b{flex:0 0 1.75rem;width:1.75rem;min-width:0;max-width:none}
+.drow .nums{flex:1 1 auto;max-width:none;gap:4px}.drow .nums b{flex:0 0 1.8rem;width:1.8rem;min-width:0;max-width:none;background:#0b63ce;color:#fff;border-color:#08408a;font-size:.92rem;padding:3px 0}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .drow .nums b{background:#1f78ff;color:#fff;border-color:#9cc6ff}}:root[data-theme="dark"] .drow .nums b{background:#1f78ff;color:#fff;border-color:#9cc6ff}
 button.trash{background:transparent;border:0;color:#d32f2f;padding:6px;margin-left:auto;line-height:0;border-radius:8px}button.trash:hover{background:rgba(211,47,47,.1)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) button.trash{color:#ff6b6b}}:root[data-theme="dark"] button.trash{color:#ff6b6b}
 .ovt{width:100%;border-collapse:collapse}.ovt td{padding:7px 0;border-top:1px solid var(--line);vertical-align:middle}.ovt tr:first-child td{border-top:0}
