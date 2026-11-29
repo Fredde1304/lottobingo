@@ -101,7 +101,7 @@ function makeDb(){
 <script>
 (function(){
   var PICK=10, MAX=49, DRAW=6, ADMIN="fredde", HASH="9e94eecac93dbbd7dff7af2ccc539c4dfa6b4678d4387917e2be18aa52e6328c";
-  var S={players:[],loaded:false,tips:{},round:1,deadline:null,drawn:[],view:null,tab:"start",choosing:false,dlTxt:"",newOpen:false,nrDate:"",editRound:null,erTxt:"",nrTxt:"",ended:false,ptab:"ueb",active:true,rdraws:[],dsel:[],ddate:today(),names:{},draws:[],sess:null,sel:[],picking:false,admin:true,err:"",ln:"",lpw:"",nameTxt:"",pwTxt:"",rnTxt:null,aedit:null,asel:[]};
+  var S={players:[],loaded:false,tips:{},round:1,deadline:null,drawn:[],view:null,tab:"start",choosing:false,dlTxt:"",newOpen:false,nrDate:"",editRound:null,erTxt:"",nrTxt:"",ended:false,ptab:"ueb",active:true,rdraws:[],dsel:[],ddate:today(),names:{},draws:[],sess:null,sel:[],picking:false,admin:true,err:"",ln:"",lpw:"",nameTxt:"",pwTxt:"",rnTxt:null,aedit:null,asel:[],redit:null,raddSel:""};
   var db=null,timer=null,ADMINP={id:"admin",name:"Fredde"},dbErr="";
   function allP(){return [ADMINP].concat(S.players)}
   try{S.sess=JSON.parse(localStorage.getItem("sess")||"null")}catch(e){}
@@ -137,7 +137,7 @@ function makeDb(){
   function nextSunday19(){var d=new Date();d.setHours(19,0,0,0);while(d.getDay()!==0||d.getTime()<=Date.now())d.setDate(d.getDate()+1);return d.getTime()}
   function sha(t){return crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("")})}
   function phash(name,pw){return sha("tg2:"+name.trim().toLowerCase()+":"+pw)}
-  function setSess(v){S.sess=v;S.aedit=null;S.asel=[];S.err="";S.choosing=false;S.picking=false;S.sel=[];try{if(v)localStorage.setItem("sess",JSON.stringify(v));else localStorage.removeItem("sess")}catch(e){}render()}
+  function setSess(v){S.sess=v;S.aedit=null;S.asel=[];S.redit=null;S.err="";S.choosing=false;S.picking=false;S.sel=[];try{if(v)localStorage.setItem("sess",JSON.stringify(v));else localStorage.removeItem("sess")}catch(e){}render()}
   function saveRound(patch){return db.doc("config/round").set(Object.assign({n:S.round,deadline:S.deadline,draws:S.rdraws,active:S.active,ended:S.ended},patch))}
   function setNames(n,name){var m=Object.assign({},S.names);m[n]=name;return db.doc("config/names").set({m:m})}
   function dlg(o){return new Promise(function(res){if(document.getElementById("dlgW")){res(o.input?null:false);return}var w=document.createElement("div");w.id="dlgW";w.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50";w.innerHTML='<div class="card" style="max-width:420px;width:100%;margin:0"><p>'+esc(o.msg)+"</p>"+(o.input?'<input type="text" id="dlgIn" value="'+esc(o.def||"")+'">':"")+'<div class="row" style="margin-top:12px"><button id="dlgOk">'+(o.ok||"OK")+"</button>"+(o.cancel?'<button class="sec" id="dlgNo">Abbrechen</button>':"")+"</div></div>";document.body.appendChild(w);var inp=w.querySelector("#dlgIn");if(inp){inp.focus();inp.onkeydown=function(e){if(e.key==="Enter")w.querySelector("#dlgOk").click()}}function done(v){w.remove();res(v)}w.querySelector("#dlgOk").onclick=function(){done(o.input?inp.value:true)};var n=w.querySelector("#dlgNo");if(n)n.onclick=function(){done(o.input?null:false)}})}
@@ -150,13 +150,39 @@ function makeDb(){
     r.forEach(function(o){h+='<div class="pl"><div><b>'+fdate(o.x.date)+"</b><br>"+nums(o.x.numbers)+"</div>"+(adm?'<button class="del" data-act="ddel" data-i="'+o.i+'">Löschen</button>':"")+"</div>"});
     return h;
   }
+  function rdoc(r){return S.draws.filter(function(d){return d.round===r})[0]||null}
+  function pickGrid(act){var h='<p class="msg">Wähle '+PICK+" Zahlen ("+S.asel.length+"/"+PICK+').</p><div class="grid">';for(var i=1;i<=MAX;i++)h+='<button data-act="'+act+'" data-n="'+i+'" class="'+(S.asel.indexOf(i)>-1?"on":"")+'">'+i+"</button>";return h+"</div>"}
+  function curPlayersHtml(){
+    var h='<p class="msg" style="margin-top:12px"><b>Zahlen der Mitspieler</b></p>';
+    allP().forEach(function(p){
+      h+='<div class="pl"><div><b>'+esc(p.name)+"</b> · "+(joined(p.id)?'<span class="in">dabei</span><br>'+nums(tipOf(p.id).numbers,S.drawn):'<span class="pend">nicht dabei</span>')+'</div><button class="sec" data-act="aedit" data-id="'+esc(p.id)+'">Zahlen</button></div>'+(S.aedit===p.id?aEditHtml(p.id):"");
+    });
+    return h;
+  }
+  function pastPlayersHtml(r){
+    var d=rdoc(r),h='<p class="msg" style="margin-top:12px"><b>Zahlen der Mitspieler</b></p>';
+    if(!d)return h+'<p class="msg">Für diese Runde sind keine Daten gespeichert.</p>';
+    var E=S.redit&&S.redit.r===r?S.redit:null;
+    function ed(){return '<div class="card" style="margin:8px 0 0">'+pickGrid("rnum")+'<div class="row"><button data-act="rsave"'+(S.asel.length===PICK?"":" disabled")+'>Speichern</button><button class="sec" data-act="rclr">Auswahl leeren</button><button class="sec" data-act="rclose">Schließen</button></div></div>'}
+    if(!d.results.length)h+='<p class="msg">Niemand war dabei.</p>';
+    d.results.forEach(function(x,i){
+      h+='<div class="pl"><div><b>'+esc(x.name)+"</b> – "+hits(x.numbers,d.numbers)+" Treffer<br>"+nums(x.numbers,d.numbers)+'</div><span class="row"><button class="sec" data-act="redit" data-r="'+r+'" data-i="'+i+'">Zahlen</button><button class="del" data-act="rrm" data-r="'+r+'" data-i="'+i+'">Entfernen</button></span></div>'+(E&&E.i===i?ed():"");
+    });
+    var miss=allP().filter(function(p){return !d.results.some(function(x){return x.id===p.id||(!x.id&&x.name&&x.name.trim().toLowerCase()===p.name.trim().toLowerCase())})});
+    if(E&&E.pid){var pn=allP().filter(function(p){return p.id===E.pid})[0];h+='<p class="msg" style="margin-top:10px">Neu in dieser Runde: <b>'+esc(pn?pn.name:"")+"</b></p>"+ed()}
+    else if(miss.length){
+      h+='<div class="row" style="margin-top:10px"><select id="radd" style="width:auto;flex:1">'+miss.map(function(p){return '<option value="'+esc(p.id)+'"'+(S.raddSel===p.id?" selected":"")+">"+esc(p.name)+"</option>"}).join("")+'</select><button class="sec" data-act="raddgo" data-r="'+r+'">Spieler hinzufügen</button></div>';
+    }
+    return h;
+  }
   function editPanel(r){
     var cur=(r===S.round&&S.active),h='<div class="card" style="margin:8px 0 0;background:var(--bg)"><p class="msg">Name der Runde:</p><div class="row"><input type="text" id="er" maxlength="50" value="'+esc(S.erTxt)+'"></div>';
     if(cur)h+='<p class="msg" style="margin-top:12px">Spielbeginn / Tippabgabe bis:</p><div class="row"><input type="datetime-local" id="dl" value="'+esc(S.dlTxt)+'"></div>';
-    h+='<div class="row" style="margin-top:12px"><button data-act="saveedit">Speichern</button>';
+    h+='<div class="row" style="margin-top:12px"><button data-act="saveedit">Name'+(cur?" / Datum":"")+' speichern</button>';
     if(cur)h+=(S.ended?'<button class="sec" data-act="restartround">Wieder starten</button>':'<button class="sec" data-act="endround">Beenden</button>');
-    h+='<button class="del" data-act="'+(cur?"delcurrent":"delround")+'" data-r="'+r+'">Löschen</button><button class="sec" data-act="editround" data-r="'+r+'">Schließen</button></div></div>';
-    return h;
+    h+='<button class="del" data-act="'+(cur?"delcurrent":"delround")+'" data-r="'+r+'">Löschen</button><button class="sec" data-act="editround" data-r="'+r+'">Schließen</button></div>';
+    h+=cur?curPlayersHtml():pastPlayersHtml(r);
+    return h+"</div>";
   }
   function roundsListHtml(){
     var h='<div class="card"><h2>Alle Runden</h2>';
@@ -196,10 +222,10 @@ function makeDb(){
     var h="";
     h+="<!--SPLIT-->";
     h+='<div class="card"><h2>Mitspieler verwalten</h2><div class="row"><input type="text" id="newName" placeholder="Name" maxlength="40" value="'+esc(S.nameTxt)+'"><input type="text" id="newPw" placeholder="Passwort" maxlength="40" value="'+esc(S.pwTxt)+'"><button data-act="add">Anlegen</button></div><p class="msg">Nur angelegte Spieler können sich anmelden und mitspielen.</p>';
-    h+='<div class="pl"><div><b>'+esc(ADMINP.name)+'</b> (Admin) · '+(joined(ADMINP.id)?'<span class="in">dabei</span><br>'+nums(tipOf(ADMINP.id).numbers,S.drawn):'<span class="pend">nicht dabei</span>')+'</div><span class="row"><button class="sec" data-act="aedit" data-id="admin">Zahlen</button></span></div>'+(S.aedit==="admin"?aEditHtml("admin"):"");
+    h+='<div class="pl"><div><b>'+esc(ADMINP.name)+'</b> (Admin) · '+(joined(ADMINP.id)?'<span class="in">dabei</span><br>'+nums(tipOf(ADMINP.id).numbers,S.drawn):'<span class="pend">nicht dabei</span>')+"</div></div>";
     S.players.forEach(function(p){
       var st=joined(p.id)?'<span class="in">dabei</span>':'<span class="pend">nicht dabei</span>';
-      h+='<div class="pl"><div><b>'+esc(p.name)+"</b> · "+st+(joined(p.id)?"<br>"+nums(tipOf(p.id).numbers,S.drawn):"")+'</div><span class="row"><button class="sec" data-act="aedit" data-id="'+esc(p.id)+'">Zahlen</button><button class="sec" data-act="pw" data-id="'+esc(p.id)+'">Passwort</button><button class="del" data-act="rm" data-id="'+esc(p.id)+'">Entfernen</button></span></div>'+(S.aedit===p.id?aEditHtml(p.id):"");
+      h+='<div class="pl"><div><b>'+esc(p.name)+"</b> · "+st+(joined(p.id)?"<br>"+nums(tipOf(p.id).numbers,S.drawn):"")+'</div><span class="row"><button class="sec" data-act="pw" data-id="'+esc(p.id)+'">Passwort</button><button class="del" data-act="rm" data-id="'+esc(p.id)+'">Entfernen</button></span></div>';
     });
     var rn=S.rnTxt==null?rname(S.round):S.rnTxt;
     h+='</div><!--SPLIT--><div class="card"><h2>Spielrunde verwalten</h2><p class="msg">Name der Runde:</p><div class="row"><input type="text" id="rn" maxlength="50" value="'+esc(rn)+'"><button data-act="setname">Speichern</button></div>';
@@ -320,6 +346,7 @@ function makeDb(){
     if(e.key==="Enter"&&(e.target.id==="ln"||e.target.id==="lpw")){var b=document.querySelector('[data-act="login"]');if(b)b.click()}
   });
   document.addEventListener("change",function(e){
+    if(e.target.id==="radd"){S.raddSel=e.target.value;return}
     if(e.target.id==="rsel"){S.view=e.target.value==="cur"?null:+e.target.value;render()}
   });
   document.addEventListener("click",function(e){
@@ -327,7 +354,7 @@ function makeDb(){
     var a=b.dataset.act,id=b.dataset.id,me=S.sess?(S.sess.role==="player"?S.sess.id:"admin"):null;
     if(a==="reload"){location.reload();return}
     if(a==="logout"){setSess(null);return}
-    if(a==="tab"){S.tab=b.dataset.t;render();return}
+    if(a==="tab"){S.tab=b.dataset.t;S.aedit=null;S.redit=null;S.asel=[];render();return}
     if(a==="ptab"){S.ptab=b.dataset.t;render();return}
     if(a==="viewround"){S.view=+b.dataset.r;S.tab="start";render();return}
     if(a==="login"){
@@ -339,6 +366,31 @@ function makeDb(){
       return;
     }
     if(!db)return;
+    if(/^r(edit|num|save|clr|close|rm|addgo)$/.test(a)){
+      if(!isAdmin())return;
+      if(a==="rnum"){var kr=+b.dataset.n,ir=S.asel.indexOf(kr);if(ir>-1)S.asel.splice(ir,1);else if(S.asel.length<PICK)S.asel.push(kr);render();return}
+      if(a==="rclr"){S.asel=[];render();return}
+      if(a==="rclose"){S.redit=null;S.asel=[];render();return}
+      var rr=a==="rsave"?(S.redit&&S.redit.r):+b.dataset.r,dd0=rdoc(rr);if(!dd0)return;
+      if(a==="redit"){var ii=+b.dataset.i;if(S.redit&&S.redit.r===rr&&S.redit.i===ii){S.redit=null;S.asel=[]}else{S.redit={r:rr,i:ii};S.asel=dd0.results[ii].numbers.slice()}render();return}
+      if(a==="raddgo"){var sel=document.getElementById("radd"),pid=sel?sel.value:"";if(!pid)return;S.redit={r:rr,pid:pid};S.asel=[];render();return}
+      var res0=dd0.results.slice();
+      if(a==="rrm"){
+        var ix=+b.dataset.i,x0=res0[ix];if(!x0)return;
+        dlg({msg:x0.name+" aus "+rname(rr)+" entfernen?",cancel:true,ok:"Entfernen"}).then(function(ok){
+          if(!ok)return;res0.splice(ix,1);S.redit=null;S.asel=[];
+          return db.doc("draws/r"+rr).set(Object.assign({},dd0,{results:res0}));
+        }).catch(fail);return;
+      }
+      if(a==="rsave"){
+        if(S.asel.length!==PICK)return;
+        var nn3=S.asel.slice().sort(function(x,y){return x-y}),E=S.redit;
+        if(E.pid){var pp=allP().filter(function(p){return p.id===E.pid})[0];if(!pp)return;res0.push({id:pp.id,name:pp.name,numbers:nn3,hits:hits(nn3,dd0.numbers)})}
+        else{var old=res0[E.i];if(!old)return;res0[E.i]=Object.assign({},old,{numbers:nn3,hits:hits(nn3,dd0.numbers)})}
+        db.doc("draws/r"+rr).set(Object.assign({},dd0,{results:res0})).then(function(){S.redit=null;S.asel=[];render()}).catch(fail);
+      }
+      return;
+    }
     if(a==="aedit"||a==="anum"||a==="aold"||a==="aclr"||a==="asave"||a==="aclear"){
       if(!isAdmin())return;
       if(a==="aedit"){
@@ -418,7 +470,7 @@ function makeDb(){
       return pre.then(function(){return saveRound({n:nr,active:true,ended:false,deadline:(S.nrDate?new Date(S.nrDate).getTime():nextSunday19()),draws:[]})}).then(function(){S.rnTxt=null;S.nrTxt="";S.newOpen=false;if(nn2)return setNames(nr,nn2)}).catch(fail).then(function(){S.busy=false});
       });
     }else if(a==="editround"){
-      var er0=+b.dataset.r;S.editRound=S.editRound===er0?null:er0;S.erTxt=rname(er0);S.dlTxt=S.deadline?toInput(S.deadline):"";render();
+      var er0=+b.dataset.r;S.editRound=S.editRound===er0?null:er0;S.redit=null;S.aedit=null;S.asel=[];S.erTxt=rname(er0);S.dlTxt=S.deadline?toInput(S.deadline):"";render();
     }else if(a==="saveedit"){
       var er1=S.editRound,nm1=(S.erTxt||"").trim(),jobs=[];
       if(er1==null)return;
