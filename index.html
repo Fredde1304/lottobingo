@@ -18,7 +18,7 @@
 --bg:#f6f7f9;--card:#fff;--tx:#1b1f24;--mut:#6a737d;--line:#dde1e6;--acc:#2457d6;--acc-tx:#fff;--ok:#0a5bc4;--bad:#b54a00}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171a;--card:#1e2226;--tx:#e8eaed;--mut:#9aa3ad;--line:#333a41;--acc:#6f95ff;--acc-tx:#0b1220;--ok:#7cb6ff;--bad:#ffa45c}}
 :root[data-theme="dark"]{--bg:#14171a;--card:#1e2226;--tx:#e8eaed;--mut:#9aa3ad;--line:#333a41;--acc:#6f95ff;--acc-tx:#0b1220;--ok:#7cb6ff;--bad:#ffa45c}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 90px);scroll-padding-bottom:40px}
 *,*::before,*::after{box-sizing:inherit}
 body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
 main{max-width:680px;margin:0 auto;padding:16px}
@@ -67,6 +67,7 @@ input[type=password],input[type=datetime-local],input[type=date]{background:var(
 button.pen{background:transparent;color:var(--tx);border:1px solid var(--line);border-radius:999px;width:36px;height:36px;padding:0;font-size:1.05rem;flex:0 0 auto}
 .admsw{display:inline-flex;align-items:center;gap:5px;margin-left:10px;padding:3px 10px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--tx);font-size:.85rem;font-weight:600;cursor:pointer;vertical-align:middle}.admsw input{width:17px;height:17px;margin:0}
 body.kb main{padding-bottom:60vh}
+main input[type=text],main input[type=password]{font-size:16px;scroll-margin-top:90px;scroll-margin-bottom:40px}
 .drow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.drow:first-of-type{border-top:0}
 .dn{font-size:1.6rem;font-weight:800;line-height:1;min-width:2.1rem;text-align:right;color:var(--acc)}.dd{font-weight:700;min-width:3.1rem;font-size:.95rem}
 .drow .nums{flex:1 1 auto;max-width:none;gap:4px}.drow .nums b{flex:0 0 1.8rem;width:1.8rem;min-width:0;max-width:none;background:#0b63ce;color:#fff;border-color:#08408a;font-size:.92rem;padding:3px 0}
@@ -631,16 +632,9 @@ function makeDb(){
   // aufgeschobenes Neuzeichnen nachholen, sobald das Feld verlassen wird
   document.addEventListener("focusout",function(){setTimeout(function(){if(S.pendingRender&&!typing())render()},120)});
   // aktives Eingabefeld über der Tastatur sichtbar halten
-  // Tastatur (iPhone): unten Platz schaffen und das aktive Feld im sichtbaren Bereich halten
-  function keepVisible(t){
-    if(!t||!document.body.contains(t))return;
-    var vv=window.visualViewport,vh=vv?vv.height:window.innerHeight,r=t.getBoundingClientRect();
-    var top=vv?vv.offsetTop:0;
-    if(r.top<top+70||r.bottom>top+vh-30)window.scrollBy(0,r.top-(top+vh*0.3));
-  }
-  document.addEventListener("focusin",function(e){var t=e.target;if(t&&t.tagName==="INPUT"&&/^(text|password|number)$/.test(t.type)){document.body.classList.add("kb");setTimeout(function(){keepVisible(t)},300);setTimeout(function(){keepVisible(t)},700)}});
+  // Tastatur (iPhone): unten Platz schaffen, damit das iPhone das Feld selbst sauber in den sichtbaren Bereich scrollen kann
+  document.addEventListener("focusin",function(e){var t=e.target;if(t&&t.tagName==="INPUT"&&/^(text|password|number)$/.test(t.type))document.body.classList.add("kb")});
   document.addEventListener("focusout",function(){setTimeout(function(){if(!typing())document.body.classList.remove("kb")},250)});
-  if(window.visualViewport)window.visualViewport.addEventListener("resize",function(){if(typing())keepVisible(document.activeElement)});
   document.addEventListener("input",function(e){
     var i=e.target.id;
     if(i==="plA")S.plA=e.target.value;else if(i==="cpOld")S.cpOld=e.target.value;else if(i==="cpNew")S.cpNew=e.target.value;else if(i==="cpNew2")S.cpNew2=e.target.value;else if(i==="peName")S.peName=e.target.value;else if(i==="pePw")S.pePw=e.target.value;else if(i==="newName")S.nameTxt=e.target.value;else if(i==="newPw")S.pwTxt=e.target.value;
@@ -966,7 +960,7 @@ function makeDb(){
     var el=document.getElementById("ptr"),ic=el.querySelector(".ic"),tx=el.querySelector(".tx"),y0=null,dy=0,busy=false,TH=80;
     function show(d){var p=Math.min(d,TH*1.4);el.style.opacity=d>8?1:0;el.style.transform="translate(-50%,"+(p-60)+"px)";var go=d>=TH;el.classList.toggle("go",go);tx.textContent=go?"Loslassen zum Aktualisieren":"Zum Aktualisieren ziehen"}
     function reset(){el.style.transform="translate(-50%,-70px)";el.style.opacity=0;el.classList.remove("go")}
-    document.addEventListener("touchstart",function(e){if(busy||document.getElementById("dlgW")||e.touches.length!==1||window.scrollY>0){y0=null;return}y0=e.touches[0].clientY;dy=0},{passive:true});
+    document.addEventListener("touchstart",function(e){if(busy||document.getElementById("dlgW")||e.touches.length!==1||window.scrollY>0||(e.target&&/^(INPUT|SELECT|TEXTAREA|LABEL)$/.test(e.target.tagName))||typing()){y0=null;return}y0=e.touches[0].clientY;dy=0},{passive:true});
     document.addEventListener("touchmove",function(e){if(y0==null)return;if(window.scrollY>0){y0=null;reset();return}dy=(e.touches[0].clientY-y0)*0.6;if(dy>0)show(dy);else reset()},{passive:true});
     document.addEventListener("touchend",function(){if(y0==null)return;y0=null;
       if(dy>=TH){busy=true;el.classList.remove("go");el.classList.add("load");ic.textContent="↻";tx.textContent="Aktualisiere …";el.style.transform="translate(-50%,10px)";
