@@ -290,7 +290,7 @@ function makeDb(){
   function settingsHtml(){return '<div class="card"><h2>Passwort ändern</h2><p class="msg">Neues Passwort:</p><input type="text" id="cpNew" autocomplete="off" autocapitalize="off" spellcheck="false" value="'+esc(S.cpNew)+'"><p class="msg" style="margin-top:10px">Neues Passwort wiederholen:</p><input type="text" id="cpNew2" autocomplete="off" autocapitalize="off" spellcheck="false" value="'+esc(S.cpNew2)+'"><div class="row" style="margin-top:12px"><button data-act="cpsave">Speichern</button></div></div>'}
   function overviewHtml(me){
     var all=isAdmin()||locked(),ins=allP().filter(function(p){return joined(p.id)});
-    ins.sort(function(a,b){return all?hits(tipOf(b.id).numbers,S.drawn)-hits(tipOf(a.id).numbers,S.drawn):0});
+    ins.sort(function(a,b){return hits(tipOf(b.id).numbers,S.drawn)-hits(tipOf(a.id).numbers,S.drawn)||a.name.localeCompare(b.name,"de")});
     var h="";
     h+='<div class="card"><h2>Spieler in dieser Runde ('+ins.length+")</h2>";
     if(!all)h+='<p class="msg">Die Zahlen der anderen sind ab Spielbeginn sichtbar.</p>';
@@ -322,7 +322,7 @@ function makeDb(){
     sub.innerHTML='<select id="rsel" style="width:auto;max-width:100%">'+opts+"</select> · "+PICK+" aus "+MAX;
     var h='<div class="top"><span>Angemeldet als <b>'+(isAdmin()?esc(ADMINP.name):esc(me?me.name:"…"))+'</b></span><span class="row"><button class="sec" data-act="logout">Abmelden</button></span></div>';
     if(vd){
-      var r=vd.results.slice().sort(function(a,b){return b.hits-a.hits});
+      var r=vd.results.slice().sort(function(a,b){return hits(b.numbers,vd.numbers)-hits(a.numbers,vd.numbers)||String(a.name).localeCompare(String(b.name),"de")});
       h+='<div class="card"><div class="pl" style="border:0;padding:0"><h2 style="margin:0">'+esc(rname(vd.round))+"</h2>"+'</div><p class="msg">Abgeschlossene Runde – nur Ansicht.</p></div>';
       h+='<div class="card"><h2>Spieler in dieser Runde ('+r.length+")</h2>";
       if(!r.length)h+='<p class="msg">Niemand war dabei.</p>';

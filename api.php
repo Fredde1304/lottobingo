@@ -40,7 +40,8 @@ $in = json_decode($body);
 if (!is_object($in) || !isset($in->op)) fail(400, 'Ungültige Anfrage.');
 
 // ---- Passwörter: werden getrennt in data/passwords.json gespeichert und nur an den Admin herausgegeben ----
-if ($in->op === 'setpw' || $in->op === 'pwlist') {
+if ($in->op === 'setpw' || $in->op === 'pwlist' || $in->op === 'login') {
+    $tokfile = $dir . '/tokens.json';
     $pwfile = $dir . '/passwords.json';
     $ADMIN_DEFAULT = '9e94eecac93dbbd7dff7af2ccc539c4dfa6b4678d4387917e2be18aa52e6328c';
     $low = function ($t) { $t = trim((string)$t); return function_exists('mb_strtolower') ? mb_strtolower($t, 'UTF-8') : strtolower($t); };
@@ -66,6 +67,23 @@ if ($in->op === 'setpw' || $in->op === 'pwlist') {
     $pws = file_exists($pwfile) ? json_decode((string)@file_get_contents($pwfile)) : null;
     if (!is_object($pws)) $pws = new stdClass();
     $isAdmin = ($arole === 'admin' && $adminOk($db, $apw));
+    $toks = file_exists($tokfile) ? json_decode((string)@file_get_contents($tokfile), true) : null;
+    if (!is_array($toks)) $toks = [];
+
+    if ($in->op === 'login') {
+        $id = isset($in->id) ? (string)$in->id : '';
+        $ok = $playerOk($db, $id, isset($in->pw) ? (string)$in->pw : '');
+        if (!$ok) { flock($fp, LOCK_UN); fail(403, 'Name oder Passwort ist falsch.'); }
+        $tok = bin2hex(random_bytes(24));
+        $toks[$tok] = ['id' => $id, 't' => time()];
+        if (count($toks) > 300) { uasort($toks, function ($a, $b) { return $b['t'] - $a['t']; }); $toks = array_slice($toks, 0, 300, true); }
+        @file_put_contents($tokfile, json_encode($toks), LOCK_EX);
+        flock($fp, LOCK_UN); fclose($fp);
+        echo json_encode(['ok' => true, 'token' => $tok]);
+        exit;
+    }
+    $atok = isset($auth->token) ? (string)$auth->token : '';
+    $tokOk = function ($id) use ($toks, $atok) { return $atok !== '' && isset($toks[$atok]['id']) && $toks[$atok]['id'] === $id; };
 
     if ($in->op === 'pwlist') {
         flock($fp, LOCK_UN); fclose($fp);
@@ -85,8 +103,8 @@ if ($in->op === 'setpw' || $in->op === 'pwlist') {
         $db->config->admin->ph = hash('sha256', 'tg1:' . $new);
     } else {
         if (!preg_match('/^[A-Za-z0-9_-]{1,64}$/', $id) || !isset($db->players->$id)) { flock($fp, LOCK_UN); fail(404, 'Spieler nicht gefunden.'); }
-        $self = ($arole === 'player' && isset($auth->id) && (string)$auth->id === $id && $playerOk($db, $id, $apw));
-        if (!$isAdmin && !$self) { flock($fp, LOCK_UN); fail(403, $arole === 'player' ? 'Das bisherige Passwort ist falsch.' : 'Admin-Passwort ist falsch.'); }
+        $self = ($arole === 'player' && isset($auth->id) && (string)$auth->id === $id && ($tokOk($id) || $playerOk($db, $id, $apw)));
+        if (!$isAdmin && !$self) { flock($fp, LOCK_UN); fail(403, $arole === 'player' ? 'Bitte einmal ab- und wieder anmelden und es dann erneut versuchen.' : 'Admin-Passwort ist falsch.'); }
         $p = $db->players->$id;
         $p->ph = hash('sha256', 'tg2:' . $low($p->name) . ':' . $new);
         $p->hn = $p->name;
