@@ -115,7 +115,7 @@ function makeDb(){
 <script>
 (function(){
   var PICK=10, MAX=49, DRAW=6, ADMIN="fredde", HASH="9e94eecac93dbbd7dff7af2ccc539c4dfa6b4678d4387917e2be18aa52e6328c";
-  var S={players:[],loaded:false,tips:{},round:1,deadline:null,drawn:[],view:null,tab:"start",choosing:false,dlTxt:"",newOpen:false,nrDate:"",editRound:null,erTxt:"",nrTxt:"",ended:false,ptab:"ueb",active:true,rdraws:[],dsel:[],ddate:today(),names:{},draws:[],sess:null,sel:[],picking:false,admin:true,err:"",ln:"",lpw:"",nameTxt:"",pwTxt:"",rnTxt:null,aedit:null,asel:[],redit:null,raddSel:"",pedit:null,peName:"",pePw:"",apw:null,pwl:null,cpOpen:false,cpOld:"",cpNew:"",cpNew2:""};
+  var S={players:[],loaded:false,tips:{},round:1,deadline:null,drawn:[],view:null,tab:"start",choosing:false,dlTxt:"",newOpen:false,nrDate:"",editRound:null,erTxt:"",nrTxt:"",ended:false,ptab:"ueb",active:true,rdraws:[],dsel:[],ddate:today(),names:{},draws:[],sess:null,sel:[],picking:false,admin:true,err:"",ln:"",lpw:"",nameTxt:"",pwTxt:"",rnTxt:null,aedit:null,asel:[],redit:null,raddSel:"",pedit:null,peName:"",pePw:"",apw:null,pwl:null,online:{},onNow:0,cpOpen:false,cpOld:"",cpNew:"",cpNew2:""};
   var db=null,timer=null,ADMINP={id:"admin",name:"Fredde"},dbErr="";
   function allP(){return [ADMINP].concat(S.players)}
   try{S.sess=JSON.parse(localStorage.getItem("sess")||"null")}catch(e){}
@@ -151,13 +151,22 @@ function makeDb(){
   function nextSunday19(){var d=new Date();d.setHours(19,0,0,0);while(d.getDay()!==0||d.getTime()<=Date.now())d.setDate(d.getDate()+1);return d.getTime()}
   function sha(t){return crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("")})}
   function phash(name,pw){return sha("tg2:"+name.trim().toLowerCase()+":"+pw)}
-  function setSess(v){S.sess=v;S.apw=null;S.pwl=null;S.cpOpen=false;S.cpOld=S.cpNew=S.cpNew2="";S.aedit=null;S.asel=[];S.redit=null;S.err="";S.choosing=false;S.picking=false;S.sel=[];try{if(v)localStorage.setItem("sess",JSON.stringify(v));else localStorage.removeItem("sess")}catch(e){}render()}
+  function setSess(v){S.sess=v;if(v)setTimeout(function(){ping()},0);S.apw=null;S.pwl=null;S.cpOpen=false;S.cpOld=S.cpNew=S.cpNew2="";S.aedit=null;S.asel=[];S.redit=null;S.err="";S.choosing=false;S.picking=false;S.sel=[];try{if(v)localStorage.setItem("sess",JSON.stringify(v));else localStorage.removeItem("sess")}catch(e){}render()}
   function saveRound(patch){return db.doc("config/round").set(Object.assign({n:S.round,deadline:S.deadline,draws:S.rdraws,active:S.active,ended:S.ended},patch))}
   function setNames(n,name){var m=Object.assign({},S.names);m[n]=name;return db.doc("config/names").set({m:m})}
   function dlg(o){return new Promise(function(res){if(document.getElementById("dlgW")){res(o.input?null:false);return}var w=document.createElement("div");w.id="dlgW";w.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50";w.innerHTML='<div class="card" style="max-width:420px;width:100%;margin:0"><p>'+esc(o.msg)+"</p>"+(o.input?'<input type="'+(o.pw?"password":"text")+'" id="dlgIn" value="'+esc(o.def||"")+'">':"")+'<div class="row" style="margin-top:12px"><button id="dlgOk">'+(o.ok||"OK")+"</button>"+(o.cancel?'<button class="sec" id="dlgNo">Abbrechen</button>':"")+"</div></div>";document.body.appendChild(w);var inp=w.querySelector("#dlgIn");if(inp){inp.focus();inp.onkeydown=function(e){if(e.key==="Enter")w.querySelector("#dlgOk").click()}}function done(v){w.remove();res(v)}w.querySelector("#dlgOk").onclick=function(){done(o.input?inp.value:true)};var n=w.querySelector("#dlgNo");if(n)n.onclick=function(){done(o.input?null:false)}})}
   function note(m){return dlg({msg:m})}
   function fail(e){note("Das hat nicht geklappt: "+((e&&e.message)||e))}
   function post(o){return fetch("api.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(o)}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok||!j.ok){var er=new Error(j.error||("Server antwortet mit Fehler "+r.status));er.status=r.status;throw er}return j})})}
+  function myId(){return S.sess?(S.sess.role==="admin"?"admin":S.sess.id):null}
+  function ping(off){var id=myId();if(!id)return Promise.resolve();return post({op:"ping",id:id,off:!!off}).catch(function(){})}
+  function loadOnline(){return post({op:"online"}).then(function(j){var o=j.online||{},sg=JSON.stringify(o);if(sg!==S.onSig){S.onSig=sg;S.online=o;S.onNow=j.now;S.onDelta=Date.now()/1000-j.now;render()}}).catch(function(){})}
+  function onStat(id){
+    var o=S.online[id];if(!o)return '<span class="pend">noch nie online</span>';
+    var now=Date.now()/1000-(S.onDelta||0);
+    if(!o.off&&now-o.t<75)return '<span class="in">● online</span>';
+    return '<span class="pend">zuletzt online '+new Date(o.t*1000).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",year:"2-digit",hour:"2-digit",minute:"2-digit"})+' Uhr</span>';
+  }
   function getApw(){
     if(S.apw)return Promise.resolve(S.apw);
     return dlg({msg:"Bitte gib zur Bestätigung dein Admin-Passwort ein:",input:true,pw:true,cancel:true,ok:"OK"}).then(function(x){if(!x)throw new Error("abgebrochen");S.apw=x;return x});
@@ -248,9 +257,9 @@ function makeDb(){
     var h="";
     h+="<!--SPLIT-->";
     h+='<div class="card"><h2>Mitspieler verwalten</h2><div class="row"><input type="text" id="newName" placeholder="Name" maxlength="40" value="'+esc(S.nameTxt)+'"><input type="text" id="newPw" placeholder="Passwort" maxlength="40" value="'+esc(S.pwTxt)+'"><button data-act="add">Anlegen</button></div><p class="msg">Nur angelegte Spieler können sich anmelden und mitspielen.</p><div class="row" style="margin-bottom:6px"><button class="sec" data-act="pwshow">'+(S.pwl?"Passwörter ausblenden":"Passwörter anzeigen")+'</button></div>';
-    h+='<div class="pl"><div><b>'+esc(ADMINP.name)+'</b> (Admin)'+(S.pwl?'<br><span class="msg">Passwort: '+(S.pwl["admin"]!=null?'<b style="font-family:ui-monospace,monospace">'+esc(S.pwl["admin"])+'</b>':'unbekannt (bitte unter „Bearbeiten“ neu setzen)')+'</span>':"")+'</div><span class="row"><button class="sec" data-act="pedit" data-id="admin">Bearbeiten</button></span></div>'+(S.pedit==="admin"?peditHtml("admin"):"");
+    h+='<div class="pl"><div><b>'+esc(ADMINP.name)+'</b> (Admin) · '+onStat("admin")+(S.pwl?'<br><span class="msg">Passwort: '+(S.pwl["admin"]!=null?'<b style="font-family:ui-monospace,monospace">'+esc(S.pwl["admin"])+'</b>':'unbekannt (bitte unter „Bearbeiten“ neu setzen)')+'</span>':"")+'</div><span class="row"><button class="sec" data-act="pedit" data-id="admin">Bearbeiten</button></span></div>'+(S.pedit==="admin"?peditHtml("admin"):"");
     S.players.forEach(function(p){
-      h+='<div class="pl"><div><b>'+esc(p.name)+"</b>"+(S.pwl?'<br><span class="msg">Passwort: '+(S.pwl[p.id]!=null?'<b style="font-family:ui-monospace,monospace">'+esc(S.pwl[p.id])+'</b>':'unbekannt (bitte unter „Bearbeiten“ neu setzen)')+'</span>':"")+'</div><span class="row"><button class="sec" data-act="pedit" data-id="'+esc(p.id)+'">Bearbeiten</button><button class="del" data-act="rm" data-id="'+esc(p.id)+'">Entfernen</button></span></div>';
+      h+='<div class="pl"><div><b>'+esc(p.name)+"</b> · "+onStat(p.id)+(S.pwl?'<br><span class="msg">Passwort: '+(S.pwl[p.id]!=null?'<b style="font-family:ui-monospace,monospace">'+esc(S.pwl[p.id])+'</b>':'unbekannt (bitte unter „Bearbeiten“ neu setzen)')+'</span>':"")+'</div><span class="row"><button class="sec" data-act="pedit" data-id="'+esc(p.id)+'">Bearbeiten</button><button class="del" data-act="rm" data-id="'+esc(p.id)+'">Entfernen</button></span></div>';
       if(S.pedit===p.id)h+=peditHtml(p.id);
     });
     var rn=S.rnTxt==null?rname(S.round):S.rnTxt;
@@ -380,8 +389,8 @@ function makeDb(){
     var b=e.target.closest("button[data-act]");if(!b)return;
     var a=b.dataset.act,id=b.dataset.id,me=S.sess?(S.sess.role==="player"?S.sess.id:"admin"):null;
     if(a==="reload"){location.reload();return}
-    if(a==="logout"){setSess(null);return}
-    if(a==="tab"){S.tab=b.dataset.t;S.pedit=null;S.aedit=null;S.redit=null;S.asel=[];render();return}
+    if(a==="logout"){ping(true);setSess(null);return}
+    if(a==="tab"){S.tab=b.dataset.t;if(S.tab==="spieler")loadOnline();S.pedit=null;S.aedit=null;S.redit=null;S.asel=[];render();return}
     if(a==="ptab"){S.ptab=b.dataset.t;S.cpOld=S.cpNew=S.cpNew2="";render();return}
     if(a==="viewround"){S.view=+b.dataset.r;S.tab="start";render();return}
     if(a==="login"){
@@ -628,6 +637,10 @@ function makeDb(){
   render();
   makeDb().then(function(d){
     db=d;
+    ping();
+    setInterval(function(){if(!document.hidden)ping()},30000);
+    setInterval(function(){if(isAdmin()&&!document.hidden&&(S.tab==="spieler"))loadOnline()},10000);
+    document.addEventListener("visibilitychange",function(){if(!document.hidden){ping();if(isAdmin())loadOnline()}});
     db.collection("players").orderBy("created").onSnapshot(function(s){S.players=s.docs.map(function(d){return Object.assign({id:d.id},d.data())});S.loaded=true;render()});
     db.collection("tips").onSnapshot(function(s){var m={};s.docs.forEach(function(d){m[d.id]=d.data()});S.tips=m;render()});
     db.collection("draws").onSnapshot(function(s){S.draws=s.docs.map(function(d){return d.data()}).filter(function(d){return d&&d.results});render()});
