@@ -290,22 +290,39 @@ function makeDb(){
     var out=[];for(var d=new Date(end);d>=start;d.setDate(d.getDate()-7)){var k=ymd(d);if(!used[k])out.push(k)}
     return out;
   }
+  function sameNums(a,b){return !!a&&!!b&&a.length===b.length&&a.every(function(x,i){return x===b[i]})}
   function importLotto(manual){
     if(!db||!isAdmin()||!S.active||S.ended||S.importing)return Promise.resolve();
-    S.importing=true;
+    S.importing=true;render();
     return post({op:"lotto",force:!!manual}).then(function(j){
-      S.lottoAt=j.fetched;
-      var td=ymd(new Date()),src=j.draws||{};
-      var c=freeSaturdays().filter(function(d){return d<=td&&src[d]});
-      if(!c.length){if(manual)note("Keine neuen Samstags-Ziehungen gefunden. Die Quelle wird meist am Tag nach der Ziehung aktualisiert.");return}
-      c.sort();
-      var l=S.rdraws.concat(c.map(function(d){return{date:d,numbers:src[d].slice()}}));
+      S.lottoAt=j.fetched;S.fastAt=j.fastFetched;S.fastErr=j.fastError||null;
+      var td=ymd(new Date()),A=j.draws||{},F=j.fast||{},auto=[],sug=[],conf=[];
+      freeSaturdays().filter(function(d){return d<=td}).forEach(function(d){
+        var a=A[d],f=F[d];
+        if(a&&f&&!sameNums(a,f))conf.push({d:d,a:a,f:f});
+        else if(a)auto.push({d:d,n:a});          // Archiv (bestätigt bzw. schnelle Quelle hat den Tag nicht)
+        else if(f)sug.push({d:d,n:f});           // nur schnelle Quelle -> Vorschlag
+      });
+      S.lottoSug=sug;S.lottoConf=conf;
+      if(!auto.length){render();if(manual&&!sug.length&&!conf.length)note("Keine neuen Samstags-Ziehungen gefunden.");return}
+      auto.sort(function(x,y){return x.d<y.d?-1:1});
+      var l=S.rdraws.concat(auto.map(function(x){return{date:x.d,numbers:x.n.slice()}}));
       S.rdraws=l;S.drawn=union(l);
       var w=bingoWinners();if(w.length)S.ended=true;render();
       return saveRound(w.length?{draws:l,ended:true}:{draws:l}).then(function(){
-        return note("Automatisch übernommen: "+c.map(function(d){return fdate(d)+" ("+src[d].join(", ")+")"}).join("; ")+"."+(w.length?" "+bingoMsg(w):""));
+        return note("Automatisch übernommen: "+auto.map(function(x){return fdate(x.d)+" ("+x.n.join(", ")+")"}).join("; ")+"."+(w.length?" "+bingoMsg(w):""));
       });
     }).catch(function(e){if(manual)fail(e)}).then(function(){S.importing=false;render()});
+  }
+  function takeSug(d){
+    var x=(S.lottoSug||[]).filter(function(y){return y.d===d})[0];if(!x||freeSaturdays().indexOf(d)<0)return;
+    dlg({msg:"Ziehung vom "+fdate(d)+" mit den Zahlen "+x.n.join(", ")+" übernehmen?",cancel:true,ok:"Übernehmen"}).then(function(ok){
+      if(!ok)return;
+      var l=S.rdraws.concat([{date:d,numbers:x.n.slice()}]);S.rdraws=l;S.drawn=union(l);
+      S.lottoSug=S.lottoSug.filter(function(y){return y.d!==d});
+      var w=bingoWinners();if(w.length)S.ended=true;render();
+      return saveRound(w.length?{draws:l,ended:true}:{draws:l}).then(function(){if(w.length)return note(bingoMsg(w))});
+    }).catch(fail);
   }
   function adminHtml(){
     var h="";
@@ -511,7 +528,12 @@ function makeDb(){
       }
       var newCard=newForm(),startCard=newCard;
       var ov=overviewHtml(me)+gridHtml(false)+'<div class="card"><h2>Ziehungen nach Tag</h2>'+drawsListHtml(S.rdraws,false)+"</div>";
-      function drawPage(){var ai='<div class="card"><h2>Automatischer Abruf</h2><p class="msg">Neue Samstags-Ziehungen werden automatisch eingetragen, sobald ein Admin die Seite öffnet. Quelle: LottoNumberArchive (GitHub), meist am Tag nach der Ziehung verfügbar.'+(S.lottoAt?" Zuletzt abgerufen: "+new Date(S.lottoAt*1000).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+" Uhr.":"")+'</p><div class="row"><button class="sec" data-act="lottonow"'+(S.importing?" disabled":"")+'>'+(S.importing?"Rufe ab …":"Jetzt abrufen")+'</button></div></div>';
+      function drawPage(){
+        var tm=function(t){return t?new Date(t*1000).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+" Uhr":"–"};
+        var ai='<div class="card"><h2>Automatischer Abruf</h2>';
+        (S.lottoSug||[]).forEach(function(x){if(freeSaturdays().indexOf(x.d)<0)return;ai+='<div class="tr" style="background:var(--bg);border-radius:8px;padding:9px 8px;margin-bottom:6px;border:0"><span><b>Neu: '+fdate(x.d)+'</b><br>'+nums(x.n)+'<br><span class="msg">nur in der schnellen Quelle – bitte kurz prüfen</span></span><button data-act="lottosug" data-d="'+x.d+'">Übernehmen</button></div>'});
+        (S.lottoConf||[]).forEach(function(x){ai+='<p class="neg">Achtung: Für den '+fdate(x.d)+' melden die Quellen unterschiedliche Zahlen ('+x.a.join(", ")+' bzw. '+x.f.join(", ")+'). Bitte von Hand eintragen.</p>'});
+        ai+='<p class="msg">Neue Samstags-Ziehungen werden automatisch eingetragen, sobald ein Admin die Seite öffnet. Ist eine Ziehung erst in der schnellen Quelle, erscheint sie oben als Vorschlag.</p><p class="msg">Archiv (GitHub): '+tm(S.lottoAt)+' · Schnelle Quelle (LotteryExtreme): '+(S.fastErr?'<span class="neg">nicht erreichbar</span>':tm(S.fastAt))+'</p><div class="row"><button class="sec" data-act="lottonow"'+(S.importing?" disabled":"")+'>'+(S.importing?"Rufe ab …":"Jetzt abrufen")+'</button></div></div>';
         return S.active&&!S.ended?ai+drawPage0():drawPage0()}
       function drawPage0(){return S.active?(S.ended?'<div class="card"><p class="msg">Die Runde ist beendet. Ziehungen können erst wieder eingetragen werden, wenn die Runde wieder gestartet ist.</p></div>':adminHtml()[3]+'<div class="card"><h2>Ziehungen nach Tag</h2>'+drawsListHtml(S.rdraws,true)+"</div>"):none}
       if(isAdmin()){
@@ -603,6 +625,7 @@ function makeDb(){
       return;
     }
     if(a==="lottonow"){importLotto(true);return}
+    if(a==="lottosug"){if(isAdmin())takeSug(b.dataset.d);return}
     if(a==="gopot"){if(isAdmin())S.tab="pott";else S.ptab="pott";render();return}
     if(a==="tab"){S.tab=b.dataset.t;if(S.tab==="spieler"){loadOnline();loadPw()}S.pedit=null;S.aedit=null;S.redit=null;S.asel=[];render();return}
     if(a==="ptab"){S.ptab=b.dataset.t;S.cpOld=S.cpNew=S.cpNew2="";render();return}

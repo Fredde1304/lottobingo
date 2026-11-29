@@ -39,45 +39,84 @@ $body = file_get_contents('php://input', false, null, 0, 1048576);
 $in = json_decode($body);
 if (!is_object($in) || !isset($in->op)) fail(400, 'Ungültige Anfrage.');
 
-// ---- Lottozahlen aus öffentlicher Quelle (LottoNumberArchive auf GitHub), 1 Stunde zwischengespeichert ----
+// ---- Lottozahlen: Quelle 1 = LottoNumberArchive (GitHub, zuverlässig, ca. 1-2 Tage Verzug),
+//      Quelle 2 = LotteryExtreme Monatsarchiv (schnell, wird aus der Webseite ausgelesen) ----
 if ($in->op === 'lotto') {
     fclose($fp);
-    $SRC = 'https://johannesfriedrich.github.io/LottoNumberArchive/Lottonumbers_tidy_complete.json';
+    $get = function ($url) {
+        $ua = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15';
+        if (function_exists('curl_init')) {
+            $ch = curl_init($url);
+            curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_TIMEOUT => 25, CURLOPT_USERAGENT => $ua, CURLOPT_HTTPHEADER => ['Accept-Language: de-DE,de;q=0.9']]);
+            $r = curl_exec($ch);
+            $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            curl_close($ch);
+            return ($r !== false && $code === 200) ? $r : false;
+        }
+        if (ini_get('allow_url_fopen')) return @file_get_contents($url, false, stream_context_create(['http' => ['timeout' => 25, 'header' => "User-Agent: $ua\r\n"]]));
+        return false;
+    };
+    $okNums = function ($v) { $v = array_values(array_unique(array_map('intval', $v))); sort($v); if (count($v) !== 6) return null; foreach ($v as $n) if ($n < 1 || $n > 49) return null; return $v; };
+    $force = !empty($in->force);
+
+    // Quelle 1: Archiv
     $cf = $dir . '/lotto_cache.json';
     $cache = file_exists($cf) ? json_decode((string)@file_get_contents($cf), true) : null;
-    $fresh = is_array($cache) && isset($cache['t']) && (time() - $cache['t'] < 3600);
-    if (!$fresh || (!empty($in->force) && (time() - $cache['t'] > 120))) {
-        $raw = false;
-        if (function_exists('curl_init')) {
-            $ch = curl_init($SRC);
-            curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_TIMEOUT => 25, CURLOPT_USERAGENT => 'Lotto-Bingo']);
-            $raw = curl_exec($ch);
-            if (curl_getinfo($ch, CURLINFO_HTTP_CODE) !== 200) $raw = false;
-            curl_close($ch);
-        } elseif (ini_get('allow_url_fopen')) {
-            $raw = @file_get_contents($SRC, false, stream_context_create(['http' => ['timeout' => 25, 'header' => "User-Agent: Lotto-Bingo\r\n"]]));
-        }
+    $age = is_array($cache) && isset($cache['t']) ? time() - $cache['t'] : 1e9;
+    if ($age > 3600 || ($force && $age > 120)) {
+        $raw = $get('https://johannesfriedrich.github.io/LottoNumberArchive/Lottonumbers_tidy_complete.json');
         $list = $raw !== false ? json_decode($raw, true) : null;
         if (is_array($list)) {
-            $limit = time() - 400 * 86400;
-            $m = [];
+            $limit = time() - 400 * 86400; $m = [];
             foreach ($list as $r) {
                 if (!isset($r['variable'], $r['date'], $r['value']) || $r['variable'] !== 'Lottozahl') continue;
-                $q = explode('.', $r['date']);
-                if (count($q) !== 3) continue;
-                $ts = mktime(12, 0, 0, (int)$q[1], (int)$q[0], (int)$q[2]);
-                if ($ts < $limit) continue;
-                $k = sprintf('%04d-%02d-%02d', (int)$q[2], (int)$q[1], (int)$q[0]);
-                $m[$k][] = (int)$r['value'];
+                $q = explode('.', $r['date']); if (count($q) !== 3) continue;
+                if (mktime(12, 0, 0, (int)$q[1], (int)$q[0], (int)$q[2]) < $limit) continue;
+                $m[sprintf('%04d-%02d-%02d', (int)$q[2], (int)$q[1], (int)$q[0])][] = (int)$r['value'];
             }
-            foreach ($m as $k => $v) { $v = array_values(array_unique($v)); sort($v); if (count($v) === 6) $m[$k] = $v; else unset($m[$k]); }
+            foreach ($m as $k => $v) { $v = $okNums($v); if ($v) $m[$k] = $v; else unset($m[$k]); }
             $cache = ['t' => time(), 'draws' => $m];
             @file_put_contents($cf, json_encode($cache), LOCK_EX);
-        } elseif (!is_array($cache)) {
-            fail(502, 'Die Lottozahlen konnten nicht abgerufen werden. Erlaubt dein Webspace Verbindungen nach außen (curl / allow_url_fopen)?');
         }
     }
-    echo json_encode(['ok' => true, 'fetched' => $cache['t'], 'draws' => (object)$cache['draws']]);
+
+    // Quelle 2: LotteryExtreme (aktueller + vorheriger Monat)
+    $ff = $dir . '/lotto_fast.json';
+    $fast = file_exists($ff) ? json_decode((string)@file_get_contents($ff), true) : null;
+    $fage = is_array($fast) && isset($fast['t']) ? time() - $fast['t'] : 1e9;
+    $ferr = null;
+    if ($fage > 900 || ($force && $fage > 60)) {
+        $m = []; $got = false;
+        foreach ([0, -1] as $off) {
+            $ts = strtotime(date('Y-m-01') . " $off month");
+            $url = 'https://www.lotteryextreme.com/lotto_de/lotto-results_history(' . date('Y', $ts) . '-' . (int)date('n', $ts) . ')';
+            $html = $get($url);
+            if ($html === false) continue;
+            $got = true;
+            $t = preg_replace('/<(script|style)\b.*?<\/\1>/is', ' ', $html);
+            $t = html_entity_decode(strip_tags(preg_replace('/</', ' <', $t)), ENT_QUOTES, 'UTF-8');
+            $t = preg_replace('/\s+/u', ' ', $t);
+            if (preg_match_all('/(\d{2})\.(\d{2})\.(\d{4}) ?(Mittwoch|Samstag)((?: [•·*\-]?\s?\d{1,2}){6})/u', $t, $mm, PREG_SET_ORDER)) {
+                foreach ($mm as $x) {
+                    preg_match_all('/\d{1,2}/', $x[5], $nn);
+                    $v = $okNums($nn[0]);
+                    if ($v) $m[sprintf('%04d-%02d-%02d', (int)$x[3], (int)$x[2], (int)$x[1])] = $v;
+                }
+            }
+        }
+        if ($got) { $fast = ['t' => time(), 'draws' => $m]; @file_put_contents($ff, json_encode($fast), LOCK_EX); }
+        else $ferr = 'Schnelle Quelle nicht erreichbar';
+    }
+
+    if (!is_array($cache) && !is_array($fast)) fail(502, 'Die Lottozahlen konnten nicht abgerufen werden. Erlaubt dein Webspace Verbindungen nach außen (curl / allow_url_fopen)?');
+    echo json_encode([
+        'ok' => true,
+        'fetched' => is_array($cache) ? $cache['t'] : null,
+        'draws' => (object)(is_array($cache) ? $cache['draws'] : []),
+        'fastFetched' => is_array($fast) ? $fast['t'] : null,
+        'fast' => (object)(is_array($fast) ? $fast['draws'] : []),
+        'fastError' => $ferr,
+    ]);
     exit;
 }
 
