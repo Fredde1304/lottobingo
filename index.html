@@ -213,7 +213,7 @@ function makeDb(){
     var h='<div class="card"><h2>Alle Runden</h2>';
     if(S.active)h+='<div class="pl" style="display:block"><div class="pl" style="border:0;padding:0"><div><b>'+esc(rname(S.round))+'</b> '+(S.ended?'<span class="out">beendet</span>':'<span class="in">aktuell</span>')+'<br><span class="msg">'+S.rdraws.length+" Ziehungen · "+allP().filter(function(p){return joined(p.id)}).length+' Spieler</span></div><button class="sec" data-act="editround" data-r="'+S.round+'">Bearbeiten</button></div>'+(S.editRound===S.round?editPanel(S.round):"")+"</div>";
     S.draws.filter(function(d){return d.round!==S.round}).sort(function(a,b){return b.round-a.round}).forEach(function(d){
-      h+='<div class="pl" style="display:block"><div class="pl" style="border:0;padding:0"><div><b>'+esc(rname(d.round))+'</b><br><span class="msg">'+(d.draws?d.draws.length:0)+" Ziehungen · "+d.results.length+' Spieler</span></div><span class="row"><button class="sec" data-act="viewround" data-r="'+d.round+'">Ansehen</button><button class="sec" data-act="editround" data-r="'+d.round+'">Bearbeiten</button></span></div>'+(S.editRound===d.round?editPanel(d.round):"")+"</div>";
+      h+='<div class="pl" style="display:block"><div class="pl" style="border:0;padding:0"><div><b>'+esc(rname(d.round))+'</b><br><span class="msg">'+(d.draws?d.draws.length:0)+" Ziehungen · "+d.results.length+' Spieler</span></div><span class="row"><button class="sec" data-act="viewround" data-r="'+d.round+'">Ansehen</button><button class="sec" data-act="reactivate" data-r="'+d.round+'">Wieder aktivieren</button><button class="sec" data-act="editround" data-r="'+d.round+'">Bearbeiten</button></span></div>'+(S.editRound===d.round?editPanel(d.round):"")+"</div>";
     });
     return h+"</div>";
   }
@@ -531,10 +531,34 @@ function makeDb(){
       go.then(function(ok){
       if(!ok||S.busy)return;S.busy=true;
       var nn2=(S.nrTxt||"").trim();
-      var nr=S.round+1,res=allP().filter(function(p){return joined(p.id)}).map(function(p){var q=tipOf(p.id).numbers;return{id:p.id,name:p.name,numbers:q,hits:hits(q,S.drawn)}});
-      var pre=(S.active&&(S.drawn.length||res.length))?db.doc("draws/r"+S.round).set({round:S.round,numbers:S.drawn,draws:S.rdraws,results:res,at:Date.now()}):Promise.resolve();
+      var nr=Math.max.apply(null,[S.round].concat(S.draws.map(function(d){return d.round})))+1,res=allP().filter(function(p){return joined(p.id)}).map(function(p){var q=tipOf(p.id).numbers;return{id:p.id,name:p.name,numbers:q,hits:hits(q,S.drawn)}});
+      var pre=(S.active&&(S.drawn.length||res.length))?db.doc("draws/r"+S.round).set({round:S.round,numbers:S.drawn,draws:S.rdraws,results:res,at:Date.now(),deadline:S.deadline}):Promise.resolve();
       return pre.then(function(){return saveRound({n:nr,active:true,ended:false,deadline:(S.nrDate?new Date(S.nrDate).getTime():nextSunday19()),draws:[]})}).then(function(){S.rnTxt=null;S.nrTxt="";S.newOpen=false;if(nn2)return setNames(nr,nn2)}).catch(fail).then(function(){S.busy=false});
       });
+    }else if(a==="reactivate"){
+      if(S.busy)return;
+      var rr=+b.dataset.r,d=rdoc(rr);if(!d)return;
+      var curRes=allP().filter(function(p){return joined(p.id)}).map(function(p){var q=tipOf(p.id).numbers;return{id:p.id,name:p.name,numbers:q,hits:hits(q,S.drawn)}});
+      var curHas=S.active&&(S.rdraws.length||curRes.length);
+      var msg=rname(rr)+" wieder zur aktuellen Runde machen? "+(!S.active?"":curHas?rname(S.round)+" wird dafür archiviert.":rname(S.round)+" ist noch leer (keine Tipps, keine Ziehungen) und wird verworfen.");
+      dlg({msg:msg,cancel:true,ok:"Wieder aktivieren"}).then(function(ok){
+        if(!ok||S.busy)return;S.busy=true;
+        var cr=S.round,jobs=[];
+        if(curHas)jobs.push(function(){return db.doc("draws/r"+cr).set({round:cr,numbers:S.drawn,draws:S.rdraws,results:curRes,at:Date.now(),deadline:S.deadline})});
+        else if(S.active&&cr!==rr&&S.names[cr]!=null)jobs.push(function(){var m=Object.assign({},S.names);delete m[cr];return db.doc("config/names").set({m:m})});
+        // Tipps der Runde wiederherstellen
+        d.results.forEach(function(x){
+          var pid=x.id;
+          if(!pid){var pm=allP().filter(function(p){return x.name&&p.name.trim().toLowerCase()===x.name.trim().toLowerCase()})[0];pid=pm?pm.id:null}
+          if(!pid||!allP().some(function(p){return p.id===pid}))return;
+          var t=tipOf(pid),prev=(t&&t.round!==rr&&okN(t.numbers))?t.numbers:((t&&t.prev)||[]);
+          jobs.push(function(){return db.doc("tips/"+pid).set({numbers:x.numbers,round:rr,prev:prev})});
+        });
+        var dl=d.deadline||d.at||null,dr=d.draws&&d.draws.length?d.draws:(d.numbers&&d.numbers.length?[{date:null,numbers:d.numbers}]:[]);
+        jobs.push(function(){return db.doc("config/round").set({n:rr,deadline:dl,draws:dr,active:true,ended:false})});
+        jobs.push(function(){return db.doc("draws/r"+rr).delete()});
+        return jobs.reduce(function(q,f){return q.then(f)},Promise.resolve()).then(function(){S.view=null;S.editRound=null;render();return note(rname(rr)+" ist wieder die aktuelle Runde."+(dl&&dl<Date.now()?" Die Tippabgabe ist gesperrt, weil die Frist abgelaufen ist. Wenn noch getippt werden soll, stell unter „Bearbeiten“ eine neue Frist ein.":""))});
+      }).catch(fail).then(function(){S.busy=false});
     }else if(a==="editround"){
       var er0=+b.dataset.r;S.editRound=S.editRound===er0?null:er0;S.redit=null;S.aedit=null;S.asel=[];S.erTxt=rname(er0);S.dlTxt=S.deadline?toInput(S.deadline):"";render();
     }else if(a==="saveedit"){
