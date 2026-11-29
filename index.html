@@ -59,6 +59,7 @@ select,input[type=text]{background:var(--bg);border:1px solid var(--line);border
 .err{color:var(--bad);margin:8px 0 0}
 input[type=password],input[type=datetime-local],input[type=date]{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px}
 .msg{color:var(--mut);font-size:.9rem}
+#cpOld,#cpNew,#cpNew2{width:100%}
 </style>
 </head>
 <body>
@@ -247,10 +248,9 @@ function makeDb(){
     var h="";
     h+="<!--SPLIT-->";
     h+='<div class="card"><h2>Mitspieler verwalten</h2><div class="row"><input type="text" id="newName" placeholder="Name" maxlength="40" value="'+esc(S.nameTxt)+'"><input type="text" id="newPw" placeholder="Passwort" maxlength="40" value="'+esc(S.pwTxt)+'"><button data-act="add">Anlegen</button></div><p class="msg">Nur angelegte Spieler können sich anmelden und mitspielen.</p><div class="row" style="margin-bottom:6px"><button class="sec" data-act="pwshow">'+(S.pwl?"Passwörter ausblenden":"Passwörter anzeigen")+'</button></div>';
-    h+='<div class="pl"><div><b>'+esc(ADMINP.name)+'</b> (Admin)'+(S.pwl?'<br><span class="msg">Passwort: '+(S.pwl["admin"]!=null?'<b style="font-family:ui-monospace,monospace">'+esc(S.pwl["admin"])+'</b>':'unbekannt (bitte unter „Bearbeiten“ neu setzen)')+'</span>':"")+' · '+(joined(ADMINP.id)?'<span class="in">dabei</span><br>'+nums(tipOf(ADMINP.id).numbers,S.drawn):'<span class="pend">nicht dabei</span>')+'</div><span class="row"><button class="sec" data-act="pedit" data-id="admin">Bearbeiten</button></span></div>'+(S.pedit==="admin"?peditHtml("admin"):"");
+    h+='<div class="pl"><div><b>'+esc(ADMINP.name)+'</b> (Admin)'+(S.pwl?'<br><span class="msg">Passwort: '+(S.pwl["admin"]!=null?'<b style="font-family:ui-monospace,monospace">'+esc(S.pwl["admin"])+'</b>':'unbekannt (bitte unter „Bearbeiten“ neu setzen)')+'</span>':"")+'</div><span class="row"><button class="sec" data-act="pedit" data-id="admin">Bearbeiten</button></span></div>'+(S.pedit==="admin"?peditHtml("admin"):"");
     S.players.forEach(function(p){
-      var st=joined(p.id)?'<span class="in">dabei</span>':'<span class="pend">nicht dabei</span>';
-      h+='<div class="pl"><div><b>'+esc(p.name)+"</b>"+(S.pwl?'<br><span class="msg">Passwort: '+(S.pwl[p.id]!=null?'<b style="font-family:ui-monospace,monospace">'+esc(S.pwl[p.id])+'</b>':'unbekannt (bitte unter „Bearbeiten“ neu setzen)')+'</span>':"")+" · "+st+(joined(p.id)?"<br>"+nums(tipOf(p.id).numbers,S.drawn):"")+'</div><span class="row"><button class="sec" data-act="pedit" data-id="'+esc(p.id)+'">Bearbeiten</button><button class="del" data-act="rm" data-id="'+esc(p.id)+'">Entfernen</button></span></div>';
+      h+='<div class="pl"><div><b>'+esc(p.name)+"</b>"+(S.pwl?'<br><span class="msg">Passwort: '+(S.pwl[p.id]!=null?'<b style="font-family:ui-monospace,monospace">'+esc(S.pwl[p.id])+'</b>':'unbekannt (bitte unter „Bearbeiten“ neu setzen)')+'</span>':"")+'</div><span class="row"><button class="sec" data-act="pedit" data-id="'+esc(p.id)+'">Bearbeiten</button><button class="del" data-act="rm" data-id="'+esc(p.id)+'">Entfernen</button></span></div>';
       if(S.pedit===p.id)h+=peditHtml(p.id);
     });
     var rn=S.rnTxt==null?rname(S.round):S.rnTxt;
@@ -287,6 +287,7 @@ function makeDb(){
     }
     return h+"</div>";
   }
+  function settingsHtml(){return '<div class="card"><h2>Einstellungen</h2><p><b>Passwort ändern</b></p><p class="msg">Bisheriges Passwort:</p><input type="password" id="cpOld" autocomplete="current-password" value="'+esc(S.cpOld)+'"><p class="msg" style="margin-top:10px">Neues Passwort:</p><input type="password" id="cpNew" autocomplete="new-password" value="'+esc(S.cpNew)+'"><p class="msg" style="margin-top:10px">Neues Passwort wiederholen:</p><input type="password" id="cpNew2" autocomplete="new-password" value="'+esc(S.cpNew2)+'"><div class="row" style="margin-top:12px"><button data-act="cpsave">Speichern</button></div></div>'}
   function overviewHtml(me){
     var all=isAdmin()||locked(),ins=allP().filter(function(p){return joined(p.id)});
     ins.sort(function(a,b){return all?hits(tipOf(b.id).numbers,S.drawn)-hits(tipOf(a.id).numbers,S.drawn):0});
@@ -319,8 +320,7 @@ function makeDb(){
     var opts='<option value="cur">'+(S.active?esc(rname(S.round))+(S.ended?"":" (aktuell)"):"Keine laufende Runde")+"</option>";
     S.draws.filter(function(d){return d.round!==S.round}).sort(function(a,b){return b.round-a.round}).forEach(function(d){opts+='<option value="'+d.round+'"'+(vd&&vd.round===d.round?" selected":"")+">"+esc(rname(d.round))+"</option>"});
     sub.innerHTML='<select id="rsel" style="width:auto;max-width:100%">'+opts+"</select> · "+PICK+" aus "+MAX;
-    var h='<div class="top"><span>Angemeldet als <b>'+(isAdmin()?esc(ADMINP.name):esc(me?me.name:"…"))+'</b></span><span class="row">'+(me&&!isAdmin()?'<button class="sec" data-act="cpopen">Passwort ändern</button>':"")+'<button class="sec" data-act="logout">Abmelden</button></span></div>';
-    if(me&&!isAdmin()&&S.cpOpen)h+='<div class="card"><h2>Passwort ändern</h2><p class="msg">Bisheriges Passwort:</p><input type="password" id="cpOld" autocomplete="current-password" value="'+esc(S.cpOld)+'"><p class="msg" style="margin-top:10px">Neues Passwort:</p><input type="password" id="cpNew" autocomplete="new-password" value="'+esc(S.cpNew)+'"><p class="msg" style="margin-top:10px">Neues Passwort wiederholen:</p><input type="password" id="cpNew2" autocomplete="new-password" value="'+esc(S.cpNew2)+'"><div class="row" style="margin-top:12px"><button data-act="cpsave">Speichern</button><button class="sec" data-act="cpopen">Abbrechen</button></div></div>';
+    var h='<div class="top"><span>Angemeldet als <b>'+(isAdmin()?esc(ADMINP.name):esc(me?me.name:"…"))+'</b></span><span class="row"><button class="sec" data-act="logout">Abmelden</button></span></div>';
     if(vd){
       var r=vd.results.slice().sort(function(a,b){return b.hits-a.hits});
       h+='<div class="card"><div class="pl" style="border:0;padding:0"><h2 style="margin:0">'+esc(rname(vd.round))+"</h2>"+'</div><p class="msg">Abgeschlossene Runde – nur Ansicht.</p></div>';
@@ -346,10 +346,10 @@ function makeDb(){
           h+=T==="spieler"?ad[1]:T==="runden"?(S.active?newCard:startCard)+roundsListHtml():(S.active?(S.ended?'<div class="card"><p class="msg">Die Runde ist beendet. Zum Eintragen von Ziehungen unter „Runden“ wieder starten.</p></div>':ad[3]+'<div class="card"><h2>Ziehungen nach Tag</h2>'+drawsListHtml(S.rdraws,true)+"</div>"):none);
         }else if(!S.active){h+=none}
         else h+=T==="tipp"?playerHtml(av):ov;
-      }else if(S.active&&me){
-        var PT=S.ptab==="tipp"?"tipp":"ueb";
-        h+='<div class="row" style="margin-bottom:14px">'+[["ueb","Übersicht"],["tipp","Mein Tipp"]].map(function(t){return '<button class="'+(PT===t[0]?"":"sec")+'" data-act="ptab" data-t="'+t[0]+'">'+t[1]+"</button>"}).join("")+"</div>";
-        h+=PT==="tipp"?playerHtml(me):ov;
+      }else if(me){
+        var PT=S.ptab==="tipp"||S.ptab==="einst"?S.ptab:"ueb";
+        h+='<div class="row" style="margin-bottom:14px">'+[["ueb","Übersicht"],["tipp","Mein Tipp"],["einst","Einstellungen"]].map(function(t){return '<button class="'+(PT===t[0]?"":"sec")+'" data-act="ptab" data-t="'+t[0]+'">'+t[1]+"</button>"}).join("")+"</div>";
+        h+=PT==="einst"?settingsHtml():!S.active?none:PT==="tipp"?playerHtml(me):ov;
       }else{h+=none}
     }
     // Eingabefelder nicht überschreiben, während jemand tippt (Server-Abgleich alle paar Sekunden)
@@ -382,7 +382,7 @@ function makeDb(){
     if(a==="reload"){location.reload();return}
     if(a==="logout"){setSess(null);return}
     if(a==="tab"){S.tab=b.dataset.t;S.pedit=null;S.aedit=null;S.redit=null;S.asel=[];render();return}
-    if(a==="ptab"){S.ptab=b.dataset.t;render();return}
+    if(a==="ptab"){S.ptab=b.dataset.t;S.cpOld=S.cpNew=S.cpNew2="";render();return}
     if(a==="viewround"){S.view=+b.dataset.r;S.tab="start";render();return}
     if(a==="login"){
       var nm=S.ln.trim(),low=nm.toLowerCase();if(!nm||!S.lpw){S.err="Bitte Name und Passwort eingeben.";render();return}
@@ -423,7 +423,7 @@ function makeDb(){
       if(!S.sess||S.sess.role!=="player")return;
       if(!S.cpOld||!S.cpNew){note("Bitte bisheriges und neues Passwort eingeben.");return}
       if(S.cpNew!==S.cpNew2){note("Die beiden neuen Passwörter stimmen nicht überein.");return}
-      post({op:"setpw",id:S.sess.id,newpw:S.cpNew,auth:{role:"player",id:S.sess.id,pw:S.cpOld}}).then(function(){S.cpOpen=false;S.cpOld=S.cpNew=S.cpNew2="";return db.reload()}).then(function(){render();return note("Dein neues Passwort ist gespeichert.")}).catch(fail);
+      post({op:"setpw",id:S.sess.id,newpw:S.cpNew,auth:{role:"player",id:S.sess.id,pw:S.cpOld}}).then(function(){S.cpOld=S.cpNew=S.cpNew2="";return db.reload()}).then(function(){render();return note("Dein neues Passwort ist gespeichert.")}).catch(fail);
       return;
     }
     if(a==="pwshow"){
