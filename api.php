@@ -39,6 +39,27 @@ $body = file_get_contents('php://input', false, null, 0, 1048576);
 $in = json_decode($body);
 if (!is_object($in) || !isset($in->op)) fail(400, 'Ungültige Anfrage.');
 
+// ---- Online-Anzeige: wer ist gerade angemeldet ----
+if ($in->op === 'ping' || $in->op === 'online') {
+    fclose($fp);
+    $of = $dir . '/online.json';
+    $h = @fopen($of, 'c+');
+    if (!$h) fail(500, 'online.json ist nicht beschreibbar.');
+    flock($h, $in->op === 'ping' ? LOCK_EX : LOCK_SH);
+    $raw = stream_get_contents($h);
+    $on = ($raw !== false && trim($raw) !== '') ? json_decode($raw, true) : [];
+    if (!is_array($on)) $on = [];
+    if ($in->op === 'ping') {
+        $id = isset($in->id) ? (string)$in->id : '';
+        if (!preg_match('/^[A-Za-z0-9_-]{1,64}$/', $id)) { flock($h, LOCK_UN); fail(400, 'Ungültige ID.'); }
+        $on[$id] = ['t' => time(), 'off' => !empty($in->off)];
+        ftruncate($h, 0); rewind($h); fwrite($h, json_encode($on)); fflush($h);
+    }
+    flock($h, LOCK_UN); fclose($h);
+    echo json_encode(['ok' => true, 'now' => time(), 'online' => (object)$on]);
+    exit;
+}
+
 // ---- Passwörter: werden getrennt in data/passwords.json gespeichert und nur an den Admin herausgegeben ----
 if ($in->op === 'setpw' || $in->op === 'pwlist' || $in->op === 'login') {
     $tokfile = $dir . '/tokens.json';

@@ -141,6 +141,7 @@ function makeDb(){
   function hits(nn,dr){return nn.filter(function(x){return dr.indexOf(x)>-1}).length}
   function locked(){return S.ended||(!!S.deadline&&Date.now()>S.deadline)}
   function isAdmin(){return !!S.sess&&S.sess.role==="admin"}
+  function canDraw(){if(isAdmin())return true;if(!S.sess||S.sess.role!=="player")return false;var p=S.players.filter(function(x){return x.id===S.sess.id})[0];return !!(p&&p.canDraw)}
   function rname(n){return S.names[n]||"Runde "+n}
   function fmt(ms){return new Date(ms).toLocaleString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+" Uhr"}
   function today(){var d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
@@ -253,14 +254,14 @@ function makeDb(){
     if(joined(id))h+='<button class="del" data-act="aclear" data-id="'+esc(id)+'">Zahlen entfernen</button>';
     return h+'<button class="sec" data-act="aedit" data-id="'+esc(id)+'">Schließen</button></div></div>';
   }
-  function peditHtml(id){return '<div class="card" style="margin:0 0 8px;background:var(--bg)"><p class="msg">Name:</p><div class="row"><input type="text" id="peName" maxlength="40" value="'+esc(S.peName)+'"></div><p class="msg" style="margin-top:12px">Neues Passwort (leer lassen = bisheriges Passwort bleibt):</p><div class="row"><input type="text" id="pePw" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" value="'+esc(S.pePw)+'"></div><div class="row" style="margin-top:12px"><button data-act="psave" data-id="'+esc(id)+'">Speichern</button><button class="sec" data-act="pedit" data-id="'+esc(id)+'">Abbrechen</button></div></div>'}
+  function peditHtml(id){return '<div class="card" style="margin:0 0 8px;background:var(--bg)"><p class="msg">Name:</p><div class="row"><input type="text" id="peName" maxlength="40" value="'+esc(S.peName)+'"></div><p class="msg" style="margin-top:12px">Neues Passwort (leer lassen = bisheriges Passwort bleibt):</p><div class="row"><input type="text" id="pePw" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" value="'+esc(S.pePw)+'"></div><label style="display:'+(id==="admin"?"none":"flex")+';gap:8px;align-items:center;margin-top:12px;cursor:pointer"><input type="checkbox" id="peDraw"'+(S.peDraw?" checked":"")+' style="width:20px;height:20px"> Darf Ziehungen eintragen</label><div class="row" style="margin-top:12px"><button data-act="psave" data-id="'+esc(id)+'">Speichern</button><button class="sec" data-act="pedit" data-id="'+esc(id)+'">Abbrechen</button></div></div>'}
   function adminHtml(){
     var h="";
     h+="<!--SPLIT-->";
     h+='<div class="card"><h2>Mitspieler verwalten</h2><div class="row"><input type="text" id="newName" placeholder="Name" maxlength="40" value="'+esc(S.nameTxt)+'"><input type="text" id="newPw" placeholder="Passwort" maxlength="40" value="'+esc(S.pwTxt)+'"><button data-act="add">Anlegen</button></div><p class="msg">Nur angelegte Spieler können sich anmelden und mitspielen.</p><div class="row" style="margin-bottom:6px"><button class="sec" data-act="pwshow">'+(S.pwl?"Passwörter ausblenden":"Passwörter anzeigen")+'</button></div>';
     h+='<div class="pl"><div><b>'+esc(ADMINP.name)+'</b> (Admin) · '+onStat("admin")+(S.pwl?'<br><span class="msg">Passwort: '+(S.pwl["admin"]!=null?'<b style="font-family:ui-monospace,monospace">'+esc(S.pwl["admin"])+'</b>':'unbekannt (bitte unter „Bearbeiten“ neu setzen)')+'</span>':"")+'</div><span class="row"><button class="sec" data-act="pedit" data-id="admin">Bearbeiten</button></span></div>'+(S.pedit==="admin"?peditHtml("admin"):"");
     S.players.forEach(function(p){
-      h+='<div class="pl"><div><b>'+esc(p.name)+"</b> · "+onStat(p.id)+(S.pwl?'<br><span class="msg">Passwort: '+(S.pwl[p.id]!=null?'<b style="font-family:ui-monospace,monospace">'+esc(S.pwl[p.id])+'</b>':'unbekannt (bitte unter „Bearbeiten“ neu setzen)')+'</span>':"")+'</div><span class="row"><button class="sec" data-act="pedit" data-id="'+esc(p.id)+'">Bearbeiten</button><button class="del" data-act="rm" data-id="'+esc(p.id)+'">Entfernen</button></span></div>';
+      h+='<div class="pl"><div><b>'+esc(p.name)+"</b> · "+onStat(p.id)+(p.canDraw?'<br><span class="msg">darf Ziehungen eintragen</span>':"")+(S.pwl?'<br><span class="msg">Passwort: '+(S.pwl[p.id]!=null?'<b style="font-family:ui-monospace,monospace">'+esc(S.pwl[p.id])+'</b>':'unbekannt (bitte unter „Bearbeiten“ neu setzen)')+'</span>':"")+'</div><span class="row"><button class="sec" data-act="pedit" data-id="'+esc(p.id)+'">Bearbeiten</button><button class="del" data-act="rm" data-id="'+esc(p.id)+'">Entfernen</button></span></div>';
       if(S.pedit===p.id)h+=peditHtml(p.id);
     });
     var rn=S.rnTxt==null?rname(S.round):S.rnTxt;
@@ -346,20 +347,22 @@ function makeDb(){
         return h+'<p class="msg">Name der neuen Runde:</p><div class="row"><input type="text" id="nrn" maxlength="50" placeholder="z. B. Dezember" value="'+esc(S.nrTxt)+'"></div><p class="msg" style="margin-top:12px">Startdatum (Spielbeginn / Tippabgabe bis):</p><div class="row"><input type="datetime-local" id="nrd" value="'+esc(S.nrDate)+'"></div>'+(S.active?'<p class="msg">Die aktuelle Runde wird archiviert.</p>':"")+'<div class="row" style="margin-top:12px"><button data-act="newround">Runde starten</button><button class="sec" data-act="newcancel">Abbrechen</button></div></div>';
       }
       var newCard=newForm(),startCard=newCard;
-      var ov=overviewHtml(me)+gridHtml(false)+'<div class="card"><h2>Ziehungen nach Tag</h2>'+drawsListHtml(S.rdraws,S.tab==="runde"&&isAdmin()&&!S.ended)+"</div>";
+      var ov=overviewHtml(me)+gridHtml(false)+'<div class="card"><h2>Ziehungen nach Tag</h2>'+drawsListHtml(S.rdraws,false)+"</div>";
+      function drawPage(){return S.active?(S.ended?'<div class="card"><p class="msg">Die Runde ist beendet. Ziehungen können erst wieder eingetragen werden, wenn die Runde wieder gestartet ist.</p></div>':adminHtml()[3]+'<div class="card"><h2>Ziehungen nach Tag</h2>'+drawsListHtml(S.rdraws,true)+"</div>"):none}
       if(isAdmin()){
-        var ad=adminHtml(),T=S.tab,adm=(T==="spieler"||T==="runden"||T==="runde"),av=ADMINP;
+        var ad=adminHtml(),T=S.tab,adm=(T==="spieler"||T==="runden"),av=ADMINP;
         function btn(k,l,on){return '<button class="'+(on?"":"sec")+'" data-act="tab" data-t="'+k+'">'+l+"</button>"}
-        h+='<div class="row" style="margin-bottom:14px">'+btn("start","Übersicht",T==="start")+btn("tipp","Mein Tipp",T==="tipp")+btn("spieler","Admin",adm)+"</div>";
+        h+='<div class="row" style="margin-bottom:14px">'+btn("start","Übersicht",T==="start")+btn("tipp","Mein Tipp",T==="tipp")+btn("runde","Ziehung",T==="runde")+btn("spieler","Admin",adm)+"</div>";
         if(adm){
-          h+='<div class="row" style="margin-bottom:14px">'+btn("spieler","Spieler",T==="spieler")+btn("runden","Runden",T==="runden")+btn("runde","Ziehung",T==="runde")+"</div>"+(S.admin?"":ad[0]);
-          h+=T==="spieler"?ad[1]:T==="runden"?(S.active?newCard:startCard)+roundsListHtml():(S.active?(S.ended?'<div class="card"><p class="msg">Die Runde ist beendet. Zum Eintragen von Ziehungen unter „Runden“ wieder starten.</p></div>':ad[3]+'<div class="card"><h2>Ziehungen nach Tag</h2>'+drawsListHtml(S.rdraws,true)+"</div>"):none);
-        }else if(!S.active){h+=none}
+          h+='<div class="row" style="margin-bottom:14px">'+btn("spieler","Spieler",T==="spieler")+btn("runden","Runden",T==="runden")+"</div>"+(S.admin?"":ad[0]);
+          h+=T==="spieler"?ad[1]:(S.active?newCard:startCard)+roundsListHtml();
+        }else if(T==="runde"){h+=drawPage()}
+        else if(!S.active){h+=none}
         else h+=T==="tipp"?playerHtml(av):ov;
       }else if(me){
-        var PT=S.ptab==="tipp"||S.ptab==="einst"?S.ptab:"ueb";
-        h+='<div class="row" style="margin-bottom:14px">'+[["ueb","Übersicht"],["tipp","Mein Tipp"],["einst","Passwort"]].map(function(t){return '<button class="'+(PT===t[0]?"":"sec")+'" data-act="ptab" data-t="'+t[0]+'">'+t[1]+"</button>"}).join("")+"</div>";
-        h+=PT==="einst"?settingsHtml():!S.active?none:PT==="tipp"?playerHtml(me):ov;
+        var cd=canDraw(),PT=S.ptab==="tipp"||S.ptab==="einst"||(S.ptab==="zieh"&&cd)?S.ptab:"ueb";
+        h+='<div class="row" style="margin-bottom:14px">'+[["ueb","Übersicht"],["tipp","Mein Tipp"]].concat(cd?[["zieh","Ziehung"]]:[]).concat([["einst","Passwort"]]).map(function(t){return '<button class="'+(PT===t[0]?"":"sec")+'" data-act="ptab" data-t="'+t[0]+'">'+t[1]+"</button>"}).join("")+"</div>";
+        h+=PT==="einst"?settingsHtml():PT==="zieh"?drawPage():!S.active?none:PT==="tipp"?playerHtml(me):ov;
       }else{h+=none}
     }
     // Eingabefelder nicht überschreiben, während jemand tippt (Server-Abgleich alle paar Sekunden)
@@ -383,6 +386,7 @@ function makeDb(){
     if(e.key==="Enter"&&(e.target.id==="ln"||e.target.id==="lpw")){var b=document.querySelector('[data-act="login"]');if(b)b.click()}
   });
   document.addEventListener("change",function(e){
+    if(e.target.id==="peDraw"){S.peDraw=e.target.checked;return}
     if(e.target.id==="radd"){S.raddSel=e.target.value;return}
     if(e.target.id==="rsel"){S.view=e.target.value==="cur"?null:+e.target.value;render()}
   });
@@ -480,7 +484,7 @@ function makeDb(){
       }).catch(fail);
     }else if(a==="pedit"){
       var pe=id==="admin"?ADMINP:S.players.filter(function(x){return x.id===id})[0];if(!pe)return;
-      if(S.pedit===id){S.pedit=null}else{S.pedit=id;S.peName=pe.name;S.pePw=""}
+      if(S.pedit===id){S.pedit=null}else{S.pedit=id;S.peName=pe.name;S.pePw="";S.peDraw=!!pe.canDraw}
       render();
     }else if(a==="psave"){
       var isA=id==="admin",pr=isA?{name:ADMINP.name}:S.players.filter(function(x){return x.id===id})[0];if(!pr)return;
@@ -488,9 +492,10 @@ function makeDb(){
       if(!nn){note("Bitte einen Namen eingeben.");return}
       if((!isA&&low===ADMIN)||S.players.some(function(x){return x.id!==id&&x.name.trim().toLowerCase()===low})){note("Diesen Namen gibt es schon.");return}
       var ren=nn!==pr.name;
-      if(!ren&&!pw){S.pedit=null;render();return}
+      var permCh=!isA&&(!!pr.canDraw!==!!S.peDraw);
+      if(!ren&&!pw&&!permCh){S.pedit=null;render();return}
       var pre=pw?getApw():Promise.resolve();
-      pre.then(function(){if(!ren)return;return isA?db.doc("config/admin").set({name:nn,ph:HASH}):db.doc("players/"+id).update({name:nn,hn:pr.hn||pr.name})}).then(function(){if(pw)return setPwAdmin(id,pw)}).then(function(){
+      pre.then(function(){if(!ren)return;return isA?db.doc("config/admin").set({name:nn,ph:HASH}):db.doc("players/"+id).update({name:nn,hn:pr.hn||pr.name})}).then(function(){if(permCh)return db.doc("players/"+id).update({canDraw:!!S.peDraw})}).then(function(){if(pw)return setPwAdmin(id,pw)}).then(function(){
         if(!ren)return;
         // Namen auch in abgeschlossenen Runden aktualisieren
         var m0=function(x){return x.id===id||(!x.id&&x.name&&x.name.trim().toLowerCase()===oldLow)};
@@ -500,7 +505,7 @@ function makeDb(){
         },Promise.resolve());
       }).then(function(){
         S.pedit=null;S.pePw="";render();
-        return note((ren?pr.name+" heißt jetzt "+nn+". ":"")+(pw?"Das neue Passwort ist gespeichert.":"Das Passwort bleibt unverändert."));
+        return note((ren?pr.name+" heißt jetzt "+nn+". ":"")+(permCh?(S.peDraw?nn+" darf jetzt Ziehungen eintragen. ":nn+" darf keine Ziehungen mehr eintragen. "):"")+(pw?"Das neue Passwort ist gespeichert.":"Das Passwort bleibt unverändert."));
       }).catch(function(e){if(e&&e.message==="abgebrochen")return;fail(e)});
     }else if(a==="rm"){
       var p2=S.players.filter(function(x){return x.id===id})[0];
@@ -511,12 +516,12 @@ function makeDb(){
     }else if(a==="setdl"){
       var v=document.getElementById("dl").value;if(!v)return;
       saveRound({deadline:new Date(v).getTime()}).catch(fail);
-    }else if(a==="dsel"){
+    }else if(a==="dsel"){if(!canDraw())return;
       var k0=+b.dataset.n,j=S.dsel.indexOf(k0);
       if(j>-1)S.dsel.splice(j,1);else if(S.dsel.length<DRAW)S.dsel.push(k0);
       render();
     }else if(a==="dclear"){S.dsel=[];render()
-    }else if(a==="dconfirm"){
+    }else if(a==="dconfirm"){if(!canDraw())return;
       if(S.dsel.length!==DRAW||!S.ddate)return;
       var dn=S.dsel.slice().sort(function(x,y){return x-y}),dd=S.ddate;
       dlg({msg:"Ziehung vom "+fdate(dd)+" mit den Zahlen "+dn.join(", ")+" speichern?",cancel:true,ok:"Bestätigen"}).then(function(ok){
@@ -524,7 +529,7 @@ function makeDb(){
         var l=S.rdraws.concat([{date:dd,numbers:dn}]);S.rdraws=l;S.drawn=union(l);S.dsel=[];render();
         return saveRound({draws:l});
       }).catch(fail);
-    }else if(a==="ddel"){
+    }else if(a==="ddel"){if(!canDraw())return;
       var di=+b.dataset.i;
       dlg({msg:"Diese Ziehung wirklich löschen?",cancel:true,ok:"Löschen"}).then(function(ok){
         if(!ok)return;
