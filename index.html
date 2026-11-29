@@ -63,6 +63,10 @@ input[type=password],input[type=datetime-local],input[type=date]{background:var(
 .pt tr.me td{font-weight:700}.pos{color:var(--ok);font-weight:600}.neg{color:var(--bad);font-weight:600}
 .big{font-size:2rem;font-weight:700;margin:2px 0}.tr{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line)}.tr.done{opacity:.55}.tr.done .amt{text-decoration:line-through}
 .tr label{display:flex;align-items:center;gap:6px;color:var(--mut);font-size:.9rem;cursor:pointer}.tr input{width:20px;height:20px}
+html,body{overscroll-behavior-y:contain}
+#ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 6px);transform:translate(-50%,-70px);background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:.9rem;box-shadow:0 2px 10px rgba(0,0,0,.15);z-index:60;pointer-events:none;opacity:0;transition:opacity .15s}
+#ptr .ic{display:inline-block;margin-right:6px;transition:transform .15s}#ptr.go .ic{transform:rotate(180deg)}#ptr.load .ic{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 #cpOld,#cpNew,#cpNew2{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px}
 </style>
 </head>
@@ -71,6 +75,7 @@ input[type=password],input[type=datetime-local],input[type=date]{background:var(
   <div class="brand"><img src="logo.svg" alt="" width="52" height="52"><h1>Lotto-Bingo</h1></div>
   <p class="sub" id="sub">Lade …</p>
   <div id="app"></div>
+  <div id="ptr"><span class="ic">↓</span><span class="tx">Zum Aktualisieren ziehen</span></div>
 </main>
 <script>
 // Datenanbindung an api.php auf dem eigenen Webspace (ersetzt die Claude-Datenbank).
@@ -123,6 +128,7 @@ function makeDb(){
   var db=null,timer=null,ADMINP={id:"admin",name:"Fredde"},dbErr="";
   function allP(){return [ADMINP].concat(S.players)}
   try{S.sess=JSON.parse(localStorage.getItem("sess")||"null")}catch(e){}
+  try{var vt=JSON.parse(sessionStorage.getItem("view")||"null");if(vt){S.tab=vt.tab||S.tab;S.ptab=vt.ptab||S.ptab}}catch(e){}
 
   function esc(t){var d=document.createElement("div");d.textContent=t==null?"":String(t);return d.innerHTML}
   function nums(a,hit){return '<span class="nums">'+a.map(function(n){return "<b"+(hit?(hit.indexOf(n)>-1?' class="hit"':' class="miss"'):"")+">"+n+"</b>"}).join("")+"</span>"}
@@ -806,6 +812,19 @@ function makeDb(){
     }
   });
 
+  // Nach unten ziehen zum Aktualisieren
+  (function(){
+    var el=document.getElementById("ptr"),ic=el.querySelector(".ic"),tx=el.querySelector(".tx"),y0=null,dy=0,busy=false,TH=80;
+    function show(d){var p=Math.min(d,TH*1.4);el.style.opacity=d>8?1:0;el.style.transform="translate(-50%,"+(p-60)+"px)";var go=d>=TH;el.classList.toggle("go",go);tx.textContent=go?"Loslassen zum Aktualisieren":"Zum Aktualisieren ziehen"}
+    function reset(){el.style.transform="translate(-50%,-70px)";el.style.opacity=0;el.classList.remove("go")}
+    document.addEventListener("touchstart",function(e){if(busy||document.getElementById("dlgW")||e.touches.length!==1||window.scrollY>0){y0=null;return}y0=e.touches[0].clientY;dy=0},{passive:true});
+    document.addEventListener("touchmove",function(e){if(y0==null)return;if(window.scrollY>0){y0=null;reset();return}dy=(e.touches[0].clientY-y0)*0.6;if(dy>0)show(dy);else reset()},{passive:true});
+    document.addEventListener("touchend",function(){if(y0==null)return;y0=null;
+      if(dy>=TH){busy=true;el.classList.remove("go");el.classList.add("load");ic.textContent="↻";tx.textContent="Aktualisiere …";el.style.transform="translate(-50%,10px)";
+        try{sessionStorage.setItem("view",JSON.stringify({tab:S.tab,ptab:S.ptab}))}catch(e){}
+        setTimeout(function(){location.reload()},250);
+      }else reset();dy=0});
+  })();
   render();
   makeDb().then(function(d){
     db=d;
