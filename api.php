@@ -61,7 +61,7 @@ if ($in->op === 'ping' || $in->op === 'online') {
 }
 
 // ---- Passwörter: werden getrennt in data/passwords.json gespeichert und nur an den Admin herausgegeben ----
-if ($in->op === 'setpw' || $in->op === 'pwlist' || $in->op === 'login') {
+if ($in->op === 'setpw' || $in->op === 'pwlist' || $in->op === 'login' || $in->op === 'setadmin') {
     $tokfile = $dir . '/tokens.json';
     $pwfile = $dir . '/passwords.json';
     $ADMIN_DEFAULT = '9e94eecac93dbbd7dff7af2ccc539c4dfa6b4678d4387917e2be18aa52e6328c';
@@ -105,10 +105,28 @@ if ($in->op === 'setpw' || $in->op === 'pwlist' || $in->op === 'login') {
     }
     $atok = isset($auth->token) ? (string)$auth->token : '';
     $tokOk = function ($id) use ($toks, $atok) { return $atok !== '' && isset($toks[$atok]['id']) && $toks[$atok]['id'] === $id; };
+    // Spieler mit Admin-Rechten (angemeldet per Schlüssel oder eigenem Passwort)
+    if (!$isAdmin && $arole === 'player' && isset($auth->id)) {
+        $aid = (string)$auth->id;
+        if (isset($db->players->$aid->isAdmin) && $db->players->$aid->isAdmin === true && ($tokOk($aid) || $playerOk($db, $aid, $apw))) $isAdmin = true;
+    }
+
+    if ($in->op === 'setadmin') {
+        $id = isset($in->id) ? (string)$in->id : '';
+        if (!$isAdmin) { flock($fp, LOCK_UN); fail(403, 'Keine Admin-Berechtigung.'); }
+        if (!preg_match('/^[A-Za-z0-9_-]{1,64}$/', $id) || !isset($db->players->$id)) { flock($fp, LOCK_UN); fail(404, 'Spieler nicht gefunden.'); }
+        $db->players->$id->isAdmin = !empty($in->val);
+        $out = json_encode($db, JSON_UNESCAPED_UNICODE);
+        @file_put_contents($dir . '/store.bak.json', $raw);
+        ftruncate($fp, 0); rewind($fp); fwrite($fp, $out); fflush($fp);
+        flock($fp, LOCK_UN); fclose($fp);
+        echo json_encode(['ok' => true]);
+        exit;
+    }
 
     if ($in->op === 'pwlist') {
         flock($fp, LOCK_UN); fclose($fp);
-        if (!$isAdmin) fail(403, 'Admin-Passwort ist falsch.');
+        if (!$isAdmin) fail(403, 'Keine Admin-Berechtigung (Passwort falsch?).');
         echo json_encode(['ok' => true, 'pw' => $pws], JSON_UNESCAPED_UNICODE);
         exit;
     }
@@ -156,22 +174,41 @@ if (!is_object($db)) $db = new stdClass();
 if (!isset($db->$col) || !is_object($db->$col)) $db->$col = new stdClass();
 
 $op = $in->op;
+// Geschützte Felder: Passwort-Hashes und Admin-Rechte lassen sich nur über setpw/setadmin ändern
+$protect = function ($old, $new) use ($col, $id) {
+    if (!is_object($new)) return $new;
+    if ($col === 'players') {
+        unset($new->isAdmin);
+        if (is_object($old)) {
+            unset($new->ph, $new->hn);
+            if (isset($old->ph)) $new->ph = $old->ph;
+            $new->hn = isset($old->hn) ? $old->hn : (isset($old->name) ? $old->name : null);
+            if (isset($old->isAdmin)) $new->isAdmin = $old->isAdmin;
+        }
+    } elseif ($col === 'config' && $id === 'admin') {
+        unset($new->ph);
+        if (is_object($old) && isset($old->ph)) $new->ph = $old->ph;
+    }
+    return $new;
+};
 $data = isset($in->data) ? $in->data : null;
 
 if ($op === 'add') {
     if (!is_object($data)) fail(400, 'Daten fehlen.');
     $id = bin2hex(random_bytes(10));
-    $db->$col->$id = $data;
+    $db->$col->$id = $protect(null, $data);
 } elseif ($id === null) {
     fail(400, 'ID fehlt.');
 } elseif ($op === 'set') {
     if (!is_object($data)) fail(400, 'Daten fehlen.');
-    $db->$col->$id = $data;
+    $old = (isset($db->$col->$id) && is_object($db->$col->$id)) ? $db->$col->$id : null;
+    $db->$col->$id = $protect($old, $data);
 } elseif ($op === 'update') {
     if (!is_object($data)) fail(400, 'Daten fehlen.');
-    $cur = (isset($db->$col->$id) && is_object($db->$col->$id)) ? $db->$col->$id : new stdClass();
+    $old = (isset($db->$col->$id) && is_object($db->$col->$id)) ? $db->$col->$id : null;
+    $cur = $old ? clone $old : new stdClass();
     foreach ($data as $k => $v) $cur->$k = $v;
-    $db->$col->$id = $cur;
+    $db->$col->$id = $protect($old, $cur);
 } elseif ($op === 'delete') {
     unset($db->$col->$id);
 } else {
