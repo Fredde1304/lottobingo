@@ -700,8 +700,8 @@ function makeDb(){
         return saveRound(w.length?{draws:l,ended:true}:{draws:l}).then(function(){if(w.length)return note(bingoMsg(w))});
       }).catch(fail);
     }else if(a==="ddel"){if(!canDraw())return;
-      var di=+b.dataset.i,dx=S.rdraws[di];if(!dx)return;
-      dlg({msg:"Ziehung vom "+fdate(dx.date)+" mit den Zahlen "+dx.numbers.join(", ")+" wirklich löschen? Das kann nicht rückgängig gemacht werden.",cancel:true,ok:"Ja, löschen"}).then(function(ok){
+      var di=+b.dataset.i;
+      dlg({msg:"Diese Ziehung wirklich löschen?",cancel:true,ok:"Löschen"}).then(function(ok){
         if(!ok)return;
         var l=S.rdraws.filter(function(_,q){return q!==di});S.rdraws=l;S.drawn=union(l);render();
         return saveRound({draws:l});
