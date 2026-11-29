@@ -279,6 +279,17 @@ function makeDb(){
     return h+'<button class="sec" data-act="aedit" data-id="'+esc(id)+'">Schließen</button></div></div>';
   }
   function peditHtml(id){return '<div class="card" style="margin:0 0 8px;background:var(--bg)"><p class="msg">Name:</p><div class="row"><input type="text" id="peName" maxlength="40" value="'+esc(S.peName)+'"></div><p class="msg" style="margin-top:12px">Neues Passwort (leer lassen = bisheriges Passwort bleibt):</p><div class="row"><input type="text" id="pePw" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" value="'+esc(S.pePw)+'"></div><label style="display:'+(id==="admin"?"none":"flex")+';gap:8px;align-items:center;margin-top:12px;cursor:pointer"><input type="checkbox" id="peDraw"'+(S.peDraw?" checked":"")+' style="width:20px;height:20px"> Admin-Rechte (sieht und darf alles wie der Admin)</label><div class="row" style="margin-top:12px"><button data-act="psave" data-id="'+esc(id)+'">Speichern</button><button class="sec" data-act="pedit" data-id="'+esc(id)+'">Abbrechen</button></div></div>'}
+  function ymd(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+  function freeSaturdays(){
+    var used={};S.rdraws.forEach(function(d){if(d.date)used[d.date]=1});
+    var end=new Date();end.setHours(12,0,0,0);while(end.getDay()!==6)end.setDate(end.getDate()+1); // kommender Samstag (heute, wenn Samstag)
+    var start;
+    if(S.deadline){start=new Date(S.deadline);start.setHours(12,0,0,0);while(start.getDay()!==6)start.setDate(start.getDate()+1)}
+    else{start=new Date(end);start.setDate(start.getDate()-7*12)}
+    if(start>end){start=new Date(end)}
+    var out=[];for(var d=new Date(end);d>=start;d.setDate(d.getDate()-7)){var k=ymd(d);if(!used[k])out.push(k)}
+    return out;
+  }
   function adminHtml(){
     var h="";
     h+="<!--SPLIT-->";
@@ -294,7 +305,10 @@ function makeDb(){
     h+='<p class="msg" style="margin-top:14px">Spielbeginn / Tippabgabe bis:</p><div class="row"><input type="datetime-local" id="dl" value="'+(S.deadline?toInput(S.deadline):"")+'"><button data-act="setdl">Speichern</button></div>';
     h+='<p class="msg" style="margin-top:14px">Name der neuen Runde (optional):</p><div class="row"><input type="text" id="nrn" maxlength="50" placeholder="z. B. Dezember" value="'+esc(S.nrTxt)+'"><button class="sec" data-act="newround">Neue Runde starten</button></div><p class="msg">Die aktuelle Runde wird archiviert. Die neue Runde startet ohne Mitspieler und ohne gezogene Zahlen, Spielbeginn ist der nächste Sonntag 19:25 Uhr.</p></div>';
     h+="<!--SPLIT-->";
-    h+='<div class="card"><h2>Ziehung eintragen</h2><p class="msg">Datum der Ziehung:</p><input type="date" id="ddate" value="'+esc(S.ddate)+'" style="max-width:220px"><p class="msg" style="margin-top:12px">Wähle genau '+DRAW+" Zahlen ("+S.dsel.length+"/"+DRAW+').</p><div class="grid">';
+    h+='<div class="card"><h2>Ziehung eintragen</h2><p class="msg">Datum der Ziehung (Samstag):</p>'+(function(){var fs=freeSaturdays();
+      if(fs.indexOf(S.ddate)<0){var td=ymd(new Date());S.ddate=fs.filter(function(x){return x<=td})[0]||fs[fs.length-1]||""}
+      if(!fs.length)return '<p class="msg"><b>Für alle Samstage dieser Runde ist schon eine Ziehung eingetragen.</b></p>';
+      return '<select id="ddate" style="max-width:260px">'+fs.map(function(x){return '<option value="'+x+'"'+(x===S.ddate?" selected":"")+">"+fdate(x)+"</option>"}).join("")+"</select>";})()+'<p class="msg" style="margin-top:12px">Wähle genau '+DRAW+" Zahlen ("+S.dsel.length+"/"+DRAW+').</p><div class="grid">';
     for(var i=1;i<=MAX;i++)h+='<button data-act="dsel" data-n="'+i+'" class="'+(S.dsel.indexOf(i)>-1?"on":"")+'">'+i+"</button>";
     h+='</div><div class="row"><button data-act="dconfirm"'+(S.dsel.length===DRAW&&S.ddate?"":" disabled")+'>Ziehung bestätigen</button><button class="sec" data-act="dclear">Auswahl leeren</button></div></div>';
     return h.split("<!--SPLIT-->");
@@ -692,6 +706,7 @@ function makeDb(){
     }else if(a==="dclear"){S.dsel=[];render()
     }else if(a==="dconfirm"){if(!canDraw())return;
       if(S.dsel.length!==DRAW||!S.ddate)return;
+      if(freeSaturdays().indexOf(S.ddate)<0){note("Für dieses Datum gibt es schon eine Ziehung, oder es ist kein Samstag.");return}
       var dn=S.dsel.slice().sort(function(x,y){return x-y}),dd=S.ddate;
       dlg({msg:"Ziehung vom "+fdate(dd)+" mit den Zahlen "+dn.join(", ")+" speichern?",cancel:true,ok:"Bestätigen"}).then(function(ok){
         if(!ok)return;
