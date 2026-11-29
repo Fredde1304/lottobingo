@@ -37,7 +37,71 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') fail(405, 'Nur GET und POST erlaubt.'
 
 $body = file_get_contents('php://input', false, null, 0, 1048576);
 $in = json_decode($body);
-if (!is_object($in) || !isset($in->op, $in->path)) fail(400, 'Ungültige Anfrage.');
+if (!is_object($in) || !isset($in->op)) fail(400, 'Ungültige Anfrage.');
+
+// ---- Passwörter: werden getrennt in data/passwords.json gespeichert und nur an den Admin herausgegeben ----
+if ($in->op === 'setpw' || $in->op === 'pwlist') {
+    $pwfile = $dir . '/passwords.json';
+    $ADMIN_DEFAULT = '9e94eecac93dbbd7dff7af2ccc539c4dfa6b4678d4387917e2be18aa52e6328c';
+    $low = function ($t) { $t = trim((string)$t); return function_exists('mb_strtolower') ? mb_strtolower($t, 'UTF-8') : strtolower($t); };
+    $adminOk = function ($db, $pw) use ($ADMIN_DEFAULT) {
+        $h = (isset($db->config->admin->ph) && is_string($db->config->admin->ph)) ? $db->config->admin->ph : $ADMIN_DEFAULT;
+        return is_string($pw) && $pw !== '' && hash_equals($h, hash('sha256', 'tg1:' . $pw));
+    };
+    $playerOk = function ($db, $id, $pw) use ($low) {
+        if (!is_string($id) || !isset($db->players->$id) || !is_string($pw)) return false;
+        $p = $db->players->$id;
+        if (!isset($p->ph)) return false;
+        $hn = isset($p->hn) ? $p->hn : $p->name;
+        return hash_equals((string)$p->ph, hash('sha256', 'tg2:' . $low($hn) . ':' . $pw));
+    };
+    $auth = isset($in->auth) && is_object($in->auth) ? $in->auth : new stdClass();
+    $arole = isset($auth->role) ? $auth->role : '';
+    $apw = isset($auth->pw) ? (string)$auth->pw : '';
+
+    flock($fp, LOCK_EX);
+    $raw = stream_get_contents($fp);
+    $db = ($raw !== false && trim($raw) !== '') ? json_decode($raw) : new stdClass();
+    if (!is_object($db)) $db = new stdClass();
+    $pws = file_exists($pwfile) ? json_decode((string)@file_get_contents($pwfile)) : null;
+    if (!is_object($pws)) $pws = new stdClass();
+    $isAdmin = ($arole === 'admin' && $adminOk($db, $apw));
+
+    if ($in->op === 'pwlist') {
+        flock($fp, LOCK_UN); fclose($fp);
+        if (!$isAdmin) fail(403, 'Admin-Passwort ist falsch.');
+        echo json_encode(['ok' => true, 'pw' => $pws], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    // setpw
+    $id = isset($in->id) ? (string)$in->id : '';
+    $new = isset($in->newpw) ? (string)$in->newpw : '';
+    if ($new === '' || strlen($new) > 100) { flock($fp, LOCK_UN); fail(400, 'Bitte ein neues Passwort eingeben.'); }
+    if ($id === 'admin') {
+        if (!$isAdmin) { flock($fp, LOCK_UN); fail(403, 'Das bisherige Admin-Passwort ist falsch.'); }
+        if (!isset($db->config) || !is_object($db->config)) $db->config = new stdClass();
+        if (!isset($db->config->admin) || !is_object($db->config->admin)) $db->config->admin = (object)['name' => 'Fredde'];
+        $db->config->admin->ph = hash('sha256', 'tg1:' . $new);
+    } else {
+        if (!preg_match('/^[A-Za-z0-9_-]{1,64}$/', $id) || !isset($db->players->$id)) { flock($fp, LOCK_UN); fail(404, 'Spieler nicht gefunden.'); }
+        $self = ($arole === 'player' && isset($auth->id) && (string)$auth->id === $id && $playerOk($db, $id, $apw));
+        if (!$isAdmin && !$self) { flock($fp, LOCK_UN); fail(403, $arole === 'player' ? 'Das bisherige Passwort ist falsch.' : 'Admin-Passwort ist falsch.'); }
+        $p = $db->players->$id;
+        $p->ph = hash('sha256', 'tg2:' . $low($p->name) . ':' . $new);
+        $p->hn = $p->name;
+    }
+    $pws->$id = $new;
+    $out = json_encode($db, JSON_UNESCAPED_UNICODE);
+    if ($raw !== false && trim($raw) !== '') @file_put_contents($dir . '/store.bak.json', $raw);
+    ftruncate($fp, 0); rewind($fp); fwrite($fp, $out); fflush($fp);
+    if (@file_put_contents($pwfile, json_encode($pws, JSON_UNESCAPED_UNICODE), LOCK_EX) === false) { flock($fp, LOCK_UN); fail(500, 'Passwortdatei konnte nicht gespeichert werden.'); }
+    flock($fp, LOCK_UN); fclose($fp);
+    echo json_encode(['ok' => true]);
+    exit;
+}
+
+if (!isset($in->path)) fail(400, 'Ungültige Anfrage.');
 
 $parts = explode('/', (string)$in->path);
 $col = $parts[0];
