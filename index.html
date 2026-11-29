@@ -143,6 +143,8 @@ function makeDb(){
   function meP(){return S.sess&&S.sess.role==="player"?S.players.filter(function(x){return x.id===S.sess.id})[0]||null:null}
   function isAdmin(){if(!S.sess)return false;if(S.sess.role==="admin")return true;var p=meP();return !!(p&&p.isAdmin===true)}
   function canDraw(){return isAdmin()}
+  function bingoWinners(){return allP().filter(function(p){return joined(p.id)&&hits(tipOf(p.id).numbers,S.drawn)===PICK})}
+  function bingoMsg(w){return "BINGO! "+w.map(function(p){return p.name}).join(" und ")+(w.length>1?" haben":" hat")+" alle "+PICK+" Zahlen getroffen. Die Runde wurde automatisch beendet. Unter „Runden“ kannst du sie bei Bedarf wieder starten."}
   function rname(n){return S.names[n]||"Runde "+n}
   function fmt(ms){return new Date(ms).toLocaleString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+" Uhr"}
   function today(){var d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
@@ -472,7 +474,10 @@ function makeDb(){
       }else if(a==="aclr"){S.asel=[];render()
       }else if(a==="asave"){
         if(S.asel.length!==PICK||!S.active)return;
-        db.doc("tips/"+id).set({numbers:S.asel.slice().sort(function(x,y){return x-y}),round:S.round,prev:oldNums(id)||[]}).then(function(){S.aedit=null;S.asel=[];render()}).catch(fail);
+        var an=S.asel.slice().sort(function(x,y){return x-y});
+        db.doc("tips/"+id).set({numbers:an,round:S.round,prev:oldNums(id)||[]}).then(function(){S.aedit=null;S.asel=[];render();
+          if(!S.ended&&hits(an,S.drawn)===PICK){var w=bingoWinners();if(!w.some(function(p){return p.id===id})){var pp=allP().filter(function(p){return p.id===id})[0];if(pp)w.push(pp)}S.ended=true;render();return saveRound({ended:true}).then(function(){return note(bingoMsg(w))})}
+        }).catch(fail);
       }else if(a==="aclear"){
         var pn=id==="admin"?ADMINP:S.players.filter(function(x){return x.id===id})[0];
         dlg({msg:"Zahlen von "+(pn?pn.name:"diesem Spieler")+" für diese Runde entfernen? Er ist danach nicht mehr dabei.",cancel:true,ok:"Entfernen"}).then(function(ok){
@@ -538,8 +543,9 @@ function makeDb(){
       var dn=S.dsel.slice().sort(function(x,y){return x-y}),dd=S.ddate;
       dlg({msg:"Ziehung vom "+fdate(dd)+" mit den Zahlen "+dn.join(", ")+" speichern?",cancel:true,ok:"Bestätigen"}).then(function(ok){
         if(!ok)return;
-        var l=S.rdraws.concat([{date:dd,numbers:dn}]);S.rdraws=l;S.drawn=union(l);S.dsel=[];render();
-        return saveRound({draws:l});
+        var l=S.rdraws.concat([{date:dd,numbers:dn}]);S.rdraws=l;S.drawn=union(l);S.dsel=[];
+        var w=bingoWinners();if(w.length)S.ended=true;render();
+        return saveRound(w.length?{draws:l,ended:true}:{draws:l}).then(function(){if(w.length)return note(bingoMsg(w))});
       }).catch(fail);
     }else if(a==="ddel"){if(!canDraw())return;
       var di=+b.dataset.i;
