@@ -182,6 +182,7 @@ function makeDb(){
   }
   function saveToken(id,tok){if(S.sess&&myId()===id){S.sess.token=tok;try{localStorage.setItem("sess",JSON.stringify(S.sess))}catch(e){}}}
   function fetchToken(id,pw){return post({op:"login",id:id,pw:pw}).then(function(j){saveToken(id,j.token);return j.token})}
+  function loadPw(){if(!isAdmin()||S.pwLoading)return;S.pwLoading=true;adminPost({op:"pwlist"}).then(function(j){S.pwErr=null;var n=j.pw||{};if(JSON.stringify(n)!==JSON.stringify(S.pwl)){S.pwl=n;render()}}).catch(function(e){if(e&&e.message!=="abgebrochen"){S.pwErr=e.message;render()}}).then(function(){S.pwLoading=false})}
   function getAuth(){
     if(!S.sess)return Promise.reject(new Error("Nicht angemeldet."));
     var pl=S.sess.role==="player",id=myId(),base=pl?{role:"player",id:id}:{role:"admin"};
@@ -275,11 +276,11 @@ function makeDb(){
   function adminHtml(){
     var h="";
     h+="<!--SPLIT-->";
-    h+='<div class="card"><h2>Mitspieler verwalten</h2><div class="row"><input type="text" id="newName" placeholder="Name" maxlength="40" value="'+esc(S.nameTxt)+'"><input type="text" id="newPw" placeholder="Passwort" maxlength="40" value="'+esc(S.pwTxt)+'"><button data-act="add">Anlegen</button></div><p class="msg">Nur angelegte Spieler können sich anmelden und mitspielen.</p><div class="row" style="margin-bottom:6px"><button class="sec" data-act="pwshow">'+(S.pwl?"Passwörter ausblenden":"Passwörter anzeigen")+'</button></div>';
-    h+='<div class="pl"><div><b>'+esc(ADMINP.name)+'</b> (Admin) · '+onStat("admin")+(S.pwl?'<br><span class="msg">Passwort: '+(S.pwl["admin"]!=null?'<b style="font-family:ui-monospace,monospace">'+esc(S.pwl["admin"])+'</b>':'unbekannt (bitte unter „Bearbeiten“ neu setzen)')+'</span>':"")+'</div><span class="row"><button class="sec" data-act="pedit" data-id="admin">Bearbeiten</button></span></div>'+(S.pedit==="admin"?peditHtml("admin"):"");
+    h+='<div class="card"><h2>Mitspieler verwalten</h2><div class="row"><input type="text" id="newName" placeholder="Name" maxlength="40" value="'+esc(S.nameTxt)+'"><input type="text" id="newPw" placeholder="Passwort" maxlength="40" value="'+esc(S.pwTxt)+'"><button data-act="add">Anlegen</button></div><p class="msg">Nur angelegte Spieler können sich anmelden und mitspielen.</p>';
+    h+='<div class="pl"><div><b>'+esc(ADMINP.name)+'</b> (Admin) · '+onStat("admin")+('<br><span class="msg">Passwort: '+(!S.pwl?(S.pwErr?"konnte nicht geladen werden ("+esc(S.pwErr)+")":"…"):(S.pwl["admin"]!=null?'<b style="font-family:ui-monospace,monospace">'+esc(S.pwl["admin"])+'</b>':'unbekannt (bitte unter „Bearbeiten“ neu setzen)'))+'</span>')+'</div><span class="row"><button class="sec" data-act="pedit" data-id="admin">Bearbeiten</button></span></div>'+(S.pedit==="admin"?peditHtml("admin"):"");
     var onT=function(p){var o=S.online[p.id];if(!o)return -1;var now=Date.now()/1000-(S.onDelta||0);return (!o.off&&now-o.t<75)?1e12+o.t:o.t};
     S.players.slice().sort(function(a,b){return onT(b)-onT(a)||a.name.localeCompare(b.name,"de")}).forEach(function(p){
-      h+='<div class="pl"><div><b>'+esc(p.name)+"</b> · "+onStat(p.id)+(p.isAdmin===true?' · <b>Admin</b>':"")+(S.pwl?'<br><span class="msg">Passwort: '+(S.pwl[p.id]!=null?'<b style="font-family:ui-monospace,monospace">'+esc(S.pwl[p.id])+'</b>':'unbekannt (bitte unter „Bearbeiten“ neu setzen)')+'</span>':"")+'</div><span class="row"><button class="sec" data-act="pedit" data-id="'+esc(p.id)+'">Bearbeiten</button><button class="del" data-act="rm" data-id="'+esc(p.id)+'">Entfernen</button></span></div>';
+      h+='<div class="pl"><div><b>'+esc(p.name)+"</b> · "+onStat(p.id)+(p.isAdmin===true?' · <b>Admin</b>':"")+('<br><span class="msg">Passwort: '+(!S.pwl?(S.pwErr?"konnte nicht geladen werden ("+esc(S.pwErr)+")":"…"):(S.pwl[p.id]!=null?'<b style="font-family:ui-monospace,monospace">'+esc(S.pwl[p.id])+'</b>':'unbekannt (bitte unter „Bearbeiten“ neu setzen)'))+'</span>')+'</div><span class="row"><button class="sec" data-act="pedit" data-id="'+esc(p.id)+'">Bearbeiten</button><button class="del" data-act="rm" data-id="'+esc(p.id)+'">Entfernen</button></span></div>';
       if(S.pedit===p.id)h+=peditHtml(p.id);
     });
     var rn=S.rnTxt==null?rname(S.round):S.rnTxt;
@@ -548,7 +549,7 @@ function makeDb(){
       return;
     }
     if(a==="gopot"){if(isAdmin())S.tab="pott";else S.ptab="pott";render();return}
-    if(a==="tab"){S.tab=b.dataset.t;if(S.tab==="spieler")loadOnline();S.pedit=null;S.aedit=null;S.redit=null;S.asel=[];render();return}
+    if(a==="tab"){S.tab=b.dataset.t;if(S.tab==="spieler"){loadOnline();loadPw()}S.pedit=null;S.aedit=null;S.redit=null;S.asel=[];render();return}
     if(a==="ptab"){S.ptab=b.dataset.t;S.cpOld=S.cpNew=S.cpNew2="";render();return}
     if(a==="viewround"){S.view=+b.dataset.r;S.tab="start";render();return}
     if(a==="login"){
@@ -802,7 +803,7 @@ function makeDb(){
     db=d;
     ping();
     setInterval(function(){if(!document.hidden)ping()},30000);
-    setInterval(function(){if(isAdmin()&&!document.hidden&&(S.tab==="spieler"))loadOnline()},10000);
+    setInterval(function(){if(isAdmin()&&!document.hidden&&(S.tab==="spieler")){loadOnline();loadPw()}},10000);
     document.addEventListener("visibilitychange",function(){if(document.hidden)pingOff();else{ping();if(isAdmin())loadOnline()}});
     window.addEventListener("pagehide",pingOff);
     window.addEventListener("pageshow",function(e){if(e.persisted)ping()});
