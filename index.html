@@ -65,6 +65,7 @@ input[type=password],input[type=datetime-local],input[type=date]{background:var(
 .prow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.pn{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ps{flex:0 0 auto;font-size:.85rem;text-align:right}
 .badge{display:inline-block;font-size:.72rem;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--acc);color:var(--acc-tx);vertical-align:1px}
 button.pen{background:transparent;color:var(--tx);border:1px solid var(--line);border-radius:999px;width:36px;height:36px;padding:0;font-size:1.05rem;flex:0 0 auto}
+.admsw{display:inline-flex;align-items:center;gap:5px;margin-left:10px;padding:3px 10px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--tx);font-size:.85rem;font-weight:600;cursor:pointer;vertical-align:middle}.admsw input{width:17px;height:17px;margin:0}
 .drow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.drow:first-of-type{border-top:0}
 .dn{font-size:1.6rem;font-weight:800;line-height:1;min-width:2.1rem;text-align:right;color:var(--acc)}.dd{font-weight:700;min-width:3.1rem;font-size:.95rem}
 .drow .nums{flex:1 1 auto;max-width:none;gap:4px}.drow .nums b{flex:0 0 1.8rem;width:1.8rem;min-width:0;max-width:none;background:#0b63ce;color:#fff;border-color:#08408a;font-size:.92rem;padding:3px 0}
@@ -146,6 +147,7 @@ function makeDb(){
   var db=null,timer=null,ADMINP={id:"admin",name:"Fredde"},dbErr="";
   function allP(){return [ADMINP].concat(S.players)}
   try{S.sess=JSON.parse(localStorage.getItem("sess")||"null")}catch(e){}
+  try{S.asPlayer=sessionStorage.getItem("asPlayer")==="1"}catch(e){}
   try{var vt=JSON.parse(sessionStorage.getItem("view")||"null");if(vt){S.tab=vt.tab||S.tab;S.ptab=vt.ptab||S.ptab}}catch(e){}
 
   function esc(t){var d=document.createElement("div");d.textContent=t==null?"":String(t);return d.innerHTML}
@@ -170,7 +172,8 @@ function makeDb(){
   function hits(nn,dr){return nn.filter(function(x){return dr.indexOf(x)>-1}).length}
   function locked(){return S.ended||(!!S.deadline&&Date.now()>S.deadline)}
   function meP(){return S.sess&&S.sess.role==="player"?S.players.filter(function(x){return x.id===S.sess.id})[0]||null:null}
-  function isAdmin(){if(!S.sess)return false;if(S.sess.role==="admin")return true;var p=meP();return !!(p&&p.isAdmin===true)}
+  function isAdmin(){return !S.asPlayer&&realAdmin()}
+  function realAdmin(){if(!S.sess)return false;if(S.sess.role==="admin")return true;var p=meP();return !!(p&&p.isAdmin===true)}
   function canDraw(){return isAdmin()}
   function bingoWinners(){return allP().filter(function(p){return joined(p.id)&&hits(tipOf(p.id).numbers,S.drawn)===PICK})}
   function bingoMsg(w){return "BINGO! "+w.map(function(p){return p.name}).join(" und ")+(w.length>1?" haben":" hat")+" alle "+PICK+" Zahlen getroffen. Die Runde wurde automatisch beendet. Unter „Runden“ kannst du sie bei Bedarf wieder starten."}
@@ -184,7 +187,7 @@ function makeDb(){
   function nextSunday19(){var d=new Date();d.setHours(19,25,0,0);while(d.getDay()!==6||d.getTime()<=Date.now())d.setDate(d.getDate()+1);return d.getTime()}
   function sha(t){return crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("")})}
   function phash(name,pw){return sha("tg2:"+name.trim().toLowerCase()+":"+pw)}
-  function setSess(v){S.sess=v;if(v)setTimeout(function(){ping()},0);S.apw=null;S.pwl=null;S.cpOpen=false;S.cpOld=S.cpNew=S.cpNew2="";S.aedit=null;S.asel=[];S.redit=null;S.err="";S.choosing=false;S.picking=false;S.sel=[];try{if(v)localStorage.setItem("sess",JSON.stringify(v));else localStorage.removeItem("sess")}catch(e){}render()}
+  function setSess(v){S.sess=v;S.asPlayer=false;try{sessionStorage.removeItem("asPlayer")}catch(e){}if(v)setTimeout(function(){ping()},0);S.apw=null;S.pwl=null;S.cpOpen=false;S.cpOld=S.cpNew=S.cpNew2="";S.aedit=null;S.asel=[];S.redit=null;S.err="";S.choosing=false;S.picking=false;S.sel=[];try{if(v)localStorage.setItem("sess",JSON.stringify(v));else localStorage.removeItem("sess")}catch(e){}render()}
   function saveRound(patch){return db.doc("config/round").set(Object.assign({n:S.round,deadline:S.deadline,draws:S.rdraws,active:S.active,ended:S.ended},patch))}
   function setNames(n,name){var m=Object.assign({},S.names);m[n]=name;return db.doc("config/names").set({m:m})}
   function dlg(o){return new Promise(function(res){if(document.getElementById("dlgW")){res(o.input?null:false);return}var w=document.createElement("div");w.id="dlgW";w.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50";w.innerHTML='<div class="card" style="max-width:420px;width:100%;margin:0"><p>'+esc(o.msg)+"</p>"+(o.input?'<input type="'+(o.pw?"password":"text")+'" id="dlgIn" value="'+esc(o.def||"")+'">':"")+'<div class="row" style="margin-top:12px"><button id="dlgOk">'+(o.ok||"OK")+"</button>"+(o.cancel?'<button class="sec" id="dlgNo">Abbrechen</button>':"")+"</div></div>";document.body.appendChild(w);var inp=w.querySelector("#dlgIn");if(inp){inp.focus();inp.onkeydown=function(e){if(e.key==="Enter")w.querySelector("#dlgOk").click()}}function done(v){w.remove();res(v)}w.querySelector("#dlgOk").onclick=function(){done(o.input?inp.value:true)};var n=w.querySelector("#dlgNo");if(n)n.onclick=function(){done(o.input?null:false)}})}
@@ -547,12 +550,13 @@ function makeDb(){
       me=S.players.filter(function(p){return p.id===S.sess.id})[0]||null;
       if(!me&&S.loaded){S.sess=null;try{localStorage.removeItem("sess")}catch(e){}}
     }
+    if(!me&&S.sess&&S.sess.role==="admin"&&S.asPlayer)me=ADMINP;
     if(!S.sess){sub.textContent="Bitte anmelden";app.innerHTML=loginHtml();return}
     var vd=null;
     if(S.view!=null&&S.view!==S.round){vd=S.draws.filter(function(d){return d.round===S.view})[0]||null;if(!vd&&S.loaded&&S.draws.length)S.view=null}
     var opts='<option value="cur">'+(S.active?esc(rname(S.round))+(S.ended?"":" (aktuell)"):"Keine laufende Runde")+"</option>";
     S.draws.filter(function(d){return d.round!==S.round}).sort(function(a,b){return b.round-a.round}).forEach(function(d){opts+='<option value="'+d.round+'"'+(vd&&vd.round===d.round?" selected":"")+">"+esc(rname(d.round))+"</option>"});
-    sub.innerHTML='<select id="rsel" style="width:auto;max-width:100%">'+opts+"</select> · "+PICK+" aus "+MAX;
+    sub.innerHTML='<select id="rsel" style="width:auto;max-width:100%">'+opts+"</select> · "+PICK+" aus "+MAX+(realAdmin()?'<label class="admsw" title="Aus = so sehen es normale Spieler"><input type="checkbox" id="admMode"'+(S.asPlayer?"":" checked")+"> Admin</label>":"");
     var h='<div class="top"><span>Angemeldet als <b>'+(me?esc(me.name):isAdmin()?esc(ADMINP.name):"…")+'</b></span><span class="row"><button class="sec" data-act="logout">Abmelden</button></span></div>';
     if(vd){
       var r=vd.results.slice().sort(function(a,b){return hits(b.numbers,vd.numbers)-hits(a.numbers,vd.numbers)||String(a.name).localeCompare(String(b.name),"de")});
@@ -638,6 +642,7 @@ function makeDb(){
     if(e.target.id==="potCash"&&isAdmin()){S.pot.cashier=e.target.value;render();savePot({cashier:e.target.value}).catch(fail);return}
     if(e.target.id==="potE"&&isAdmin()){var v=Math.round(parseFloat(String(e.target.value).replace(",","."))*100);if(!(v>0)){note("Bitte einen gültigen Betrag eingeben, z. B. 2,00.");render();return}S.pot.e=v;render();savePot({e:v}).catch(fail);return}
     if(e.target.id==="peDraw"){S.peDraw=e.target.checked;return}
+    if(e.target.id==="admMode"){S.asPlayer=!e.target.checked;try{sessionStorage.setItem("asPlayer",S.asPlayer?"1":"")}catch(x){}S.pedit=null;S.aedit=null;S.redit=null;render();return}
     if(e.target.id==="radd"){S.raddSel=e.target.value;return}
     if(e.target.id==="rsel"){S.view=e.target.value==="cur"?null:+e.target.value;render()}
   });
