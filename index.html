@@ -174,15 +174,18 @@ function makeDb(){
     if(S.apw)return Promise.resolve(S.apw);
     return dlg({msg:"Bitte gib zur Bestätigung dein Admin-Passwort ein:",input:true,pw:true,cancel:true,ok:"OK"}).then(function(x){if(!x)throw new Error("abgebrochen");S.apw=x;return x});
   }
+  function saveToken(id,tok){if(S.sess&&myId()===id){S.sess.token=tok;try{localStorage.setItem("sess",JSON.stringify(S.sess))}catch(e){}}}
+  function fetchToken(id,pw){return post({op:"login",id:id,pw:pw}).then(function(j){saveToken(id,j.token);return j.token})}
   function getAuth(){
-    if(S.sess&&S.sess.role==="player"){
-      if(S.sess.token)return Promise.resolve({role:"player",id:S.sess.id,token:S.sess.token});
-      return dlg({msg:"Bitte gib zur Bestätigung dein Passwort ein:",input:true,pw:true,cancel:true,ok:"OK"}).then(function(x){if(!x)throw new Error("abgebrochen");return{role:"player",id:S.sess.id,pw:x}});
-    }
-    return getApw().then(function(pw){return{role:"admin",pw:pw}});
+    if(!S.sess)return Promise.reject(new Error("Nicht angemeldet."));
+    var pl=S.sess.role==="player",id=myId(),base=pl?{role:"player",id:id}:{role:"admin"};
+    if(S.sess.token)return Promise.resolve(Object.assign({token:S.sess.token},base));
+    if(!pl&&S.apw)return fetchToken("admin",S.apw).catch(function(){}).then(function(){return Object.assign({pw:S.apw},base)});
+    // nur einmalig für Anmeldungen von vor dem Update
+    return dlg({msg:"Bitte gib einmalig dein Passwort ein:",input:true,pw:true,cancel:true,ok:"OK"}).then(function(x){if(!x)throw new Error("abgebrochen");if(!pl)S.apw=x;return fetchToken(id,x).then(function(t){return Object.assign({token:t},base)},function(){return Object.assign({pw:x},base)})});
   }
   function adminPost(o){
-    return getAuth().then(function(au){return post(Object.assign({auth:au},o))}).catch(function(e){if(e&&e.status===403)S.apw=null;throw e});
+    return getAuth().then(function(au){return post(Object.assign({auth:au},o))}).catch(function(e){if(e&&e.status===403){S.apw=null;if(S.sess&&S.sess.token)saveToken(myId(),null)}throw e});
   }
   function setPwAdmin(id,pw){
     return adminPost({op:"setpw",id:id,newpw:pw}).then(function(){if(id==="admin"&&S.sess&&S.sess.role==="admin")S.apw=pw;if(S.pwl)S.pwl[id]=pw;return db.reload()});
@@ -409,7 +412,7 @@ function makeDb(){
     if(a==="viewround"){S.view=+b.dataset.r;S.tab="start";render();return}
     if(a==="login"){
       var nm=S.ln.trim(),low=nm.toLowerCase();if(!nm||!S.lpw){S.err="Bitte Name und Passwort eingeben.";render();return}
-      if(low===ADMIN){sha("tg1:"+S.lpw).then(function(x){if(x===HASH){var pw0=S.lpw;S.lpw="";setSess({role:"admin"});S.apw=pw0}else{S.err="Name oder Passwort ist falsch.";render()}});return}
+      if(low===ADMIN){sha("tg1:"+S.lpw).then(function(x){if(x===HASH){var pw0=S.lpw;S.lpw="";setSess({role:"admin"});S.apw=pw0;fetchToken("admin",pw0).catch(function(){})}else{S.err="Name oder Passwort ist falsch.";render()}});return}
       var p0=S.players.filter(function(p){return p.name.trim().toLowerCase()===low})[0];
       if(!p0||!p0.ph){S.err="Name oder Passwort ist falsch.";render();return}
       phash(p0.hn||p0.name,S.lpw).then(function(x){if(x===p0.ph){var lp=S.lpw;S.lpw="";setSess({role:"player",id:p0.id});post({op:"login",id:p0.id,pw:lp}).then(function(j){if(S.sess&&S.sess.id===p0.id){S.sess.token=j.token;try{localStorage.setItem("sess",JSON.stringify(S.sess))}catch(e){}}}).catch(function(){})}else{S.err="Name oder Passwort ist falsch.";render()}});
