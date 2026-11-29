@@ -370,9 +370,11 @@ function makeDb(){
       else h+='<button class="sec" disabled>Alte Zahlen</button><p class="msg" style="margin:0 0 6px">Noch keine alten Zahlen aus einer früheren Runde vorhanden.</p>';
       h+='<button class="sec" data-act="cancel">Abbrechen</button></div>';
     }else if(joined(me.id)){
-      h+='<p><span class="in">Du bist dabei.</span></p><p>'+nums(t.numbers,S.drawn)+'</p><div class="row"><button data-act="choose">Zahlen wählen</button><button class="del" data-act="clearmine">Zahlen löschen</button></div>';
+      h+='<p><span class="in">Du bist dabei.</span></p><p>'+nums(t.numbers,S.drawn)+'</p><p class="msg">Wenn du nichts machst, spielst du mit diesen Zahlen mit – auch in den nächsten Runden.</p><div class="row"><button data-act="pickcur">Zahlen ändern</button><button class="sec" data-act="picknew">Neue Zahlen</button><button class="del" data-act="clearmine">Aussetzen</button></div>';
     }else{
-      h+='<p class="out">Du bist in dieser Runde noch nicht dabei.</p><div class="row"><button data-act="choose">Zahlen wählen</button></div>';
+      h+='<p class="out">Du setzt in dieser Runde aus.</p>';
+      if(on)h+='<p class="msg">Deine alten Zahlen:</p><p>'+nums(on)+'</p><div class="row"><button data-act="joinold">Mit alten Zahlen mitspielen</button><button class="sec" data-act="pickold">Alte Zahlen ändern</button><button class="sec" data-act="picknew">Neue Zahlen</button></div>';
+      else h+='<div class="row"><button data-act="picknew">Zahlen wählen</button></div>';
     }
     return h+"</div>";
   }
@@ -528,7 +530,7 @@ function makeDb(){
       var none='<div class="card"><h2>Keine laufende Runde</h2><p class="msg">Zurzeit läuft keine Runde.'+(isAdmin()?"":" Sobald eine neue Runde gestartet wird, kannst du tippen.")+"</p></div>";
       function newForm(){
         var h='<div class="card"><h2>Neue Runde</h2>';
-        if(!S.newOpen)return h+(S.active?'<p class="msg">Die aktuelle Runde wird dabei archiviert.</p>':'<p class="msg">Zurzeit läuft keine Runde.</p>')+'<div class="row"><button data-act="newopen">Neue Runde</button></div></div>';
+        if(!S.newOpen)return h+(S.active?'<p class="msg">Die aktuelle Runde wird dabei archiviert.</p>':'<p class="msg">Zurzeit läuft keine Runde.</p>')+'<p class="msg">Alle Spieler machen automatisch mit ihren bisherigen Zahlen mit, solange sie nicht aussetzen.</p><div class="row"><button data-act="newopen">Neue Runde</button></div></div>';
         return h+'<p class="msg">Name der neuen Runde:</p><div class="row"><input type="text" id="nrn" maxlength="50" placeholder="z. B. Dezember" value="'+esc(S.nrTxt)+'"></div><p class="msg" style="margin-top:12px">Startdatum (Spielbeginn / Tippabgabe bis):</p><div class="row"><input type="datetime-local" id="nrd" value="'+esc(S.nrDate)+'"></div>'+(S.active?'<p class="msg">Die aktuelle Runde wird archiviert.</p>':"")+'<div class="row" style="margin-top:12px"><button data-act="newround">Runde starten</button><button class="sec" data-act="newcancel">Abbrechen</button></div></div>';
       }
       var newCard=newForm(),startCard=newCard;
@@ -799,9 +801,12 @@ function makeDb(){
       go.then(function(ok){
       if(!ok||S.busy)return;S.busy=true;
       var nn2=(S.nrTxt||"").trim();
+      var carry=allP().map(function(p){var n=joined(p.id)?tipOf(p.id).numbers:oldNums(p.id);return n&&n.length===PICK?{id:p.id,n:n.slice()}:null}).filter(Boolean);
       var nr=Math.max.apply(null,[S.round].concat(S.draws.map(function(d){return d.round})))+1,res=allP().filter(function(p){return joined(p.id)}).map(function(p){var q=tipOf(p.id).numbers;return{id:p.id,name:p.name,numbers:q,hits:hits(q,S.drawn)}});
       var pre=(S.active&&(S.drawn.length||res.length))?db.doc("draws/r"+S.round).set({round:S.round,numbers:S.drawn,draws:S.rdraws,results:res,at:Date.now(),deadline:S.deadline}):Promise.resolve();
-      return pre.then(function(){return saveRound({n:nr,active:true,ended:false,deadline:(S.nrDate?new Date(S.nrDate).getTime():nextSunday19()),draws:[]})}).then(function(){S.rnTxt=null;S.nrTxt="";S.newOpen=false;if(nn2)return setNames(nr,nn2)}).catch(fail).then(function(){S.busy=false});
+      return pre.then(function(){return saveRound({n:nr,active:true,ended:false,deadline:(S.nrDate?new Date(S.nrDate).getTime():nextSunday19()),draws:[]})}).then(function(){
+        return carry.reduce(function(q,c){return q.then(function(){return db.doc("tips/"+c.id).set({numbers:c.n,round:nr,prev:c.n})})},Promise.resolve());
+      }).then(function(){S.rnTxt=null;S.nrTxt="";S.newOpen=false;if(nn2)return setNames(nr,nn2)}).catch(fail).then(function(){S.busy=false});
       });
     }else if(a==="reactivate"){
       if(S.busy)return;
@@ -872,6 +877,9 @@ function makeDb(){
       if(locked())return;
       S.choosing=true;render()
     }else if(a==="picknew"){S.choosing=false;S.picking=true;S.sel=[];render()
+    }else if(a==="joinold"){
+      var oj=oldNums(me);if(!me||!oj||oj.length!==PICK||locked())return;
+      db.doc("tips/"+me).set({numbers:oj.slice().sort(function(x,y){return x-y}),round:S.round,prev:oj}).then(function(){render()}).catch(fail);
     }else if(a==="pickold"){var o1=oldNums(me);S.choosing=false;S.picking=true;S.sel=o1?o1.slice():[];render()
     }else if(a==="pickcur"){var tc=tipOf(me);S.choosing=false;S.picking=true;S.sel=tc?tc.numbers.slice():[];render()
     }else if(a==="cancel"){S.choosing=false;S.picking=false;S.sel=[];render()}
@@ -884,7 +892,7 @@ function makeDb(){
       db.doc("tips/"+me).set({numbers:S.sel.slice().sort(function(x,y){return x-y}),round:S.round,prev:oldNums(me)||[]}).then(function(){S.picking=false;S.sel=[];render()}).catch(fail);
     }else if(a==="clearmine"){
       if(!me||locked())return;
-      dlg({msg:"Deine Zahlen für diese Runde löschen? Du bist danach nicht mehr dabei, solange du keine neuen wählst. Deine Zahlen aus der Runde davor bleiben als „Alte Zahlen“ erhalten.",cancel:true,ok:"Löschen"}).then(function(ok){
+      dlg({msg:"In dieser Runde aussetzen? Deine Zahlen werden für diese Runde gelöscht und du spielst nicht mit. Du kannst bis zum Spielbeginn jederzeit wieder einsteigen – deine Zahlen bleiben als „alte Zahlen“ gespeichert.",cancel:true,ok:"Aussetzen"}).then(function(ok){
         if(!ok||locked())return;
         S.picking=false;S.sel=[];
         var on=oldNums(me);
