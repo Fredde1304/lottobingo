@@ -538,7 +538,10 @@ function makeDb(){
     S.carrying=true;
     todo.reduce(function(q,p){var n=oldNums(p.id).slice().sort(function(x,y){return x-y});return q.then(function(){return db.doc("tips/"+p.id).set({numbers:n,round:S.round,prev:n})})},Promise.resolve()).catch(function(){}).then(function(){S.carrying=false});
   }
-  function render(){
+  function typing(){var ae=document.activeElement,app=document.getElementById("app");return !!(ae&&app&&app.contains(ae)&&ae.tagName==="INPUT"&&/^(text|password|number|email|search|tel)$/.test(ae.type||"text"))}
+  function render(force){
+    if(!force&&typing()){S.pendingRender=true;return}
+    S.pendingRender=false;
     fixDeadline();autoCarry();
     var app=document.getElementById("app"),sub=document.getElementById("sub");
     if(!db){
@@ -624,6 +627,10 @@ function makeDb(){
     if(S.deadline&&!locked()){var w=S.deadline-Date.now();if(w<2147000000)timer=setTimeout(render,w+500)}
   }
 
+  // aufgeschobenes Neuzeichnen nachholen, sobald das Feld verlassen wird
+  document.addEventListener("focusout",function(){setTimeout(function(){if(S.pendingRender&&!typing())render()},120)});
+  // aktives Eingabefeld über der Tastatur sichtbar halten
+  document.addEventListener("focusin",function(e){var t=e.target;if(t&&t.tagName==="INPUT"&&/^(text|password|number)$/.test(t.type)){setTimeout(function(){try{t.scrollIntoView({block:"center",behavior:"smooth"})}catch(x){}},350)}});
   document.addEventListener("input",function(e){
     var i=e.target.id;
     if(i==="plA")S.plA=e.target.value;else if(i==="cpOld")S.cpOld=e.target.value;else if(i==="cpNew")S.cpNew=e.target.value;else if(i==="cpNew2")S.cpNew2=e.target.value;else if(i==="peName")S.peName=e.target.value;else if(i==="pePw")S.pePw=e.target.value;else if(i==="newName")S.nameTxt=e.target.value;else if(i==="newPw")S.pwTxt=e.target.value;
@@ -648,6 +655,7 @@ function makeDb(){
   });
   document.addEventListener("click",function(e){
     var b=e.target.closest("button[data-act]");if(!b)return;
+    if(typing()){try{document.activeElement.blur()}catch(x){}}
     var a=b.dataset.act,id=b.dataset.id,me=S.sess?(S.sess.role==="player"?S.sess.id:"admin"):null;
     if(a==="reload"){location.reload();return}
     if(a==="logout"){ping(true);setSess(null);return}
