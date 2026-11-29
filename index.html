@@ -560,7 +560,7 @@ function makeDb(){
     if(S.view!=null&&S.view!==S.round){vd=S.draws.filter(function(d){return d.round===S.view})[0]||null;if(!vd&&S.loaded&&S.draws.length)S.view=null}
     var opts='<option value="cur">'+(S.active?esc(rname(S.round))+(S.ended?"":" (aktuell)"):"Keine laufende Runde")+"</option>";
     S.draws.filter(function(d){return d.round!==S.round}).sort(function(a,b){return b.round-a.round}).forEach(function(d){opts+='<option value="'+d.round+'"'+(vd&&vd.round===d.round?" selected":"")+">"+esc(rname(d.round))+"</option>"});
-    sub.innerHTML='<select id="rsel" style="width:auto;max-width:100%">'+opts+"</select> · "+PICK+" aus "+MAX+(realAdmin()?'<label class="admsw" title="Aus = so sehen es normale Spieler"><input type="checkbox" id="admMode"'+(S.asPlayer?"":" checked")+"> Admin</label>":"");
+    sub.innerHTML='<select id="rsel" style="width:auto;max-width:100%">'+opts+"</select>"+(realAdmin()?'<label class="admsw" title="Aus = so sehen es normale Spieler"><input type="checkbox" id="admMode"'+(S.asPlayer?"":" checked")+"> Admin</label>":"");
     var h='<div class="top"><span>Angemeldet als <b>'+(me?esc(me.name):isAdmin()?esc(ADMINP.name):"…")+'</b></span><span class="row"><button class="sec" data-act="logout">Abmelden</button></span></div>';
     if(vd){
       var r=vd.results.slice().sort(function(a,b){return hits(b.numbers,vd.numbers)-hits(a.numbers,vd.numbers)||String(a.name).localeCompare(String(b.name),"de")});
