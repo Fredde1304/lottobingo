@@ -225,7 +225,7 @@ function makeDb(){
     h+='<div class="pl"><div><b>'+esc(ADMINP.name)+'</b> (Admin) · '+(joined(ADMINP.id)?'<span class="in">dabei</span><br>'+nums(tipOf(ADMINP.id).numbers,S.drawn):'<span class="pend">nicht dabei</span>')+"</div></div>";
     S.players.forEach(function(p){
       var st=joined(p.id)?'<span class="in">dabei</span>':'<span class="pend">nicht dabei</span>';
-      h+='<div class="pl"><div><b>'+esc(p.name)+"</b> · "+st+(joined(p.id)?"<br>"+nums(tipOf(p.id).numbers,S.drawn):"")+'</div><span class="row"><button class="sec" data-act="pw" data-id="'+esc(p.id)+'">Passwort</button><button class="del" data-act="rm" data-id="'+esc(p.id)+'">Entfernen</button></span></div>';
+      h+='<div class="pl"><div><b>'+esc(p.name)+"</b> · "+st+(joined(p.id)?"<br>"+nums(tipOf(p.id).numbers,S.drawn):"")+'</div><span class="row"><button class="sec" data-act="ren" data-id="'+esc(p.id)+'">Name</button><button class="sec" data-act="pw" data-id="'+esc(p.id)+'">Passwort</button><button class="del" data-act="rm" data-id="'+esc(p.id)+'">Entfernen</button></span></div>';
     });
     var rn=S.rnTxt==null?rname(S.round):S.rnTxt;
     h+='</div><!--SPLIT--><div class="card"><h2>Spielrunde verwalten</h2><p class="msg">Name der Runde:</p><div class="row"><input type="text" id="rn" maxlength="50" value="'+esc(rn)+'"><button data-act="setname">Speichern</button></div>';
@@ -362,7 +362,7 @@ function makeDb(){
       if(low===ADMIN){sha("tg1:"+S.lpw).then(function(x){if(x===HASH){S.lpw="";setSess({role:"admin"})}else{S.err="Name oder Passwort ist falsch.";render()}});return}
       var p0=S.players.filter(function(p){return p.name.trim().toLowerCase()===low})[0];
       if(!p0||!p0.ph){S.err="Name oder Passwort ist falsch.";render();return}
-      phash(nm,S.lpw).then(function(x){if(x===p0.ph){S.lpw="";setSess({role:"player",id:p0.id})}else{S.err="Name oder Passwort ist falsch.";render()}});
+      phash(p0.hn||p0.name,S.lpw).then(function(x){if(x===p0.ph){S.lpw="";setSess({role:"player",id:p0.id})}else{S.err="Name oder Passwort ist falsch.";render()}});
       return;
     }
     if(!db)return;
@@ -424,7 +424,23 @@ function makeDb(){
       var p=S.players.filter(function(x){return x.id===id})[0];if(!p)return;
       dlg({msg:"Neues Passwort für "+p.name+":",input:true,cancel:true,ok:"Speichern"}).then(function(np){
         if(!np)return;
-        return phash(p.name,np).then(function(h){return db.doc("players/"+id).update({ph:h})}).then(function(){return note("Passwort für "+p.name+" gespeichert.")});
+        return phash(p.name,np).then(function(h){return db.doc("players/"+id).update({ph:h,hn:p.name})}).then(function(){return note("Passwort für "+p.name+" gespeichert.")});
+      }).catch(fail);
+    }else if(a==="ren"){
+      var pr=S.players.filter(function(x){return x.id===id})[0];if(!pr)return;
+      dlg({msg:"Neuer Name für "+pr.name+":",input:true,def:pr.name,cancel:true,ok:"Speichern"}).then(function(nn){
+        if(nn==null)return;nn=nn.trim();if(!nn||nn===pr.name)return;
+        var low=nn.toLowerCase();
+        if(low===ADMIN||S.players.some(function(x){return x.id!==id&&x.name.trim().toLowerCase()===low})){return note("Diesen Namen gibt es schon.")}
+        var oldLow=pr.name.trim().toLowerCase();
+        return db.doc("players/"+id).update({name:nn,hn:pr.hn||pr.name}).then(function(){
+          // Namen auch in abgeschlossenen Runden aktualisieren
+          var jobs=S.draws.filter(function(d){return d.results.some(function(x){return x.id===id||(!x.id&&x.name&&x.name.trim().toLowerCase()===oldLow)})}).map(function(d){
+            var res=d.results.map(function(x){return (x.id===id||(!x.id&&x.name&&x.name.trim().toLowerCase()===oldLow))?Object.assign({},x,{id:id,name:nn}):x});
+            return function(){return db.doc("draws/r"+d.round).set(Object.assign({},d,{results:res}))};
+          });
+          return jobs.reduce(function(q,f){return q.then(f)},Promise.resolve());
+        }).then(function(){return note(pr.name+" heißt jetzt "+nn+". Anmelden mit dem neuen Namen und dem bisherigen Passwort.")});
       }).catch(fail);
     }else if(a==="rm"){
       var p2=S.players.filter(function(x){return x.id===id})[0];
