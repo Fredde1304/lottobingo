@@ -59,7 +59,7 @@ select,input[type=text]{background:var(--bg);border:1px solid var(--line);border
 .err{color:var(--bad);margin:8px 0 0}
 input[type=password],input[type=datetime-local],input[type=date]{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px}
 .msg{color:var(--mut);font-size:.9rem}
-.pt{width:100%;border-collapse:collapse;font-size:.95rem}.pt th,.pt td{padding:7px 4px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}.pt th:nth-child(2),.pt td:nth-child(2){text-align:left;white-space:normal}.pt th{color:var(--mut);font-weight:600;border-top:0;font-size:.85rem}
+.pt{width:100%;border-collapse:collapse;font-size:.88rem}.pt th,.pt td{padding:6px 3px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}.pt td:first-child,.pt th:first-child{width:1.6rem;text-align:center;padding:6px 0}.pt td:nth-child(2){max-width:7rem;overflow:hidden;text-overflow:ellipsis}.pt th:nth-child(2),.pt td:nth-child(2){text-align:left;white-space:normal}.pt th{color:var(--mut);font-weight:600;border-top:0;font-size:.85rem}
 .pt tr.me td{font-weight:700}.hl{color:var(--ok);font-weight:700;margin-left:6px}
 .prow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.pn{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ps{flex:0 0 auto;font-size:.85rem;text-align:right}
 .badge{display:inline-block;font-size:.72rem;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--acc);color:var(--acc-tx);vertical-align:1px}
@@ -446,9 +446,9 @@ function makeDb(){
     h+='<p class="msg">'+(final?"Die Runde ist beendet – das ist das Endergebnis.":"Live-Stand: Ändert sich mit jeder Ziehung.")+"</p>";
     h+='<p class="msg">Verteilung: Platz 1 bekommt 70 %, Platz 2 bekommt 30 %. Bei mehreren Ersten wird der ganze Pott unter ihnen geteilt. Jeder bekommt seinen Gewinn abzüglich des eigenen Einsatzes.</p></div>';
     if(!P.n){return h+'<div class="card"><p class="msg">In dieser Runde spielt noch niemand mit.</p></div>'}
-    h+='<div class="card"><h2>Stand</h2><table class="pt"><tr><th>Platz</th><th>Spieler</th><th>Treffer</th><th>Einsatz</th><th>Gewinn</th><th>Bilanz</th></tr>';
+    h+='<div class="card"><h2>Stand</h2><p class="msg" style="margin-top:-4px">Einsatz je Spieler: '+eur(P.rows.length?P.rows[0].contrib:0)+'</p><table class="pt"><tr><th></th><th>Spieler</th><th>Tr.</th><th>Gewinn</th><th>Bilanz</th></tr>';
     P.rows.forEach(function(r){
-      h+='<tr'+(r.id===mid?' class="me"':"")+"><td>"+(r.place===1?"🥇 1.":r.place===2?"🥈 2.":"–")+"</td><td>"+esc(r.name)+(r.id===mid?" (du)":"")+"</td><td>"+r.hits+"</td><td>"+eur(r.contrib)+"</td><td>"+(r.pay?eur(r.pay):"–")+'</td><td class="'+(r.net>0?"pos":r.net<0?"neg":"")+'">'+(r.net>0?"+":"")+eur(r.net)+"</td></tr>";
+      h+='<tr'+(r.id===mid?' class="me"':"")+"><td>"+(r.place===1?"🥇":r.place===2?"🥈":"")+"</td><td>"+esc(r.name)+"</td><td>"+r.hits+"</td><td>"+(r.pay?eur(r.pay):"–")+'</td><td class="'+(r.net>0?"pos":r.net<0?"neg":"")+'">'+(r.net>0?"+":"")+eur(r.net)+"</td></tr>";
     });
     h+="</table></div>";
     var reld=!!S.rel["r"+round];
