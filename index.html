@@ -383,6 +383,8 @@ function makeDb(){
       var txt=t.f===mid?"<b>Du</b> zahlst an <b>"+esc(t.tn)+"</b>":t.t===mid?"<b>"+esc(t.fn)+"</b> zahlt an <b>dich</b>":esc(t.fn)+" → "+esc(t.tn);
       h+='<div class="tr'+(done?" done":"")+'"'+(mine?' style="background:var(--bg);border-radius:8px;padding-left:8px;padding-right:8px"':"")+'><span>'+txt+'</span><span class="row" style="flex-wrap:nowrap"><b class="amt">'+eur(t.a)+"</b>"+(adm?'<label><input type="checkbox" data-paid="'+esc(k)+'" data-r="'+round+'"'+(done?" checked":"")+"> bezahlt</label>":(done?'<span class="in">bezahlt</span>':""))+(adm&&man?'<button class="del" data-act="pldel" data-r="'+round+'" data-i="'+t.i+'">✕</button>':"")+"</span></div>";
     });
+    if(adm&&!man)h+='<div class="row" style="margin-top:12px"><button data-act="plmanual" data-r="'+round+'">Zahlungen selbst einteilen</button></div><p class="msg">Damit legst du selbst fest, wer an wen wie viel zahlt. Die Liste oben wird als Vorschlag übernommen.</p>';
+    if(adm&&man)h+='<div class="row" style="margin-top:12px"><button class="sec" data-act="plauto">Zurück zur automatischen Einteilung</button></div>';
     if(man){
       var bal={};P.rows.forEach(function(r){bal[r.id]=r.net});
       T.forEach(function(t){bal[t.t]=(bal[t.t]||0)-t.a;bal[t.f]=(bal[t.f]||0)+t.a});
@@ -402,6 +404,12 @@ function makeDb(){
     h+="</div>";
     if(adm)h+=potSettingsHtml();
     return h;
+  }
+  function potCurrentTransfers(r){
+    var src;
+    if(r===S.round&&S.active)src=potCalc(allP().filter(function(p){return joined(p.id)}).map(function(p){return{id:p.id,name:p.name,numbers:tipOf(p.id).numbers}}),S.rdraws.length,S.drawn);
+    else{var d=rdoc(r);if(!d)return [];src=potCalc(d.results,d.draws&&d.draws.length?d.draws.length:(d.numbers.length?1:0),d.numbers)}
+    var md=S.pot.mode;if(md==="manual")S.pot.mode="direct";var t=potTransfers(src.rows,r);S.pot.mode=md;return t;
   }
   function curPotHtml(){return potHtml(S.round,allP().filter(function(p){return joined(p.id)}).map(function(p){return{id:p.id,name:p.name,numbers:tipOf(p.id).numbers}}),S.rdraws.length,S.drawn,S.ended)}
   function savePot(patch){return db.doc("config/pot").set(Object.assign({},S.pot,patch))}
@@ -512,6 +520,13 @@ function makeDb(){
     var a=b.dataset.act,id=b.dataset.id,me=S.sess?(S.sess.role==="player"?S.sess.id:"admin"):null;
     if(a==="reload"){location.reload();return}
     if(a==="logout"){ping(true);setSess(null);return}
+    if(a==="plauto"&&isAdmin()&&db){S.pot.mode="direct";render();savePot({mode:"direct"}).catch(fail);return}
+    if(a==="plmanual"&&isAdmin()&&db){
+      var mr0=+b.dataset.r,mk="r"+mr0,mm=JSON.parse(JSON.stringify(S.plan||{})),cur=potCurrentTransfers(mr0);
+      if(!(mm[mk]&&mm[mk].length))mm[mk]=cur.map(function(t){return{f:t.f,t:t.t,a:t.a}});
+      S.plan=mm;S.pot.mode="manual";render();
+      db.doc("config/plan").set({m:mm}).then(function(){return savePot({mode:"manual"})}).catch(fail);return;
+    }
     if((a==="pladd"||a==="pldel"||a==="plsug")&&isAdmin()&&db){
       var prk="r"+b.dataset.r,pm=JSON.parse(JSON.stringify(S.plan||{})),list=pm[prk]||[];
       var savePlan=function(){pm[prk]=list;S.plan=pm;render();return db.doc("config/plan").set({m:pm}).catch(fail)};
