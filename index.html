@@ -162,7 +162,7 @@ function makeDb(){
   function union(l){var u=[];l.forEach(function(d){d.numbers.forEach(function(n){if(u.indexOf(n)<0)u.push(n)})});return u.sort(function(a,b){return a-b})}
   function pad(n){return (n<10?"0":"")+n}
   function toInput(ms){var d=new Date(ms);return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+pad(d.getHours())+":"+pad(d.getMinutes())}
-  function nextSunday19(){var d=new Date();d.setHours(19,0,0,0);while(d.getDay()!==0||d.getTime()<=Date.now())d.setDate(d.getDate()+1);return d.getTime()}
+  function nextSunday19(){var d=new Date();d.setHours(19,25,0,0);while(d.getDay()!==0||d.getTime()<=Date.now())d.setDate(d.getDate()+1);return d.getTime()}
   function sha(t){return crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("")})}
   function phash(name,pw){return sha("tg2:"+name.trim().toLowerCase()+":"+pw)}
   function setSess(v){S.sess=v;if(v)setTimeout(function(){ping()},0);S.apw=null;S.pwl=null;S.cpOpen=false;S.cpOld=S.cpNew=S.cpNew2="";S.aedit=null;S.asel=[];S.redit=null;S.err="";S.choosing=false;S.picking=false;S.sel=[];try{if(v)localStorage.setItem("sess",JSON.stringify(v));else localStorage.removeItem("sess")}catch(e){}render()}
@@ -292,7 +292,7 @@ function makeDb(){
     var rn=S.rnTxt==null?rname(S.round):S.rnTxt;
     h+='</div><!--SPLIT--><div class="card"><h2>Spielrunde verwalten</h2><p class="msg">Name der Runde:</p><div class="row"><input type="text" id="rn" maxlength="50" value="'+esc(rn)+'"><button data-act="setname">Speichern</button></div>';
     h+='<p class="msg" style="margin-top:14px">Spielbeginn / Tippabgabe bis:</p><div class="row"><input type="datetime-local" id="dl" value="'+(S.deadline?toInput(S.deadline):"")+'"><button data-act="setdl">Speichern</button></div>';
-    h+='<p class="msg" style="margin-top:14px">Name der neuen Runde (optional):</p><div class="row"><input type="text" id="nrn" maxlength="50" placeholder="z. B. Dezember" value="'+esc(S.nrTxt)+'"><button class="sec" data-act="newround">Neue Runde starten</button></div><p class="msg">Die aktuelle Runde wird archiviert. Die neue Runde startet ohne Mitspieler und ohne gezogene Zahlen, Spielbeginn ist der nächste Sonntag 19 Uhr.</p></div>';
+    h+='<p class="msg" style="margin-top:14px">Name der neuen Runde (optional):</p><div class="row"><input type="text" id="nrn" maxlength="50" placeholder="z. B. Dezember" value="'+esc(S.nrTxt)+'"><button class="sec" data-act="newround">Neue Runde starten</button></div><p class="msg">Die aktuelle Runde wird archiviert. Die neue Runde startet ohne Mitspieler und ohne gezogene Zahlen, Spielbeginn ist der nächste Sonntag 19:25 Uhr.</p></div>';
     h+="<!--SPLIT-->";
     h+='<div class="card"><h2>Ziehung eintragen</h2><p class="msg">Datum der Ziehung:</p><input type="date" id="ddate" value="'+esc(S.ddate)+'" style="max-width:220px"><p class="msg" style="margin-top:12px">Wähle genau '+DRAW+" Zahlen ("+S.dsel.length+"/"+DRAW+').</p><div class="grid">';
     for(var i=1;i<=MAX;i++)h+='<button data-act="dsel" data-n="'+i+'" class="'+(S.dsel.indexOf(i)>-1?"on":"")+'">'+i+"</button>";
