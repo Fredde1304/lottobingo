@@ -67,10 +67,10 @@ input[type=password],input[type=datetime-local],input[type=date]{background:var(
 button.pen{background:transparent;color:var(--tx);border:1px solid var(--line);border-radius:999px;width:36px;height:36px;padding:0;font-size:1.05rem;flex:0 0 auto}
 .admsw{display:inline-flex;align-items:center;gap:5px;margin-left:10px;padding:3px 10px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--tx);font-size:.85rem;font-weight:600;cursor:pointer;vertical-align:middle}.admsw input{width:17px;height:17px;margin:0}
 main input[type=text],main input[type=password]{font-size:16px}
-@media (max-width:440px){.drow{column-gap:9px !important;grid-template-columns:1.9rem 3.1rem minmax(0,1fr) auto !important}.drow .nums{gap:3px !important}}
-.drow{display:grid;grid-template-columns:2.2rem 3.4rem minmax(0,1fr) auto;align-items:center;column-gap:14px;padding:9px 2px;border-top:1px solid var(--line)}.drow:first-of-type{border-top:0}
+@media (max-width:440px){.drow{column-gap:11px !important;grid-template-columns:1.9rem 3.1rem minmax(0,1fr) auto !important}.drow .nums b{flex-basis:1.7rem !important;width:1.7rem !important}button.trash{padding:4px !important}}
+.drow{display:grid;grid-template-columns:2.2rem 3.4rem minmax(0,1fr) auto;align-items:center;column-gap:18px;padding:9px 2px;border-top:1px solid var(--line)}.drow:first-of-type{border-top:0}
 .dn{font-size:1.6rem;font-weight:800;line-height:1;text-align:right;color:var(--acc)}.dd{font-weight:700;font-size:.95rem;text-align:left}
-.drow .nums{max-width:16rem;width:100%;gap:6px;justify-content:space-between}.drow .nums b{flex:0 1 1.8rem;width:1.8rem;min-width:1.5rem;max-width:none;background:#0b63ce;color:#fff;border-color:#08408a;font-size:.92rem;padding:3px 0}
+.drow .nums{max-width:none;gap:4px;justify-content:flex-start}.drow .nums b{flex:0 0 1.8rem;width:1.8rem;min-width:0;max-width:none;background:#0b63ce;color:#fff;border-color:#08408a;font-size:.92rem;padding:3px 0}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .drow .nums b{background:#1f78ff;color:#fff;border-color:#9cc6ff}}:root[data-theme="dark"] .drow .nums b{background:#1f78ff;color:#fff;border-color:#9cc6ff}
 button.trash{background:transparent;border:0;color:#d32f2f;padding:6px;margin-left:0;line-height:0;border-radius:8px}button.trash:hover{background:rgba(211,47,47,.1)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) button.trash{color:#ff6b6b}}:root[data-theme="dark"] button.trash{color:#ff6b6b}
