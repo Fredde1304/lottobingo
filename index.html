@@ -101,20 +101,20 @@ function makeDb(){
   }}
   function colRef(n,order){return{
     orderBy:function(k){return colRef(n,k)},
-    add:function(v){return send({op:"add",path:n,data:v}).then(function(j){return docRef(n+"/"+j.id)})},
+    add:function(v){return send({op:"add",path:n,data:v}).then(function(j){var r=docRef(n+"/"+j.id);r.id=j.id;return r})},
     onSnapshot:function(cb){return listen(function(){cb(snapCol(n,order))})}
   }}
   return load().then(function(){
     setInterval(function(){if(!document.hidden)load().catch(function(){})},4000);
     document.addEventListener("visibilitychange",function(){if(!document.hidden)load().catch(function(){})});
-    return{collection:function(n){return colRef(n)},doc:docRef};
+    return{collection:function(n){return colRef(n)},doc:docRef,reload:load};
   });
 }
 </script>
 <script>
 (function(){
   var PICK=10, MAX=49, DRAW=6, ADMIN="fredde", HASH="9e94eecac93dbbd7dff7af2ccc539c4dfa6b4678d4387917e2be18aa52e6328c";
-  var S={players:[],loaded:false,tips:{},round:1,deadline:null,drawn:[],view:null,tab:"start",choosing:false,dlTxt:"",newOpen:false,nrDate:"",editRound:null,erTxt:"",nrTxt:"",ended:false,ptab:"ueb",active:true,rdraws:[],dsel:[],ddate:today(),names:{},draws:[],sess:null,sel:[],picking:false,admin:true,err:"",ln:"",lpw:"",nameTxt:"",pwTxt:"",rnTxt:null,aedit:null,asel:[],redit:null,raddSel:"",pedit:null,peName:"",pePw:""};
+  var S={players:[],loaded:false,tips:{},round:1,deadline:null,drawn:[],view:null,tab:"start",choosing:false,dlTxt:"",newOpen:false,nrDate:"",editRound:null,erTxt:"",nrTxt:"",ended:false,ptab:"ueb",active:true,rdraws:[],dsel:[],ddate:today(),names:{},draws:[],sess:null,sel:[],picking:false,admin:true,err:"",ln:"",lpw:"",nameTxt:"",pwTxt:"",rnTxt:null,aedit:null,asel:[],redit:null,raddSel:"",pedit:null,peName:"",pePw:"",apw:null,pwl:null,cpOpen:false,cpOld:"",cpNew:"",cpNew2:""};
   var db=null,timer=null,ADMINP={id:"admin",name:"Fredde"},dbErr="";
   function allP(){return [ADMINP].concat(S.players)}
   try{S.sess=JSON.parse(localStorage.getItem("sess")||"null")}catch(e){}
@@ -150,12 +150,23 @@ function makeDb(){
   function nextSunday19(){var d=new Date();d.setHours(19,0,0,0);while(d.getDay()!==0||d.getTime()<=Date.now())d.setDate(d.getDate()+1);return d.getTime()}
   function sha(t){return crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("")})}
   function phash(name,pw){return sha("tg2:"+name.trim().toLowerCase()+":"+pw)}
-  function setSess(v){S.sess=v;S.aedit=null;S.asel=[];S.redit=null;S.err="";S.choosing=false;S.picking=false;S.sel=[];try{if(v)localStorage.setItem("sess",JSON.stringify(v));else localStorage.removeItem("sess")}catch(e){}render()}
+  function setSess(v){S.sess=v;S.apw=null;S.pwl=null;S.cpOpen=false;S.cpOld=S.cpNew=S.cpNew2="";S.aedit=null;S.asel=[];S.redit=null;S.err="";S.choosing=false;S.picking=false;S.sel=[];try{if(v)localStorage.setItem("sess",JSON.stringify(v));else localStorage.removeItem("sess")}catch(e){}render()}
   function saveRound(patch){return db.doc("config/round").set(Object.assign({n:S.round,deadline:S.deadline,draws:S.rdraws,active:S.active,ended:S.ended},patch))}
   function setNames(n,name){var m=Object.assign({},S.names);m[n]=name;return db.doc("config/names").set({m:m})}
-  function dlg(o){return new Promise(function(res){if(document.getElementById("dlgW")){res(o.input?null:false);return}var w=document.createElement("div");w.id="dlgW";w.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50";w.innerHTML='<div class="card" style="max-width:420px;width:100%;margin:0"><p>'+esc(o.msg)+"</p>"+(o.input?'<input type="text" id="dlgIn" value="'+esc(o.def||"")+'">':"")+'<div class="row" style="margin-top:12px"><button id="dlgOk">'+(o.ok||"OK")+"</button>"+(o.cancel?'<button class="sec" id="dlgNo">Abbrechen</button>':"")+"</div></div>";document.body.appendChild(w);var inp=w.querySelector("#dlgIn");if(inp){inp.focus();inp.onkeydown=function(e){if(e.key==="Enter")w.querySelector("#dlgOk").click()}}function done(v){w.remove();res(v)}w.querySelector("#dlgOk").onclick=function(){done(o.input?inp.value:true)};var n=w.querySelector("#dlgNo");if(n)n.onclick=function(){done(o.input?null:false)}})}
+  function dlg(o){return new Promise(function(res){if(document.getElementById("dlgW")){res(o.input?null:false);return}var w=document.createElement("div");w.id="dlgW";w.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50";w.innerHTML='<div class="card" style="max-width:420px;width:100%;margin:0"><p>'+esc(o.msg)+"</p>"+(o.input?'<input type="'+(o.pw?"password":"text")+'" id="dlgIn" value="'+esc(o.def||"")+'">':"")+'<div class="row" style="margin-top:12px"><button id="dlgOk">'+(o.ok||"OK")+"</button>"+(o.cancel?'<button class="sec" id="dlgNo">Abbrechen</button>':"")+"</div></div>";document.body.appendChild(w);var inp=w.querySelector("#dlgIn");if(inp){inp.focus();inp.onkeydown=function(e){if(e.key==="Enter")w.querySelector("#dlgOk").click()}}function done(v){w.remove();res(v)}w.querySelector("#dlgOk").onclick=function(){done(o.input?inp.value:true)};var n=w.querySelector("#dlgNo");if(n)n.onclick=function(){done(o.input?null:false)}})}
   function note(m){return dlg({msg:m})}
   function fail(e){note("Das hat nicht geklappt: "+((e&&e.message)||e))}
+  function post(o){return fetch("api.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(o)}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok||!j.ok){var er=new Error(j.error||("Server antwortet mit Fehler "+r.status));er.status=r.status;throw er}return j})})}
+  function getApw(){
+    if(S.apw)return Promise.resolve(S.apw);
+    return dlg({msg:"Bitte gib zur Bestätigung dein Admin-Passwort ein:",input:true,pw:true,cancel:true,ok:"OK"}).then(function(x){if(!x)throw new Error("abgebrochen");S.apw=x;return x});
+  }
+  function adminPost(o){
+    return getApw().then(function(pw){return post(Object.assign({auth:{role:"admin",pw:pw}},o))}).catch(function(e){if(e&&e.status===403)S.apw=null;throw e});
+  }
+  function setPwAdmin(id,pw){
+    return adminPost({op:"setpw",id:id,newpw:pw}).then(function(){if(id==="admin")S.apw=pw;if(S.pwl)S.pwl[id]=pw;return db.reload()});
+  }
 
   function drawsListHtml(list,adm){
     if(!list.length)return '<p class="msg">Noch keine Ziehung.</p>';
@@ -235,11 +246,11 @@ function makeDb(){
   function adminHtml(){
     var h="";
     h+="<!--SPLIT-->";
-    h+='<div class="card"><h2>Mitspieler verwalten</h2><div class="row"><input type="text" id="newName" placeholder="Name" maxlength="40" value="'+esc(S.nameTxt)+'"><input type="text" id="newPw" placeholder="Passwort" maxlength="40" value="'+esc(S.pwTxt)+'"><button data-act="add">Anlegen</button></div><p class="msg">Nur angelegte Spieler können sich anmelden und mitspielen.</p>';
-    h+='<div class="pl"><div><b>'+esc(ADMINP.name)+'</b> (Admin) · '+(joined(ADMINP.id)?'<span class="in">dabei</span><br>'+nums(tipOf(ADMINP.id).numbers,S.drawn):'<span class="pend">nicht dabei</span>')+'</div><span class="row"><button class="sec" data-act="pedit" data-id="admin">Bearbeiten</button></span></div>'+(S.pedit==="admin"?peditHtml("admin"):"");
+    h+='<div class="card"><h2>Mitspieler verwalten</h2><div class="row"><input type="text" id="newName" placeholder="Name" maxlength="40" value="'+esc(S.nameTxt)+'"><input type="text" id="newPw" placeholder="Passwort" maxlength="40" value="'+esc(S.pwTxt)+'"><button data-act="add">Anlegen</button></div><p class="msg">Nur angelegte Spieler können sich anmelden und mitspielen.</p><div class="row" style="margin-bottom:6px"><button class="sec" data-act="pwshow">'+(S.pwl?"Passwörter ausblenden":"Passwörter anzeigen")+'</button></div>';
+    h+='<div class="pl"><div><b>'+esc(ADMINP.name)+'</b> (Admin)'+(S.pwl?'<br><span class="msg">Passwort: '+(S.pwl["admin"]!=null?'<b style="font-family:ui-monospace,monospace">'+esc(S.pwl["admin"])+'</b>':'unbekannt (bitte unter „Bearbeiten“ neu setzen)')+'</span>':"")+' · '+(joined(ADMINP.id)?'<span class="in">dabei</span><br>'+nums(tipOf(ADMINP.id).numbers,S.drawn):'<span class="pend">nicht dabei</span>')+'</div><span class="row"><button class="sec" data-act="pedit" data-id="admin">Bearbeiten</button></span></div>'+(S.pedit==="admin"?peditHtml("admin"):"");
     S.players.forEach(function(p){
       var st=joined(p.id)?'<span class="in">dabei</span>':'<span class="pend">nicht dabei</span>';
-      h+='<div class="pl"><div><b>'+esc(p.name)+"</b> · "+st+(joined(p.id)?"<br>"+nums(tipOf(p.id).numbers,S.drawn):"")+'</div><span class="row"><button class="sec" data-act="pedit" data-id="'+esc(p.id)+'">Bearbeiten</button><button class="del" data-act="rm" data-id="'+esc(p.id)+'">Entfernen</button></span></div>';
+      h+='<div class="pl"><div><b>'+esc(p.name)+"</b>"+(S.pwl?'<br><span class="msg">Passwort: '+(S.pwl[p.id]!=null?'<b style="font-family:ui-monospace,monospace">'+esc(S.pwl[p.id])+'</b>':'unbekannt (bitte unter „Bearbeiten“ neu setzen)')+'</span>':"")+" · "+st+(joined(p.id)?"<br>"+nums(tipOf(p.id).numbers,S.drawn):"")+'</div><span class="row"><button class="sec" data-act="pedit" data-id="'+esc(p.id)+'">Bearbeiten</button><button class="del" data-act="rm" data-id="'+esc(p.id)+'">Entfernen</button></span></div>';
       if(S.pedit===p.id)h+=peditHtml(p.id);
     });
     var rn=S.rnTxt==null?rname(S.round):S.rnTxt;
@@ -308,7 +319,8 @@ function makeDb(){
     var opts='<option value="cur">'+(S.active?esc(rname(S.round))+(S.ended?"":" (aktuell)"):"Keine laufende Runde")+"</option>";
     S.draws.filter(function(d){return d.round!==S.round}).sort(function(a,b){return b.round-a.round}).forEach(function(d){opts+='<option value="'+d.round+'"'+(vd&&vd.round===d.round?" selected":"")+">"+esc(rname(d.round))+"</option>"});
     sub.innerHTML='<select id="rsel" style="width:auto;max-width:100%">'+opts+"</select> · "+PICK+" aus "+MAX;
-    var h='<div class="top"><span>Angemeldet als <b>'+(isAdmin()?esc(ADMINP.name):esc(me?me.name:"…"))+'</b></span><button class="sec" data-act="logout">Abmelden</button></div>';
+    var h='<div class="top"><span>Angemeldet als <b>'+(isAdmin()?esc(ADMINP.name):esc(me?me.name:"…"))+'</b></span><span class="row">'+(me&&!isAdmin()?'<button class="sec" data-act="cpopen">Passwort ändern</button>':"")+'<button class="sec" data-act="logout">Abmelden</button></span></div>';
+    if(me&&!isAdmin()&&S.cpOpen)h+='<div class="card"><h2>Passwort ändern</h2><p class="msg">Bisheriges Passwort:</p><input type="password" id="cpOld" autocomplete="current-password" value="'+esc(S.cpOld)+'"><p class="msg" style="margin-top:10px">Neues Passwort:</p><input type="password" id="cpNew" autocomplete="new-password" value="'+esc(S.cpNew)+'"><p class="msg" style="margin-top:10px">Neues Passwort wiederholen:</p><input type="password" id="cpNew2" autocomplete="new-password" value="'+esc(S.cpNew2)+'"><div class="row" style="margin-top:12px"><button data-act="cpsave">Speichern</button><button class="sec" data-act="cpopen">Abbrechen</button></div></div>';
     if(vd){
       var r=vd.results.slice().sort(function(a,b){return b.hits-a.hits});
       h+='<div class="card"><div class="pl" style="border:0;padding:0"><h2 style="margin:0">'+esc(rname(vd.round))+"</h2>"+'</div><p class="msg">Abgeschlossene Runde – nur Ansicht.</p></div>';
@@ -354,7 +366,7 @@ function makeDb(){
 
   document.addEventListener("input",function(e){
     var i=e.target.id;
-    if(i==="peName")S.peName=e.target.value;else if(i==="pePw")S.pePw=e.target.value;else if(i==="newName")S.nameTxt=e.target.value;else if(i==="newPw")S.pwTxt=e.target.value;
+    if(i==="cpOld")S.cpOld=e.target.value;else if(i==="cpNew")S.cpNew=e.target.value;else if(i==="cpNew2")S.cpNew2=e.target.value;else if(i==="peName")S.peName=e.target.value;else if(i==="pePw")S.pePw=e.target.value;else if(i==="newName")S.nameTxt=e.target.value;else if(i==="newPw")S.pwTxt=e.target.value;
     else if(i==="ln")S.ln=e.target.value;else if(i==="lpw")S.lpw=e.target.value;else if(i==="rn")S.rnTxt=e.target.value;else if(i==="nrn")S.nrTxt=e.target.value;else if(i==="nrd")S.nrDate=e.target.value;else if(i==="er")S.erTxt=e.target.value;else if(i==="dl")S.dlTxt=e.target.value;else if(i==="ddate"){S.ddate=e.target.value;var cb=document.querySelector('[data-act="dconfirm"]');if(cb)cb.disabled=!(S.dsel.length===DRAW&&S.ddate)}
   });
   document.addEventListener("keydown",function(e){
@@ -374,7 +386,7 @@ function makeDb(){
     if(a==="viewround"){S.view=+b.dataset.r;S.tab="start";render();return}
     if(a==="login"){
       var nm=S.ln.trim(),low=nm.toLowerCase();if(!nm||!S.lpw){S.err="Bitte Name und Passwort eingeben.";render();return}
-      if(low===ADMIN){sha("tg1:"+S.lpw).then(function(x){if(x===HASH){S.lpw="";setSess({role:"admin"})}else{S.err="Name oder Passwort ist falsch.";render()}});return}
+      if(low===ADMIN){sha("tg1:"+S.lpw).then(function(x){if(x===HASH){var pw0=S.lpw;S.lpw="";setSess({role:"admin"});S.apw=pw0}else{S.err="Name oder Passwort ist falsch.";render()}});return}
       var p0=S.players.filter(function(p){return p.name.trim().toLowerCase()===low})[0];
       if(!p0||!p0.ph){S.err="Name oder Passwort ist falsch.";render();return}
       phash(p0.hn||p0.name,S.lpw).then(function(x){if(x===p0.ph){S.lpw="";setSess({role:"player",id:p0.id})}else{S.err="Name oder Passwort ist falsch.";render()}});
@@ -406,6 +418,20 @@ function makeDb(){
       }
       return;
     }
+    if(a==="cpopen"){S.cpOpen=!S.cpOpen;S.cpOld=S.cpNew=S.cpNew2="";render();return}
+    if(a==="cpsave"){
+      if(!S.sess||S.sess.role!=="player")return;
+      if(!S.cpOld||!S.cpNew){note("Bitte bisheriges und neues Passwort eingeben.");return}
+      if(S.cpNew!==S.cpNew2){note("Die beiden neuen Passwörter stimmen nicht überein.");return}
+      post({op:"setpw",id:S.sess.id,newpw:S.cpNew,auth:{role:"player",id:S.sess.id,pw:S.cpOld}}).then(function(){S.cpOpen=false;S.cpOld=S.cpNew=S.cpNew2="";return db.reload()}).then(function(){render();return note("Dein neues Passwort ist gespeichert.")}).catch(fail);
+      return;
+    }
+    if(a==="pwshow"){
+      if(!isAdmin())return;
+      if(S.pwl){S.pwl=null;render();return}
+      adminPost({op:"pwlist"}).then(function(j){S.pwl=j.pw||{};render()}).catch(function(e){if(e&&e.message==="abgebrochen")return;fail(e)});
+      return;
+    }
     if(a==="aedit"||a==="anum"||a==="aold"||a==="aclr"||a==="asave"||a==="aclear"){
       if(!isAdmin())return;
       if(a==="aedit"){
@@ -434,7 +460,8 @@ function makeDb(){
     if(a==="add"){
       var n=S.nameTxt.trim();if(!n||!S.pwTxt){note("Bitte Name und Passwort eingeben.");return}
       if(n.toLowerCase()===ADMIN||S.players.some(function(p){return p.name.trim().toLowerCase()===n.toLowerCase()})){note("Diesen Namen gibt es schon.");return}
-      phash(n,S.pwTxt).then(function(h){return db.collection("players").add({name:n,ph:h,created:Date.now()})}).then(function(){S.nameTxt="";S.pwTxt="";render()}).catch(fail);
+      var npw=S.pwTxt;
+      getApw().then(function(){return phash(n,npw)}).then(function(h){return db.collection("players").add({name:n,ph:h,created:Date.now()})}).then(function(r){return setPwAdmin(r.id,npw)}).then(function(){S.nameTxt="";S.pwTxt="";render()}).catch(function(e){if(e&&e.message==="abgebrochen")return;fail(e)});
     }else if(a==="pw"){
       var p=S.players.filter(function(x){return x.id===id})[0];if(!p)return;
       dlg({msg:"Neues Passwort für "+p.name+":",input:true,cancel:true,ok:"Speichern"}).then(function(np){
@@ -452,8 +479,8 @@ function makeDb(){
       if((!isA&&low===ADMIN)||S.players.some(function(x){return x.id!==id&&x.name.trim().toLowerCase()===low})){note("Diesen Namen gibt es schon.");return}
       var ren=nn!==pr.name;
       if(!ren&&!pw){S.pedit=null;render();return}
-      var upd=isA?(pw?sha("tg1:"+pw):Promise.resolve(HASH)).then(function(h){return{name:nn,ph:h}}):pw?phash(nn,pw).then(function(h){return{name:nn,ph:h,hn:nn}}):Promise.resolve({name:nn,hn:pr.hn||pr.name});
-      upd.then(function(u){return isA?db.doc("config/admin").set(u):db.doc("players/"+id).update(u)}).then(function(){
+      var pre=pw?getApw():Promise.resolve();
+      pre.then(function(){if(!ren)return;return isA?db.doc("config/admin").set({name:nn,ph:HASH}):db.doc("players/"+id).update({name:nn,hn:pr.hn||pr.name})}).then(function(){if(pw)return setPwAdmin(id,pw)}).then(function(){
         if(!ren)return;
         // Namen auch in abgeschlossenen Runden aktualisieren
         var m0=function(x){return x.id===id||(!x.id&&x.name&&x.name.trim().toLowerCase()===oldLow)};
@@ -464,7 +491,7 @@ function makeDb(){
       }).then(function(){
         S.pedit=null;S.pePw="";render();
         return note((ren?pr.name+" heißt jetzt "+nn+". ":"")+(pw?"Das neue Passwort ist gespeichert.":"Das Passwort bleibt unverändert."));
-      }).catch(fail);
+      }).catch(function(e){if(e&&e.message==="abgebrochen")return;fail(e)});
     }else if(a==="rm"){
       var p2=S.players.filter(function(x){return x.id===id})[0];
       if(p2)dlg({msg:p2.name+" wirklich entfernen?",cancel:true,ok:"Entfernen"}).then(function(ok){if(ok){db.doc("players/"+id).delete().then(function(){return db.doc("tips/"+id).delete().catch(function(){})}).catch(fail)}})
