@@ -64,7 +64,11 @@ input[type=password],input[type=datetime-local],input[type=date]{background:var(
 .prow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.pn{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ps{flex:0 0 auto;font-size:.85rem;text-align:right}
 .badge{display:inline-block;font-size:.72rem;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--acc);color:var(--acc-tx);vertical-align:1px}
 button.pen{background:transparent;color:var(--tx);border:1px solid var(--line);border-radius:999px;width:36px;height:36px;padding:0;font-size:1.05rem;flex:0 0 auto}
-.drw{display:flex;align-items:center;gap:12px}.dn{font-size:2rem;font-weight:800;line-height:1;min-width:2.6rem;text-align:right;color:var(--acc)}
+.drow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.drow:first-of-type{border-top:0}
+.dn{font-size:1.6rem;font-weight:800;line-height:1;min-width:2.1rem;text-align:right;color:var(--acc)}.dd{font-weight:700;min-width:3.1rem;font-size:.95rem}
+.drow .nums{flex:1 1 auto;max-width:none;gap:3px}.drow .nums b{flex:0 0 1.75rem;width:1.75rem;min-width:0;max-width:none}
+button.trash{background:transparent;border:0;color:#d32f2f;padding:6px;margin-left:auto;line-height:0;border-radius:8px}button.trash:hover{background:rgba(211,47,47,.1)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) button.trash{color:#ff6b6b}}:root[data-theme="dark"] button.trash{color:#ff6b6b}
 .ovt{width:100%;border-collapse:collapse}.ovt td{padding:7px 0;border-top:1px solid var(--line);vertical-align:middle}.ovt tr:first-child td{border-top:0}
 .ovt td.nm{font-weight:700;padding-right:8px;white-space:nowrap;max-width:6.5rem;overflow:hidden;text-overflow:ellipsis;width:1%}
 .ovt .nums{gap:3px;max-width:none;width:100%;justify-content:flex-start}.ovt .nums b{flex:1 1 0;width:auto;min-width:0;max-width:2.4rem;font-size:.95rem;padding:4px 0}
@@ -222,7 +226,9 @@ function makeDb(){
   function drawsListHtml(list,adm){
     if(!list.length)return '<p class="msg">Noch keine Ziehung.</p>';
     var r=list.map(function(x,i){return{x:x,i:i}}).sort(function(a,b){return (a.x.date||"")<(b.x.date||"")?1:(a.x.date||"")>(b.x.date||"")?-1:b.i-a.i}),h="";
-    r.forEach(function(o,pos){h+='<div class="pl"><div class="drw"><div class="dn">'+(r.length-pos)+'.</div><div><b>'+fdate(o.x.date)+"</b><br>"+nums(o.x.numbers)+"</div></div>"+(adm?'<button class="del" data-act="ddel" data-i="'+o.i+'">Löschen</button>':"")+"</div>"});
+    var sd=function(x){if(!x)return "–";var q=x.split("-");return q[2]+"."+q[1]+"."};
+    var bin='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M9 3h6l1 2h4v2H4V5h4l1-2zm-3 6h12l-1 12H7L6 9zm4 2v8h2v-8h-2zm4 0v8h2v-8h-2z"/></svg>';
+    r.forEach(function(o,pos){h+='<div class="drow"><div class="dn">'+(r.length-pos)+'.</div><div class="dd">'+sd(o.x.date)+"</div>"+nums(o.x.numbers)+(adm?'<button class="trash" data-act="ddel" data-i="'+o.i+'" title="Ziehung löschen" aria-label="Ziehung vom '+fdate(o.x.date)+' löschen">'+bin+"</button>":"")+"</div>"});
     return h;
   }
   function rdoc(r){return S.draws.filter(function(d){return d.round===r})[0]||null}
