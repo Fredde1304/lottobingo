@@ -63,7 +63,8 @@ input[type=password],input[type=datetime-local],input[type=date]{background:var(
 .pt tr.me td{font-weight:700}.hl{color:var(--ok);font-weight:700;margin-left:6px}
 .ovt{width:100%;border-collapse:collapse}.ovt td{padding:7px 0;border-top:1px solid var(--line);vertical-align:middle}.ovt tr:first-child td{border-top:0}
 .ovt td.nm{font-weight:700;padding-right:8px;white-space:nowrap;max-width:6.5rem;overflow:hidden;text-overflow:ellipsis;width:1%}
-.ovt .nums{gap:2px;max-width:none;justify-content:flex-start}.ovt .nums b{flex:0 0 1.42rem;width:1.42rem;min-width:0;max-width:none;font-size:.8rem;padding:2px 0}
+.ovt .nums{gap:3px;max-width:none;width:100%;justify-content:flex-start}.ovt .nums b{flex:1 1 0;width:auto;min-width:0;max-width:2.4rem;font-size:.95rem;padding:4px 0}
+@media (max-width:440px){main{padding:10px}.card{padding:12px}.ovt .nums{gap:2px}.ovt .nums b{font-size:.9rem;padding:3px 0}.ovt td.nm{padding-right:6px}}
 .ovt tr.bingo td{animation:bingo 1s ease-in-out infinite}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ovt tr.bingo td{animation-name:bingod}}
 :root[data-theme="dark"] .ovt tr.bingo td{animation-name:bingod}
