@@ -426,8 +426,6 @@ function makeDb(){
     var all=isAdmin()||locked(),ins=allP().filter(function(p){return joined(p.id)});
     ins.sort(function(a,b){return hits(tipOf(b.id).numbers,S.drawn)-hits(tipOf(a.id).numbers,S.drawn)||a.name.localeCompare(b.name,"de")});
     var h="";
-    if(ins.length&&S.rdraws.length){var PP=potCalc(ins.map(function(p){return{id:p.id,name:p.name,numbers:tipOf(p.id).numbers}}),S.rdraws.length,S.drawn),mr=PP.rows.filter(function(r){return r.id===myId()})[0];
-      h+='<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><span class="msg">Im Pott</span><div class="big" style="font-size:1.5rem">'+eur(PP.pot)+"</div>"+(mr?'<span class="msg">Deine Bilanz: </span><span class="'+(mr.net>0?"pos":mr.net<0?"neg":"")+'">'+(mr.net>0?"+":"")+eur(mr.net)+"</span>":"")+'</div><button class="sec" data-act="gopot">Details</button></div>';}
     h+='<div class="card"><h2>Spieler in dieser Runde ('+ins.length+")</h2>";
     if(!all)h+='<p class="msg">Die Zahlen der anderen sind ab Spielbeginn sichtbar.</p>';
     if(!ins.length)h+='<p class="msg">Noch niemand.</p>';
