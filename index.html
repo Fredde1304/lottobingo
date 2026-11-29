@@ -199,7 +199,7 @@ function makeDb(){
   }
   function roundsListHtml(){
     var h='<div class="card"><h2>Alle Runden</h2>';
-    if(S.active)h+='<div class="pl" style="display:block"><div class="pl" style="border:0;padding:0"><div><b>'+esc(rname(S.round))+'</b> <span class="in">aktuell</span>'+(S.ended?' <span class="out">· beendet</span>':"")+'<br><span class="msg">'+S.rdraws.length+" Ziehungen · "+allP().filter(function(p){return joined(p.id)}).length+' Spieler</span></div><button class="sec" data-act="editround" data-r="'+S.round+'">Bearbeiten</button></div>'+(S.editRound===S.round?editPanel(S.round):"")+"</div>";
+    if(S.active)h+='<div class="pl" style="display:block"><div class="pl" style="border:0;padding:0"><div><b>'+esc(rname(S.round))+'</b> '+(S.ended?'<span class="out">beendet</span>':'<span class="in">aktuell</span>')+'<br><span class="msg">'+S.rdraws.length+" Ziehungen · "+allP().filter(function(p){return joined(p.id)}).length+' Spieler</span></div><button class="sec" data-act="editround" data-r="'+S.round+'">Bearbeiten</button></div>'+(S.editRound===S.round?editPanel(S.round):"")+"</div>";
     S.draws.filter(function(d){return d.round!==S.round}).sort(function(a,b){return b.round-a.round}).forEach(function(d){
       h+='<div class="pl" style="display:block"><div class="pl" style="border:0;padding:0"><div><b>'+esc(rname(d.round))+'</b><br><span class="msg">'+(d.draws?d.draws.length:0)+" Ziehungen · "+d.results.length+' Spieler</span></div><span class="row"><button class="sec" data-act="viewround" data-r="'+d.round+'">Ansehen</button><button class="sec" data-act="editround" data-r="'+d.round+'">Bearbeiten</button></span></div>'+(S.editRound===d.round?editPanel(d.round):"")+"</div>";
     });
@@ -305,7 +305,7 @@ function makeDb(){
     if(!S.sess){sub.textContent="Bitte anmelden";app.innerHTML=loginHtml();return}
     var vd=null;
     if(S.view!=null&&S.view!==S.round){vd=S.draws.filter(function(d){return d.round===S.view})[0]||null;if(!vd&&S.loaded&&S.draws.length)S.view=null}
-    var opts='<option value="cur">'+(S.active?esc(rname(S.round))+" (aktuell)":"Keine laufende Runde")+"</option>";
+    var opts='<option value="cur">'+(S.active?esc(rname(S.round))+(S.ended?"":" (aktuell)"):"Keine laufende Runde")+"</option>";
     S.draws.filter(function(d){return d.round!==S.round}).sort(function(a,b){return b.round-a.round}).forEach(function(d){opts+='<option value="'+d.round+'"'+(vd&&vd.round===d.round?" selected":"")+">"+esc(rname(d.round))+"</option>"});
     sub.innerHTML='<select id="rsel" style="width:auto;max-width:100%">'+opts+"</select> · "+PICK+" aus "+MAX;
     var h='<div class="top"><span>Angemeldet als <b>'+(isAdmin()?esc(ADMINP.name):esc(me?me.name:"…"))+'</b></span><button class="sec" data-act="logout">Abmelden</button></div>';
