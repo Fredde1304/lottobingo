@@ -39,6 +39,48 @@ $body = file_get_contents('php://input', false, null, 0, 1048576);
 $in = json_decode($body);
 if (!is_object($in) || !isset($in->op)) fail(400, 'Ungültige Anfrage.');
 
+// ---- Lottozahlen aus öffentlicher Quelle (LottoNumberArchive auf GitHub), 1 Stunde zwischengespeichert ----
+if ($in->op === 'lotto') {
+    fclose($fp);
+    $SRC = 'https://johannesfriedrich.github.io/LottoNumberArchive/Lottonumbers_tidy_complete.json';
+    $cf = $dir . '/lotto_cache.json';
+    $cache = file_exists($cf) ? json_decode((string)@file_get_contents($cf), true) : null;
+    $fresh = is_array($cache) && isset($cache['t']) && (time() - $cache['t'] < 3600);
+    if (!$fresh || (!empty($in->force) && (time() - $cache['t'] > 120))) {
+        $raw = false;
+        if (function_exists('curl_init')) {
+            $ch = curl_init($SRC);
+            curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_TIMEOUT => 25, CURLOPT_USERAGENT => 'Lotto-Bingo']);
+            $raw = curl_exec($ch);
+            if (curl_getinfo($ch, CURLINFO_HTTP_CODE) !== 200) $raw = false;
+            curl_close($ch);
+        } elseif (ini_get('allow_url_fopen')) {
+            $raw = @file_get_contents($SRC, false, stream_context_create(['http' => ['timeout' => 25, 'header' => "User-Agent: Lotto-Bingo\r\n"]]));
+        }
+        $list = $raw !== false ? json_decode($raw, true) : null;
+        if (is_array($list)) {
+            $limit = time() - 400 * 86400;
+            $m = [];
+            foreach ($list as $r) {
+                if (!isset($r['variable'], $r['date'], $r['value']) || $r['variable'] !== 'Lottozahl') continue;
+                $q = explode('.', $r['date']);
+                if (count($q) !== 3) continue;
+                $ts = mktime(12, 0, 0, (int)$q[1], (int)$q[0], (int)$q[2]);
+                if ($ts < $limit) continue;
+                $k = sprintf('%04d-%02d-%02d', (int)$q[2], (int)$q[1], (int)$q[0]);
+                $m[$k][] = (int)$r['value'];
+            }
+            foreach ($m as $k => $v) { $v = array_values(array_unique($v)); sort($v); if (count($v) === 6) $m[$k] = $v; else unset($m[$k]); }
+            $cache = ['t' => time(), 'draws' => $m];
+            @file_put_contents($cf, json_encode($cache), LOCK_EX);
+        } elseif (!is_array($cache)) {
+            fail(502, 'Die Lottozahlen konnten nicht abgerufen werden. Erlaubt dein Webspace Verbindungen nach außen (curl / allow_url_fopen)?');
+        }
+    }
+    echo json_encode(['ok' => true, 'fetched' => $cache['t'], 'draws' => (object)$cache['draws']]);
+    exit;
+}
+
 // ---- Online-Anzeige: wer ist gerade angemeldet ----
 if ($in->op === 'ping' || $in->op === 'online') {
     fclose($fp);

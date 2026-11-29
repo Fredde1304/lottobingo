@@ -290,6 +290,23 @@ function makeDb(){
     var out=[];for(var d=new Date(end);d>=start;d.setDate(d.getDate()-7)){var k=ymd(d);if(!used[k])out.push(k)}
     return out;
   }
+  function importLotto(manual){
+    if(!db||!isAdmin()||!S.active||S.ended||S.importing)return Promise.resolve();
+    S.importing=true;
+    return post({op:"lotto",force:!!manual}).then(function(j){
+      S.lottoAt=j.fetched;
+      var td=ymd(new Date()),src=j.draws||{};
+      var c=freeSaturdays().filter(function(d){return d<=td&&src[d]});
+      if(!c.length){if(manual)note("Keine neuen Samstags-Ziehungen gefunden. Die Quelle wird meist am Tag nach der Ziehung aktualisiert.");return}
+      c.sort();
+      var l=S.rdraws.concat(c.map(function(d){return{date:d,numbers:src[d].slice()}}));
+      S.rdraws=l;S.drawn=union(l);
+      var w=bingoWinners();if(w.length)S.ended=true;render();
+      return saveRound(w.length?{draws:l,ended:true}:{draws:l}).then(function(){
+        return note("Automatisch übernommen: "+c.map(function(d){return fdate(d)+" ("+src[d].join(", ")+")"}).join("; ")+"."+(w.length?" "+bingoMsg(w):""));
+      });
+    }).catch(function(e){if(manual)fail(e)}).then(function(){S.importing=false;render()});
+  }
   function adminHtml(){
     var h="";
     h+="<!--SPLIT-->";
@@ -494,7 +511,9 @@ function makeDb(){
       }
       var newCard=newForm(),startCard=newCard;
       var ov=overviewHtml(me)+gridHtml(false)+'<div class="card"><h2>Ziehungen nach Tag</h2>'+drawsListHtml(S.rdraws,false)+"</div>";
-      function drawPage(){return S.active?(S.ended?'<div class="card"><p class="msg">Die Runde ist beendet. Ziehungen können erst wieder eingetragen werden, wenn die Runde wieder gestartet ist.</p></div>':adminHtml()[3]+'<div class="card"><h2>Ziehungen nach Tag</h2>'+drawsListHtml(S.rdraws,true)+"</div>"):none}
+      function drawPage(){var ai='<div class="card"><h2>Automatischer Abruf</h2><p class="msg">Neue Samstags-Ziehungen werden automatisch eingetragen, sobald ein Admin die Seite öffnet. Quelle: LottoNumberArchive (GitHub), meist am Tag nach der Ziehung verfügbar.'+(S.lottoAt?" Zuletzt abgerufen: "+new Date(S.lottoAt*1000).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+" Uhr.":"")+'</p><div class="row"><button class="sec" data-act="lottonow"'+(S.importing?" disabled":"")+'>'+(S.importing?"Rufe ab …":"Jetzt abrufen")+'</button></div></div>';
+        return S.active&&!S.ended?ai+drawPage0():drawPage0()}
+      function drawPage0(){return S.active?(S.ended?'<div class="card"><p class="msg">Die Runde ist beendet. Ziehungen können erst wieder eingetragen werden, wenn die Runde wieder gestartet ist.</p></div>':adminHtml()[3]+'<div class="card"><h2>Ziehungen nach Tag</h2>'+drawsListHtml(S.rdraws,true)+"</div>"):none}
       if(isAdmin()){
         var ad=adminHtml(),T=S.tab,adm=(T==="spieler"||T==="runden"),av=me||ADMINP;
         function btn(k,l,on){return '<button class="'+(on?"":"sec")+'" data-act="tab" data-t="'+k+'">'+l+"</button>"}
@@ -583,6 +602,7 @@ function makeDb(){
       }
       return;
     }
+    if(a==="lottonow"){importLotto(true);return}
     if(a==="gopot"){if(isAdmin())S.tab="pott";else S.ptab="pott";render();return}
     if(a==="tab"){S.tab=b.dataset.t;if(S.tab==="spieler"){loadOnline();loadPw()}S.pedit=null;S.aedit=null;S.redit=null;S.asel=[];render();return}
     if(a==="ptab"){S.ptab=b.dataset.t;S.cpOld=S.cpNew=S.cpNew2="";render();return}
@@ -852,6 +872,8 @@ function makeDb(){
     db=d;
     ping();
     setInterval(function(){if(!document.hidden)ping()},30000);
+    setTimeout(function(){importLotto(false)},3000);
+    setInterval(function(){if(!document.hidden)importLotto(false)},30*60000);
     setInterval(function(){if(isAdmin()&&!document.hidden&&(S.tab==="spieler")){loadOnline();loadPw()}},10000);
     document.addEventListener("visibilitychange",function(){if(document.hidden)pingOff();else{ping();if(isAdmin())loadOnline()}});
     window.addEventListener("pagehide",pingOff);
