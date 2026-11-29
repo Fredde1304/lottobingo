@@ -451,7 +451,14 @@ function makeDb(){
     return h+"</div>";
   }
 
+  function fixDeadline(){
+    if(!db||!isAdmin()||!S.active||S.fixing)return;
+    var fd=S.rdraws.map(function(x){return x.date}).filter(Boolean).sort()[0];if(!fd)return;
+    var q=fd.split("-"),want=new Date(+q[0],+q[1]-1,+q[2],19,25).getTime();
+    if(S.deadline&&S.deadline>want){S.fixing=true;S.deadline=want;saveRound({deadline:want}).catch(function(){}).then(function(){S.fixing=false})}
+  }
   function render(){
+    fixDeadline();
     var app=document.getElementById("app"),sub=document.getElementById("sub");
     if(!db){
       if(!dbErr){sub.textContent="Lade …";app.innerHTML="";return}
