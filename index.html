@@ -61,6 +61,7 @@ input[type=password],input[type=datetime-local],input[type=date]{background:var(
 .msg{color:var(--mut);font-size:.9rem}
 .pt{width:100%;border-collapse:collapse;font-size:.95rem}.pt th,.pt td{padding:7px 4px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}.pt th:nth-child(2),.pt td:nth-child(2){text-align:left;white-space:normal}.pt th{color:var(--mut);font-weight:600;border-top:0;font-size:.85rem}
 .pt tr.me td{font-weight:700}.hl{color:var(--ok);font-weight:700;margin-left:6px}
+.drw{display:flex;align-items:center;gap:12px}.dn{font-size:2rem;font-weight:800;line-height:1;min-width:2.6rem;text-align:right;color:var(--acc)}
 .ovt{width:100%;border-collapse:collapse}.ovt td{padding:7px 0;border-top:1px solid var(--line);vertical-align:middle}.ovt tr:first-child td{border-top:0}
 .ovt td.nm{font-weight:700;padding-right:8px;white-space:nowrap;max-width:6.5rem;overflow:hidden;text-overflow:ellipsis;width:1%}
 .ovt .nums{gap:3px;max-width:none;width:100%;justify-content:flex-start}.ovt .nums b{flex:1 1 0;width:auto;min-width:0;max-width:2.4rem;font-size:.95rem;padding:4px 0}
@@ -216,7 +217,7 @@ function makeDb(){
   function drawsListHtml(list,adm){
     if(!list.length)return '<p class="msg">Noch keine Ziehung.</p>';
     var r=list.map(function(x,i){return{x:x,i:i}}).sort(function(a,b){return (a.x.date||"")<(b.x.date||"")?1:(a.x.date||"")>(b.x.date||"")?-1:b.i-a.i}),h="";
-    r.forEach(function(o){h+='<div class="pl"><div><b>'+fdate(o.x.date)+"</b><br>"+nums(o.x.numbers)+"</div>"+(adm?'<button class="del" data-act="ddel" data-i="'+o.i+'">Löschen</button>':"")+"</div>"});
+    r.forEach(function(o,pos){h+='<div class="pl"><div class="drw"><div class="dn">'+(r.length-pos)+'.</div><div><b>'+fdate(o.x.date)+"</b><br>"+nums(o.x.numbers)+"</div></div>"+(adm?'<button class="del" data-act="ddel" data-i="'+o.i+'">Löschen</button>':"")+"</div>"});
     return h;
   }
   function rdoc(r){return S.draws.filter(function(d){return d.round===r})[0]||null}
