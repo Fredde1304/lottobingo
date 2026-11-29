@@ -287,7 +287,7 @@ function makeDb(){
     }
     return h+"</div>";
   }
-  function settingsHtml(){return '<div class="card"><h2>Einstellungen</h2><p><b>Passwort ändern</b></p><p class="msg">Neues Passwort:</p><input type="text" id="cpNew" autocomplete="off" autocapitalize="off" spellcheck="false" value="'+esc(S.cpNew)+'"><p class="msg" style="margin-top:10px">Neues Passwort wiederholen:</p><input type="text" id="cpNew2" autocomplete="off" autocapitalize="off" spellcheck="false" value="'+esc(S.cpNew2)+'"><div class="row" style="margin-top:12px"><button data-act="cpsave">Speichern</button></div></div>'}
+  function settingsHtml(){return '<div class="card"><h2>Passwort ändern</h2><p class="msg">Neues Passwort:</p><input type="text" id="cpNew" autocomplete="off" autocapitalize="off" spellcheck="false" value="'+esc(S.cpNew)+'"><p class="msg" style="margin-top:10px">Neues Passwort wiederholen:</p><input type="text" id="cpNew2" autocomplete="off" autocapitalize="off" spellcheck="false" value="'+esc(S.cpNew2)+'"><div class="row" style="margin-top:12px"><button data-act="cpsave">Speichern</button></div></div>'}
   function overviewHtml(me){
     var all=isAdmin()||locked(),ins=allP().filter(function(p){return joined(p.id)});
     ins.sort(function(a,b){return all?hits(tipOf(b.id).numbers,S.drawn)-hits(tipOf(a.id).numbers,S.drawn):0});
@@ -348,7 +348,7 @@ function makeDb(){
         else h+=T==="tipp"?playerHtml(av):ov;
       }else if(me){
         var PT=S.ptab==="tipp"||S.ptab==="einst"?S.ptab:"ueb";
-        h+='<div class="row" style="margin-bottom:14px">'+[["ueb","Übersicht"],["tipp","Mein Tipp"],["einst","Einstellungen"]].map(function(t){return '<button class="'+(PT===t[0]?"":"sec")+'" data-act="ptab" data-t="'+t[0]+'">'+t[1]+"</button>"}).join("")+"</div>";
+        h+='<div class="row" style="margin-bottom:14px">'+[["ueb","Übersicht"],["tipp","Mein Tipp"],["einst","Passwort"]].map(function(t){return '<button class="'+(PT===t[0]?"":"sec")+'" data-act="ptab" data-t="'+t[0]+'">'+t[1]+"</button>"}).join("")+"</div>";
         h+=PT==="einst"?settingsHtml():!S.active?none:PT==="tipp"?playerHtml(me):ov;
       }else{h+=none}
     }
