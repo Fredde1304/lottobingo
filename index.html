@@ -36,22 +36,22 @@ select,input[type=text]{background:var(--bg);border:1px solid var(--line);border
 .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:10px 0}
 .grid button{background:var(--bg);color:var(--tx);border:1px solid var(--line);padding:8px 0}
 .grid button.on{background:var(--acc);color:var(--acc-tx);border-color:var(--acc)}
-.nums{display:inline-flex;gap:5px;flex-wrap:wrap}
+.nums{display:flex;gap:3px;flex-wrap:nowrap;max-width:360px}
 .grid div{background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:8px 0;text-align:center}
 .grid div.on{background:var(--acc);color:var(--acc-tx);border-color:var(--acc)}
-.nums b.hit{background:#cfeedd;color:#14532d;border-color:#7cc9a0}
-.nums b.miss{background:#fbdcda;color:#7f1d1d;border-color:#ec9a94}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .nums b.miss{background:#4a1f1f;color:#ffd0cc;border-color:#9a4a44}}
-:root[data-theme="dark"] .nums b.miss{background:#4a1f1f;color:#ffd0cc;border-color:#9a4a44}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .nums b.hit{background:#1f4a35;color:#bff0d4;border-color:#3f8f66}}
-:root[data-theme="dark"] .nums b.hit{background:#1f4a35;color:#bff0d4;border-color:#3f8f66}
+.nums b.hit{background:#16a34a;color:#fff;border-color:#15803d}
+.nums b.miss{background:#fff;color:#000;border-color:#c9ced4}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .nums b.miss{background:#000;color:#fff;border-color:#3a4047}}
+:root[data-theme="dark"] .nums b.miss{background:#000;color:#fff;border-color:#3a4047}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .nums b.hit{background:#16a34a;color:#fff;border-color:#22c55e}}
+:root[data-theme="dark"] .nums b.hit{background:#16a34a;color:#fff;border-color:#22c55e}
 .pl.bingo{animation:bingo 1s ease-in-out infinite;border-radius:10px;padding-left:8px;padding-right:8px}
 @keyframes bingo{0%,100%{background:transparent;box-shadow:none}50%{background:#cfeedd;box-shadow:0 0 0 2px #7cc9a0}}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pl.bingo{animation-name:bingod}}
 :root[data-theme="dark"] .pl.bingo{animation-name:bingod}
 @keyframes bingod{0%,100%{background:transparent;box-shadow:none}50%{background:#1f4a35;box-shadow:0 0 0 2px #3f8f66}}
 @media (prefers-reduced-motion:reduce){.pl.bingo{animation:none;background:#cfeedd}}
-.nums b{background:var(--bg);border:1px solid var(--line);border-radius:999px;min-width:2rem;text-align:center;padding:1px 7px;font-weight:600}
+.nums b{background:var(--bg);border:1px solid var(--line);border-radius:999px;flex:1 1 0;min-width:1.55rem;max-width:2.3rem;text-align:center;padding:2px 0;font-size:.88rem;font-weight:700;line-height:1.35}
 .pl{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
 .pl:first-of-type{border-top:0}
 .in{color:var(--ok);font-weight:600}.out{color:var(--mut)}.pend{color:var(--mut)}
