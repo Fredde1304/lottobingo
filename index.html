@@ -61,6 +61,12 @@ input[type=password],input[type=datetime-local],input[type=date]{background:var(
 .msg{color:var(--mut);font-size:.9rem}
 .pt{width:100%;border-collapse:collapse;font-size:.95rem}.pt th,.pt td{padding:7px 4px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}.pt th:nth-child(2),.pt td:nth-child(2){text-align:left;white-space:normal}.pt th{color:var(--mut);font-weight:600;border-top:0;font-size:.85rem}
 .pt tr.me td{font-weight:700}.hl{color:var(--ok);font-weight:700;margin-left:6px}
+.ovt{width:100%;border-collapse:collapse}.ovt td{padding:7px 0;border-top:1px solid var(--line);vertical-align:middle}.ovt tr:first-child td{border-top:0}
+.ovt td.nm{font-weight:700;padding-right:8px;white-space:nowrap;max-width:6.5rem;overflow:hidden;text-overflow:ellipsis;width:1%}
+.ovt .nums{gap:2px;max-width:none;justify-content:flex-start}.ovt .nums b{flex:0 0 1.42rem;width:1.42rem;min-width:0;max-width:none;font-size:.8rem;padding:2px 0}
+.ovt tr.bingo td{animation:bingo 1s ease-in-out infinite}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ovt tr.bingo td{animation-name:bingod}}
+:root[data-theme="dark"] .ovt tr.bingo td{animation-name:bingod}
 .pl.ov{justify-content:flex-start;gap:8px}.pl.ov .nm{flex:0 0 auto;max-width:30%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pl.ov .nums{flex:1 1 auto;justify-content:flex-end;max-width:none;gap:2px}.pl.ov .nums b{min-width:1.3rem;max-width:2rem;font-size:.8rem;padding:2px 0}.pos{color:var(--ok);font-weight:600}.neg{color:var(--bad);font-weight:600}
 .big{font-size:2rem;font-weight:700;margin:2px 0}.tr{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line)}.tr.done{opacity:.55}.tr.done .amt{text-decoration:line-through}
 .tr label{display:flex;align-items:center;gap:6px;color:var(--mut);font-size:.9rem;cursor:pointer}.tr input{width:20px;height:20px}
@@ -488,11 +494,15 @@ function makeDb(){
     h+='<div class="card"><h2>Spieler in dieser Runde ('+ins.length+")</h2>";
     if(!all)h+='<p class="msg">Die Zahlen der anderen sind ab Spielbeginn sichtbar.</p>';
     if(!ins.length)h+='<p class="msg">Noch niemand.</p>';
-    ins.forEach(function(p){
-      var nn=tipOf(p.id).numbers;
-      if(all||(me&&p.id===me.id))h+='<div class="pl ov'+(hits(nn,S.drawn)===PICK?' bingo':'')+'"><b class="nm">'+esc(p.name)+"</b>"+nums(nn.slice().sort(function(a,b){return a-b}),S.drawn)+"</div>";
-      else h+='<div class="pl"><b>'+esc(p.name)+'</b><span class="msg">Zahlen noch verdeckt</span></div>';
-    });
+    if(ins.length){
+      h+='<table class="ovt">';
+      ins.forEach(function(p){
+        var nn=tipOf(p.id).numbers;
+        if(all||(me&&p.id===me.id))h+='<tr class="'+(hits(nn,S.drawn)===PICK?"bingo":"")+'"><td class="nm">'+esc(p.name)+"</td><td>"+nums(nn.slice().sort(function(a,b){return a-b}),S.drawn)+"</td></tr>";
+        else h+='<tr><td class="nm">'+esc(p.name)+'</td><td><span class="msg">Zahlen noch verdeckt</span></td></tr>';
+      });
+      h+="</table>";
+    }
     return h+"</div>";
   }
 
@@ -533,7 +543,9 @@ function makeDb(){
       h+='<div class="card"><div class="pl" style="border:0;padding:0"><h2 style="margin:0">'+esc(rname(vd.round))+"</h2>"+'</div><p class="msg">Abgeschlossene Runde – nur Ansicht.</p></div>';
       h+='<div class="card"><h2>Spieler in dieser Runde ('+r.length+")</h2>";
       if(!r.length)h+='<p class="msg">Niemand war dabei.</p>';
-      r.forEach(function(x){h+='<div class="pl ov'+(x.hits===PICK?' bingo':'')+'"><b class="nm">'+esc(x.name)+"</b>"+nums(x.numbers.slice().sort(function(a,b){return a-b}),vd.numbers)+"</div>"});
+      if(r.length)h+='<table class="ovt">';
+      r.forEach(function(x){h+='<tr class="'+(x.hits===PICK?"bingo":"")+'"><td class="nm">'+esc(x.name)+"</td><td>"+nums(x.numbers.slice().sort(function(a,b){return a-b}),vd.numbers)+"</td></tr>"});
+      if(r.length)h+="</table>";
       h+="</div>"+potHtml(vd.round,vd.results,vd.draws&&vd.draws.length?vd.draws.length:(vd.numbers.length?1:0),vd.numbers,true)+gridHtml(false,vd.numbers)+'<div class="card"><h2>Ziehungen nach Tag</h2>'+drawsListHtml(vd.draws&&vd.draws.length?vd.draws:(vd.numbers.length?[{date:null,numbers:vd.numbers}]:[]),false)+"</div>";
     }else{
       var none='<div class="card"><h2>Keine laufende Runde</h2><p class="msg">Zurzeit läuft keine Runde.'+(isAdmin()?"":" Sobald eine neue Runde gestartet wird, kannst du tippen.")+"</p></div>";
