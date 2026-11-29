@@ -553,9 +553,9 @@ function makeDb(){
         return S.active&&!S.ended?ai+drawPage0():drawPage0()}
       function drawPage0(){return S.active?(S.ended?'<div class="card"><p class="msg">Die Runde ist beendet. Ziehungen können erst wieder eingetragen werden, wenn die Runde wieder gestartet ist.</p></div>':adminHtml()[3]+'<div class="card"><h2>Ziehungen nach Tag</h2>'+drawsListHtml(S.rdraws,true)+"</div>"):none}
       if(isAdmin()){
-        var ad=adminHtml(),T=S.tab,adm=(T==="spieler"||T==="runden"),av=me||ADMINP;
+        var ad=adminHtml(),T=(S.tab==="tipp"&&S.active&&locked())?"start":S.tab,adm=(T==="spieler"||T==="runden"),av=me||ADMINP;
         function btn(k,l,on){return '<button class="'+(on?"":"sec")+'" data-act="tab" data-t="'+k+'">'+l+"</button>"}
-        h+='<div class="row" style="margin-bottom:14px">'+btn("start","Übersicht",T==="start")+btn("tipp","Mein Tipp",T==="tipp")+btn("pott","Pott",T==="pott")+btn("runde","Tippeingabe",T==="runde")+btn("spieler","Admin",adm)+"</div>";
+        h+='<div class="row" style="margin-bottom:14px">'+btn("start","Übersicht",T==="start")+(S.active&&locked()?"":btn("tipp","Mein Tipp",T==="tipp"))+btn("pott","Pott",T==="pott")+btn("runde","Tippeingabe",T==="runde")+btn("spieler","Admin",adm)+"</div>";
         if(adm){
           h+='<div class="row" style="margin-bottom:14px">'+btn("spieler","Spieler",T==="spieler")+btn("runden","Runden",T==="runden")+"</div>"+(S.admin?"":ad[0]);
           h+=T==="spieler"?ad[1]:(S.active?newCard:startCard)+roundsListHtml();
@@ -564,8 +564,8 @@ function makeDb(){
         else if(!S.active){h+=none}
         else h+=T==="tipp"?playerHtml(av):ov;
       }else if(me){
-        var PT=S.ptab==="tipp"||S.ptab==="einst"||S.ptab==="pott"?S.ptab:"ueb";
-        h+='<div class="row" style="margin-bottom:14px">'+[["ueb","Übersicht"],["tipp","Mein Tipp"],["pott","Pott"],["einst","Passwort"]].map(function(t){return '<button class="'+(PT===t[0]?"":"sec")+'" data-act="ptab" data-t="'+t[0]+'">'+t[1]+"</button>"}).join("")+"</div>";
+        var tl=S.active&&locked(),PT=(S.ptab==="tipp"&&!tl)||S.ptab==="einst"||S.ptab==="pott"?S.ptab:"ueb";
+        h+='<div class="row" style="margin-bottom:14px">'+[["ueb","Übersicht"]].concat(tl?[]:[["tipp","Mein Tipp"]]).concat([["pott","Pott"],["einst","Passwort"]]).map(function(t){return '<button class="'+(PT===t[0]?"":"sec")+'" data-act="ptab" data-t="'+t[0]+'">'+t[1]+"</button>"}).join("")+"</div>";
         h+=PT==="einst"?settingsHtml():!S.active?none:PT==="pott"?curPotHtml():PT==="tipp"?playerHtml(me):ov;
       }else{h+=none}
     }
