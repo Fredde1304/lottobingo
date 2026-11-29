@@ -363,10 +363,10 @@ function makeDb(){
   }
   function potHtml(round,pl,nDraws,drawn,final){
     var mid=myId(),adm=isAdmin(),h="";
-    if(!final)return '<div class="card"><h2>Pott</h2><p class="msg">Der Pott und die Abrechnung werden angezeigt, sobald die Runde beendet ist.</p></div>'+(adm?potSettingsHtml():"");
+    if(!final&&!adm)return '<div class="card"><h2>Pott</h2><p class="msg">Der Pott und die Abrechnung werden angezeigt, sobald die Runde beendet ist.</p></div>';
     var P=potCalc(pl,nDraws,drawn);
     h+='<div class="card"><h2>Pott – '+esc(rname(round))+'</h2><div class="big">'+eur(P.pot)+'</div><p class="msg">'+P.n+" Spieler × "+P.nDraws+" Ziehung"+(P.nDraws===1?"":"en")+" × "+eur(P.E)+" Einsatz</p>";
-    h+='<p class="msg">'+"Die Runde ist beendet – das ist das Endergebnis."+"</p>";
+    h+='<p class="msg">'+(final?"Die Runde ist beendet – das ist das Endergebnis.":"Live-Stand (nur für Admins sichtbar): Ändert sich mit jeder Ziehung. Die Spieler sehen den Pott erst, wenn die Runde beendet ist.")+"</p>";
     h+='<p class="msg">Verteilung: Platz 1 bekommt 70 %, Platz 2 bekommt 30 %. Bei mehreren Ersten wird der ganze Pott unter ihnen geteilt. Jeder bekommt seinen Gewinn abzüglich des eigenen Einsatzes.</p></div>';
     if(!P.n){return h+'<div class="card"><p class="msg">In dieser Runde spielt noch niemand mit.</p></div>'}
     h+='<div class="card"><h2>Stand</h2><table class="pt"><tr><th>Platz</th><th>Spieler</th><th>Treffer</th><th>Einsatz</th><th>Gewinn</th><th>Bilanz</th></tr>';
@@ -398,7 +398,7 @@ function makeDb(){
         h+='<div class="row" style="margin-top:10px"><button class="sec" data-act="plsug" data-r="'+round+'">Vorschlag übernehmen</button></div><p class="msg">„Vorschlag übernehmen“ trägt die automatisch berechneten Direktzahlungen ein. Die kannst du dann anpassen.</p>';
       }
     }
-    if(T.length)h+='<p class="msg" style="margin-top:8px">'+(open?open+" von "+T.length+" Zahlungen offen.":"Alle Zahlungen erledigt. ✓")+"</p>";
+    if(T.length)h+='<p class="msg" style="margin-top:8px">'+(open?open+" von "+T.length+" Zahlungen offen.":"Alle Zahlungen erledigt. ✓")+(final?"":" Achtung: Solange die Runde läuft, kann sich die Aufteilung noch ändern.")+"</p>";
     h+="</div>";
     if(adm)h+=potSettingsHtml();
     return h;
@@ -409,7 +409,7 @@ function makeDb(){
     var all=isAdmin()||locked(),ins=allP().filter(function(p){return joined(p.id)});
     ins.sort(function(a,b){return hits(tipOf(b.id).numbers,S.drawn)-hits(tipOf(a.id).numbers,S.drawn)||a.name.localeCompare(b.name,"de")});
     var h="";
-    if(S.ended&&ins.length&&S.rdraws.length){var PP=potCalc(ins.map(function(p){return{id:p.id,name:p.name,numbers:tipOf(p.id).numbers}}),S.rdraws.length,S.drawn),mr=PP.rows.filter(function(r){return r.id===myId()})[0];
+    if((S.ended||isAdmin())&&ins.length&&S.rdraws.length){var PP=potCalc(ins.map(function(p){return{id:p.id,name:p.name,numbers:tipOf(p.id).numbers}}),S.rdraws.length,S.drawn),mr=PP.rows.filter(function(r){return r.id===myId()})[0];
       h+='<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><span class="msg">Im Pott</span><div class="big" style="font-size:1.5rem">'+eur(PP.pot)+"</div>"+(mr?'<span class="msg">Deine Bilanz: </span><span class="'+(mr.net>0?"pos":mr.net<0?"neg":"")+'">'+(mr.net>0?"+":"")+eur(mr.net)+"</span>":"")+'</div><button class="sec" data-act="gopot">Details</button></div>';}
     h+='<div class="card"><h2>Spieler in dieser Runde ('+ins.length+")</h2>";
     if(!all)h+='<p class="msg">Die Zahlen der anderen sind ab Spielbeginn sichtbar.</p>';
