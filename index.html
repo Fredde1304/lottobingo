@@ -66,6 +66,7 @@ input[type=password],input[type=datetime-local],input[type=date]{background:var(
 .badge{display:inline-block;font-size:.72rem;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--acc);color:var(--acc-tx);vertical-align:1px}
 button.pen{background:transparent;color:var(--tx);border:1px solid var(--line);border-radius:999px;width:36px;height:36px;padding:0;font-size:1.05rem;flex:0 0 auto}
 .admsw{display:inline-flex;align-items:center;gap:5px;margin-left:10px;padding:3px 10px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--tx);font-size:.85rem;font-weight:600;cursor:pointer;vertical-align:middle}.admsw input{width:17px;height:17px;margin:0}
+body.kb main{padding-bottom:60vh}
 .drow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.drow:first-of-type{border-top:0}
 .dn{font-size:1.6rem;font-weight:800;line-height:1;min-width:2.1rem;text-align:right;color:var(--acc)}.dd{font-weight:700;min-width:3.1rem;font-size:.95rem}
 .drow .nums{flex:1 1 auto;max-width:none;gap:4px}.drow .nums b{flex:0 0 1.8rem;width:1.8rem;min-width:0;max-width:none;background:#0b63ce;color:#fff;border-color:#08408a;font-size:.92rem;padding:3px 0}
@@ -630,7 +631,16 @@ function makeDb(){
   // aufgeschobenes Neuzeichnen nachholen, sobald das Feld verlassen wird
   document.addEventListener("focusout",function(){setTimeout(function(){if(S.pendingRender&&!typing())render()},120)});
   // aktives Eingabefeld über der Tastatur sichtbar halten
-  document.addEventListener("focusin",function(e){var t=e.target;if(t&&t.tagName==="INPUT"&&/^(text|password|number)$/.test(t.type)){setTimeout(function(){try{t.scrollIntoView({block:"center",behavior:"smooth"})}catch(x){}},350)}});
+  // Tastatur (iPhone): unten Platz schaffen und das aktive Feld im sichtbaren Bereich halten
+  function keepVisible(t){
+    if(!t||!document.body.contains(t))return;
+    var vv=window.visualViewport,vh=vv?vv.height:window.innerHeight,r=t.getBoundingClientRect();
+    var top=vv?vv.offsetTop:0;
+    if(r.top<top+70||r.bottom>top+vh-30)window.scrollBy(0,r.top-(top+vh*0.3));
+  }
+  document.addEventListener("focusin",function(e){var t=e.target;if(t&&t.tagName==="INPUT"&&/^(text|password|number)$/.test(t.type)){document.body.classList.add("kb");setTimeout(function(){keepVisible(t)},300);setTimeout(function(){keepVisible(t)},700)}});
+  document.addEventListener("focusout",function(){setTimeout(function(){if(!typing())document.body.classList.remove("kb")},250)});
+  if(window.visualViewport)window.visualViewport.addEventListener("resize",function(){if(typing())keepVisible(document.activeElement)});
   document.addEventListener("input",function(e){
     var i=e.target.id;
     if(i==="plA")S.plA=e.target.value;else if(i==="cpOld")S.cpOld=e.target.value;else if(i==="cpNew")S.cpNew=e.target.value;else if(i==="cpNew2")S.cpNew2=e.target.value;else if(i==="peName")S.peName=e.target.value;else if(i==="pePw")S.pePw=e.target.value;else if(i==="newName")S.nameTxt=e.target.value;else if(i==="newPw")S.pwTxt=e.target.value;
