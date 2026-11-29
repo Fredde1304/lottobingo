@@ -61,6 +61,9 @@ input[type=password],input[type=datetime-local],input[type=date]{background:var(
 .msg{color:var(--mut);font-size:.9rem}
 .pt{width:100%;border-collapse:collapse;font-size:.95rem}.pt th,.pt td{padding:7px 4px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}.pt th:nth-child(2),.pt td:nth-child(2){text-align:left;white-space:normal}.pt th{color:var(--mut);font-weight:600;border-top:0;font-size:.85rem}
 .pt tr.me td{font-weight:700}.hl{color:var(--ok);font-weight:700;margin-left:6px}
+.prow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.pn{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ps{flex:0 0 auto;font-size:.85rem;text-align:right}
+.badge{display:inline-block;font-size:.72rem;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--acc);color:var(--acc-tx);vertical-align:1px}
+button.pen{background:transparent;color:var(--tx);border:1px solid var(--line);border-radius:999px;width:36px;height:36px;padding:0;font-size:1.05rem;flex:0 0 auto}
 .drw{display:flex;align-items:center;gap:12px}.dn{font-size:2rem;font-weight:800;line-height:1;min-width:2.6rem;text-align:right;color:var(--acc)}
 .ovt{width:100%;border-collapse:collapse}.ovt td{padding:7px 0;border-top:1px solid var(--line);vertical-align:middle}.ovt tr:first-child td{border-top:0}
 .ovt td.nm{font-weight:700;padding-right:8px;white-space:nowrap;max-width:6.5rem;overflow:hidden;text-overflow:ellipsis;width:1%}
@@ -187,10 +190,12 @@ function makeDb(){
   function pingOff(){var id=myId();if(!id)return;var body=JSON.stringify({op:"ping",id:id,off:true});try{if(navigator.sendBeacon&&navigator.sendBeacon("api.php",new Blob([body],{type:"text/plain"})))return}catch(e){}try{fetch("api.php",{method:"POST",headers:{"Content-Type":"application/json"},body:body,keepalive:true})}catch(e){}}
   function loadOnline(){return post({op:"online"}).then(function(j){var o=j.online||{},sg=JSON.stringify(o);if(sg!==S.onSig){S.onSig=sg;S.online=o;S.onNow=j.now;S.onDelta=Date.now()/1000-j.now;render()}}).catch(function(){})}
   function onStat(id){
-    var o=S.online[id];if(!o)return '<span class="pend">noch nie online</span>';
+    var o=S.online[id];if(!o)return '<span class="pend">noch nie</span>';
     var now=Date.now()/1000-(S.onDelta||0);
     if(!o.off&&now-o.t<75)return '<span class="in">● online</span>';
-    return '<span class="pend">zuletzt online '+new Date(o.t*1000).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",year:"2-digit",hour:"2-digit",minute:"2-digit"})+' Uhr</span>';
+    var d=new Date(o.t*1000),td=new Date(),yd=new Date();yd.setDate(yd.getDate()-1);
+    var day=d.toDateString()===td.toDateString()?"heute":d.toDateString()===yd.toDateString()?"gestern":d.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"2-digit"});
+    return '<span class="pend">'+day+", "+d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})+' Uhr</span>';
   }
   function getApw(){
     if(S.apw)return Promise.resolve(S.apw);
@@ -288,7 +293,8 @@ function makeDb(){
     if(joined(id))h+='<button class="del" data-act="aclear" data-id="'+esc(id)+'">Zahlen entfernen</button>';
     return h+'<button class="sec" data-act="aedit" data-id="'+esc(id)+'">Schließen</button></div></div>';
   }
-  function peditHtml(id){return '<div class="card" style="margin:0 0 8px;background:var(--bg)"><p class="msg">Name:</p><div class="row"><input type="text" id="peName" maxlength="40" value="'+esc(S.peName)+'"></div><p class="msg" style="margin-top:12px">Neues Passwort (leer lassen = bisheriges Passwort bleibt):</p><div class="row"><input type="text" id="pePw" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" value="'+esc(S.pePw)+'"></div><label style="display:'+(id==="admin"?"none":"flex")+';gap:8px;align-items:center;margin-top:12px;cursor:pointer"><input type="checkbox" id="peDraw"'+(S.peDraw?" checked":"")+' style="width:20px;height:20px"> Admin-Rechte (sieht und darf alles wie der Admin)</label><div class="row" style="margin-top:12px"><button data-act="psave" data-id="'+esc(id)+'">Speichern</button><button class="sec" data-act="pedit" data-id="'+esc(id)+'">Abbrechen</button></div></div>'}
+  function curPwHtml(id){return '<p class="msg" style="margin-top:0">Aktuelles Passwort: '+(!S.pwl?(S.pwErr?"konnte nicht geladen werden ("+esc(S.pwErr)+")":"wird geladen …"):(S.pwl[id]!=null?'<b style="font-family:ui-monospace,monospace;color:var(--tx)">'+esc(S.pwl[id])+'</b>':"unbekannt – unten neu setzen"))+"</p>"}
+  function peditHtml(id){return '<div class="card" style="margin:0 0 8px;background:var(--bg)">'+curPwHtml(id)+'<p class="msg">Name:</p><div class="row"><input type="text" id="peName" maxlength="40" value="'+esc(S.peName)+'"></div><p class="msg" style="margin-top:12px">Neues Passwort (leer lassen = bisheriges Passwort bleibt):</p><div class="row"><input type="text" id="pePw" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" value="'+esc(S.pePw)+'"></div><label style="display:'+(id==="admin"?"none":"flex")+';gap:8px;align-items:center;margin-top:12px;cursor:pointer"><input type="checkbox" id="peDraw"'+(S.peDraw?" checked":"")+' style="width:20px;height:20px"> Admin-Rechte (sieht und darf alles wie der Admin)</label><div class="row" style="margin-top:12px"><button data-act="psave" data-id="'+esc(id)+'">Speichern</button><button class="sec" data-act="pedit" data-id="'+esc(id)+'">Abbrechen</button>'+(id==="admin"?"":'<button class="del" data-act="rm" data-id="'+esc(id)+'" style="margin-left:auto">Spieler entfernen</button>')+'</div></div>'}
   function ymd(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
   function freeSaturdays(){
     var used={};S.rdraws.forEach(function(d){if(d.date)used[d.date]=1});
@@ -343,11 +349,11 @@ function makeDb(){
     var h="";
     h+="<!--SPLIT-->";
     h+='<div class="card"><h2>Mitspieler verwalten</h2><div class="row"><input type="text" id="newName" placeholder="Name" maxlength="40" value="'+esc(S.nameTxt)+'"><input type="text" id="newPw" placeholder="Passwort" maxlength="40" value="'+esc(S.pwTxt)+'"><button data-act="add">Anlegen</button></div><p class="msg">Nur angelegte Spieler können sich anmelden und mitspielen.</p>';
-    h+='<div class="pl"><div><b>'+esc(ADMINP.name)+'</b> (Admin) · '+onStat("admin")+('<br><span class="msg">Passwort: '+(!S.pwl?(S.pwErr?"konnte nicht geladen werden ("+esc(S.pwErr)+")":"…"):(S.pwl["admin"]!=null?'<b style="font-family:ui-monospace,monospace">'+esc(S.pwl["admin"])+'</b>':'unbekannt (bitte unter „Bearbeiten“ neu setzen)'))+'</span>')+'</div><span class="row"><button class="sec" data-act="pedit" data-id="admin">Bearbeiten</button></span></div>'+(S.pedit==="admin"?peditHtml("admin"):"");
+    var prow=function(id,name,badge){return '<div class="prow"><div class="pn"><b>'+esc(name)+'</b>'+(badge?' <span class="badge">Admin</span>':"")+'</div><div class="ps">'+onStat(id)+'</div><button class="pen" data-act="pedit" data-id="'+esc(id)+'" title="Bearbeiten" aria-label="'+esc(name)+' bearbeiten">✎</button></div>'+(S.pedit===id?peditHtml(id):"")};
+    h+=prow("admin",ADMINP.name,true);
     var onT=function(p){var o=S.online[p.id];if(!o)return -1;var now=Date.now()/1000-(S.onDelta||0);return (!o.off&&now-o.t<75)?1e12+o.t:o.t};
     S.players.slice().sort(function(a,b){return onT(b)-onT(a)||a.name.localeCompare(b.name,"de")}).forEach(function(p){
-      h+='<div class="pl"><div><b>'+esc(p.name)+"</b> · "+onStat(p.id)+(p.isAdmin===true?' · <b>Admin</b>':"")+('<br><span class="msg">Passwort: '+(!S.pwl?(S.pwErr?"konnte nicht geladen werden ("+esc(S.pwErr)+")":"…"):(S.pwl[p.id]!=null?'<b style="font-family:ui-monospace,monospace">'+esc(S.pwl[p.id])+'</b>':'unbekannt (bitte unter „Bearbeiten“ neu setzen)'))+'</span>')+'</div><span class="row"><button class="sec" data-act="pedit" data-id="'+esc(p.id)+'">Bearbeiten</button><button class="del" data-act="rm" data-id="'+esc(p.id)+'">Entfernen</button></span></div>';
-      if(S.pedit===p.id)h+=peditHtml(p.id);
+      h+=prow(p.id,p.name,p.isAdmin===true);
     });
     var rn=S.rnTxt==null?rname(S.round):S.rnTxt;
     h+='</div><!--SPLIT--><div class="card"><h2>Spielrunde verwalten</h2><p class="msg">Name der Runde:</p><div class="row"><input type="text" id="rn" maxlength="50" value="'+esc(rn)+'"><button data-act="setname">Speichern</button></div>';
