@@ -119,7 +119,7 @@ function makeDb(){
 <script>
 (function(){
   var PICK=10, MAX=49, DRAW=6, ADMIN="fredde", HASH="9e94eecac93dbbd7dff7af2ccc539c4dfa6b4678d4387917e2be18aa52e6328c";
-  var S={players:[],loaded:false,tips:{},round:1,deadline:null,drawn:[],view:null,tab:"start",choosing:false,dlTxt:"",newOpen:false,nrDate:"",editRound:null,erTxt:"",nrTxt:"",ended:false,ptab:"ueb",active:true,rdraws:[],dsel:[],ddate:today(),names:{},draws:[],sess:null,sel:[],picking:false,admin:true,err:"",ln:"",lpw:"",nameTxt:"",pwTxt:"",rnTxt:null,aedit:null,asel:[],redit:null,raddSel:"",pedit:null,peName:"",pePw:"",apw:null,pwl:null,pot:{},paid:{},online:{},onNow:0,cpOpen:false,cpOld:"",cpNew:"",cpNew2:""};
+  var S={players:[],loaded:false,tips:{},round:1,deadline:null,drawn:[],view:null,tab:"start",choosing:false,dlTxt:"",newOpen:false,nrDate:"",editRound:null,erTxt:"",nrTxt:"",ended:false,ptab:"ueb",active:true,rdraws:[],dsel:[],ddate:today(),names:{},draws:[],sess:null,sel:[],picking:false,admin:true,err:"",ln:"",lpw:"",nameTxt:"",pwTxt:"",rnTxt:null,aedit:null,asel:[],redit:null,raddSel:"",pedit:null,peName:"",pePw:"",apw:null,pwl:null,pot:{},paid:{},plan:{},plF:"",plT:"",plA:"",online:{},onNow:0,cpOpen:false,cpOld:"",cpNew:"",cpNew2:""};
   var db=null,timer=null,ADMINP={id:"admin",name:"Fredde"},dbErr="";
   function allP(){return [ADMINP].concat(S.players)}
   try{S.sess=JSON.parse(localStorage.getItem("sess")||"null")}catch(e){}
@@ -338,8 +338,10 @@ function makeDb(){
     rows.forEach(function(r){r.net=r.pay-r.contrib});
     return{E:E,n:n,nDraws:nDraws,pot:pot,rows:rows};
   }
-  function potTransfers(rows){
-    var mode=S.pot.mode==="cash"?"cash":"direct",out=[];
+  function pname(id){var p=allP().filter(function(x){return x.id===id})[0];return p?p.name:"(gelöscht)"}
+  function potTransfers(rows,round){
+    var mode=S.pot.mode==="cash"||S.pot.mode==="manual"?S.pot.mode:"direct",out=[];
+    if(mode==="manual")return (S.plan["r"+round]||[]).map(function(x,i){return{f:x.f,fn:pname(x.f),t:x.t,tn:pname(x.t),a:x.a,i:i}});
     if(mode==="cash"){
       var c=S.pot.cashier||"admin",cp=allP().filter(function(p){return p.id===c})[0]||ADMINP,cn=cp.name;
       rows.forEach(function(r){if(r.id===cp.id||!r.net)return;if(r.net<0)out.push({f:r.id,fn:r.name,t:cp.id,tn:cn,a:-r.net});else out.push({f:cp.id,fn:cn,t:r.id,tn:r.name,a:r.net})});
@@ -352,10 +354,19 @@ function makeDb(){
     while(i<db_.length&&j<cr.length){var a=Math.min(db_[i].v,cr[j].v);if(a>0)out.push({f:db_[i].id,fn:db_[i].n,t:cr[j].id,tn:cr[j].n,a:a});db_[i].v-=a;cr[j].v-=a;if(!db_[i].v)i++;if(!cr[j].v)j++}
     return out;
   }
+  function potSettingsHtml(){
+    var cash=S.pot.cashier||"admin",h="";
+    h+='<div class="card"><h2>Pott-Einstellungen</h2><p class="msg">Einsatz pro Spieler und Ziehung (€):</p><input type="text" inputmode="decimal" id="potE" value="'+esc((potE()/100).toFixed(2).replace(".",","))+'" style="max-width:140px">';
+    h+='<p class="msg" style="margin-top:12px">Abrechnung:</p><select id="potMode"><option value="direct"'+(S.pot.mode!=="cash"&&S.pot.mode!=="manual"?" selected":"")+'>Direkt: Verlierer zahlen an die Gewinner</option><option value="cash"'+(S.pot.mode==="cash"?" selected":"")+'>Über Kassenwart: alle zahlen an eine Person</option><option value="manual"'+(S.pot.mode==="manual"?" selected":"")+'>Manuell: ich lege die Zahlungen selbst fest</option></select>';
+    if(S.pot.mode==="cash")h+='<p class="msg" style="margin-top:12px">Kassenwart:</p><select id="potCash">'+allP().map(function(p){return '<option value="'+esc(p.id)+'"'+(p.id===cash?" selected":"")+">"+esc(p.name)+"</option>"}).join("")+"</select>";
+    return h+"</div>";
+  }
   function potHtml(round,pl,nDraws,drawn,final){
-    var P=potCalc(pl,nDraws,drawn),mid=myId(),adm=isAdmin(),h="";
+    var mid=myId(),adm=isAdmin(),h="";
+    if(!final)return '<div class="card"><h2>Pott</h2><p class="msg">Der Pott und die Abrechnung werden angezeigt, sobald die Runde beendet ist.</p></div>'+(adm?potSettingsHtml():"");
+    var P=potCalc(pl,nDraws,drawn);
     h+='<div class="card"><h2>Pott – '+esc(rname(round))+'</h2><div class="big">'+eur(P.pot)+'</div><p class="msg">'+P.n+" Spieler × "+P.nDraws+" Ziehung"+(P.nDraws===1?"":"en")+" × "+eur(P.E)+" Einsatz</p>";
-    h+='<p class="msg">'+(final?"Die Runde ist beendet – das ist das Endergebnis.":"Live-Stand: Ändert sich mit jeder Ziehung. Endgültig ist er, wenn die Runde beendet ist.")+"</p>";
+    h+='<p class="msg">'+"Die Runde ist beendet – das ist das Endergebnis."+"</p>";
     h+='<p class="msg">Verteilung: Platz 1 bekommt 70 %, Platz 2 bekommt 30 %. Bei mehreren Ersten wird der ganze Pott unter ihnen geteilt. Jeder bekommt seinen Gewinn abzüglich des eigenen Einsatzes.</p></div>';
     if(!P.n){return h+'<div class="card"><p class="msg">In dieser Runde spielt noch niemand mit.</p></div>'}
     h+='<div class="card"><h2>Stand</h2><table class="pt"><tr><th>Platz</th><th>Spieler</th><th>Treffer</th><th>Einsatz</th><th>Gewinn</th><th>Bilanz</th></tr>';
@@ -363,24 +374,33 @@ function makeDb(){
       h+='<tr'+(r.id===mid?' class="me"':"")+"><td>"+(r.place===1?"🥇 1.":r.place===2?"🥈 2.":"–")+"</td><td>"+esc(r.name)+(r.id===mid?" (du)":"")+"</td><td>"+r.hits+"</td><td>"+eur(r.contrib)+"</td><td>"+(r.pay?eur(r.pay):"–")+'</td><td class="'+(r.net>0?"pos":r.net<0?"neg":"")+'">'+(r.net>0?"+":"")+eur(r.net)+"</td></tr>";
     });
     h+="</table></div>";
-    var T=potTransfers(P.rows),pd=(S.paid["r"+round])||{},open=0;
+    var T=potTransfers(P.rows,round),man=S.pot.mode==="manual",pd=(S.paid["r"+round])||{},open=0;
     h+='<div class="card"><h2>Wer zahlt an wen</h2>';
-    h+='<p class="msg">'+(S.pot.mode==="cash"?"Abrechnung über Kasse: Alle Verlierer zahlen an den Kassenwart, der zahlt die Gewinne aus.":"Abrechnung direkt: Die Verlierer zahlen direkt an die Gewinner, mit möglichst wenigen Überweisungen.")+"</p>";
-    if(!T.length)h+='<p class="msg">Keine Zahlungen nötig.</p>';
+    h+='<p class="msg">'+(man?"Die Zahlungen werden vom Admin festgelegt.":S.pot.mode==="cash"?"Abrechnung über Kasse: Alle Verlierer zahlen an den Kassenwart, der zahlt die Gewinne aus.":"Abrechnung direkt: Die Verlierer zahlen direkt an die Gewinner, mit möglichst wenigen Überweisungen.")+"</p>";
+    if(!T.length)h+='<p class="msg">'+(man?"Noch keine Zahlungen festgelegt.":"Keine Zahlungen nötig.")+"</p>";
     T.forEach(function(t){
       var k=t.f+">"+t.t+":"+t.a,done=!!pd[k],mine=(t.f===mid||t.t===mid);if(!done)open++;
       var txt=t.f===mid?"<b>Du</b> zahlst an <b>"+esc(t.tn)+"</b>":t.t===mid?"<b>"+esc(t.fn)+"</b> zahlt an <b>dich</b>":esc(t.fn)+" → "+esc(t.tn);
-      h+='<div class="tr'+(done?" done":"")+'"'+(mine?' style="background:var(--bg);border-radius:8px;padding-left:8px;padding-right:8px"':"")+'><span>'+txt+'</span><span class="row" style="flex-wrap:nowrap"><b class="amt">'+eur(t.a)+"</b>"+(adm?'<label><input type="checkbox" data-paid="'+esc(k)+'" data-r="'+round+'"'+(done?" checked":"")+"> bezahlt</label>":(done?'<span class="in">bezahlt</span>':""))+"</span></div>";
+      h+='<div class="tr'+(done?" done":"")+'"'+(mine?' style="background:var(--bg);border-radius:8px;padding-left:8px;padding-right:8px"':"")+'><span>'+txt+'</span><span class="row" style="flex-wrap:nowrap"><b class="amt">'+eur(t.a)+"</b>"+(adm?'<label><input type="checkbox" data-paid="'+esc(k)+'" data-r="'+round+'"'+(done?" checked":"")+"> bezahlt</label>":(done?'<span class="in">bezahlt</span>':""))+(adm&&man?'<button class="del" data-act="pldel" data-r="'+round+'" data-i="'+t.i+'">✕</button>':"")+"</span></div>";
     });
-    if(T.length)h+='<p class="msg" style="margin-top:8px">'+(open?open+" von "+T.length+" Zahlungen offen.":"Alle Zahlungen erledigt. ✓")+(final?"":" Achtung: Solange die Runde läuft, kann sich die Aufteilung noch ändern.")+"</p>";
-    h+="</div>";
-    if(adm){
-      var cash=S.pot.cashier||"admin";
-      h+='<div class="card"><h2>Pott-Einstellungen</h2><p class="msg">Einsatz pro Spieler und Ziehung (€):</p><input type="text" inputmode="decimal" id="potE" value="'+esc((potE()/100).toFixed(2).replace(".",","))+'" style="max-width:140px">';
-      h+='<p class="msg" style="margin-top:12px">Abrechnung:</p><select id="potMode"><option value="direct"'+(S.pot.mode!=="cash"?" selected":"")+'>Direkt: Verlierer zahlen an die Gewinner</option><option value="cash"'+(S.pot.mode==="cash"?" selected":"")+">Über Kassenwart: alle zahlen an eine Person</option></select>";
-      if(S.pot.mode==="cash")h+='<p class="msg" style="margin-top:12px">Kassenwart:</p><select id="potCash">'+allP().map(function(p){return '<option value="'+esc(p.id)+'"'+(p.id===cash?" selected":"")+">"+esc(p.name)+"</option>"}).join("")+"</select>";
+    if(man){
+      var bal={};P.rows.forEach(function(r){bal[r.id]=r.net});
+      T.forEach(function(t){bal[t.t]=(bal[t.t]||0)-t.a;bal[t.f]=(bal[t.f]||0)+t.a});
+      var left=Object.keys(bal).filter(function(id){return bal[id]!==0});
+      h+='<div style="margin-top:10px;padding:10px;border-radius:8px;background:var(--bg)"><b>Kontrolle</b><br>';
+      if(!left.length)h+='<span class="in">Alles ausgeglichen ✓ – jeder zahlt bzw. bekommt genau seinen Betrag.</span>';
+      else left.forEach(function(id){var v=bal[id];h+='<span class="'+(v>0?"pos":"neg")+'">'+esc(pname(id))+(v>0?" bekommt noch ":" muss noch ")+eur(Math.abs(v))+(v>0?"":" zahlen")+"</span><br>"});
       h+="</div>";
+      if(adm){
+        var ops=allP().map(function(p){return '<option value="'+esc(p.id)+'">'+esc(p.name)+"</option>"}).join("");
+        var sel=function(id,v){return '<select id="'+id+'" style="flex:1;min-width:120px"><option value="">–</option>'+ops.replace('value="'+esc(v)+'"','value="'+esc(v)+'" selected')+"</select>"};
+        h+='<p class="msg" style="margin-top:12px"><b>Zahlung hinzufügen</b></p><div class="row">'+sel("plF",S.plF)+'<span>zahlt an</span>'+sel("plT",S.plT)+'</div><div class="row" style="margin-top:8px"><input type="text" inputmode="decimal" id="plA" placeholder="Betrag in €" value="'+esc(S.plA)+'" style="max-width:140px"><button data-act="pladd" data-r="'+round+'">Hinzufügen</button></div>';
+        h+='<div class="row" style="margin-top:10px"><button class="sec" data-act="plsug" data-r="'+round+'">Vorschlag übernehmen</button></div><p class="msg">„Vorschlag übernehmen“ trägt die automatisch berechneten Direktzahlungen ein. Die kannst du dann anpassen.</p>';
+      }
     }
+    if(T.length)h+='<p class="msg" style="margin-top:8px">'+(open?open+" von "+T.length+" Zahlungen offen.":"Alle Zahlungen erledigt. ✓")+"</p>";
+    h+="</div>";
+    if(adm)h+=potSettingsHtml();
     return h;
   }
   function curPotHtml(){return potHtml(S.round,allP().filter(function(p){return joined(p.id)}).map(function(p){return{id:p.id,name:p.name,numbers:tipOf(p.id).numbers}}),S.rdraws.length,S.drawn,S.ended)}
@@ -389,7 +409,7 @@ function makeDb(){
     var all=isAdmin()||locked(),ins=allP().filter(function(p){return joined(p.id)});
     ins.sort(function(a,b){return hits(tipOf(b.id).numbers,S.drawn)-hits(tipOf(a.id).numbers,S.drawn)||a.name.localeCompare(b.name,"de")});
     var h="";
-    if(ins.length&&S.rdraws.length){var PP=potCalc(ins.map(function(p){return{id:p.id,name:p.name,numbers:tipOf(p.id).numbers}}),S.rdraws.length,S.drawn),mr=PP.rows.filter(function(r){return r.id===myId()})[0];
+    if(S.ended&&ins.length&&S.rdraws.length){var PP=potCalc(ins.map(function(p){return{id:p.id,name:p.name,numbers:tipOf(p.id).numbers}}),S.rdraws.length,S.drawn),mr=PP.rows.filter(function(r){return r.id===myId()})[0];
       h+='<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><span class="msg">Im Pott</span><div class="big" style="font-size:1.5rem">'+eur(PP.pot)+"</div>"+(mr?'<span class="msg">Deine Bilanz: </span><span class="'+(mr.net>0?"pos":mr.net<0?"neg":"")+'">'+(mr.net>0?"+":"")+eur(mr.net)+"</span>":"")+'</div><button class="sec" data-act="gopot">Details</button></div>';}
     h+='<div class="card"><h2>Spieler in dieser Runde ('+ins.length+")</h2>";
     if(!all)h+='<p class="msg">Die Zahlen der anderen sind ab Spielbeginn sichtbar.</p>';
@@ -468,7 +488,7 @@ function makeDb(){
 
   document.addEventListener("input",function(e){
     var i=e.target.id;
-    if(i==="cpOld")S.cpOld=e.target.value;else if(i==="cpNew")S.cpNew=e.target.value;else if(i==="cpNew2")S.cpNew2=e.target.value;else if(i==="peName")S.peName=e.target.value;else if(i==="pePw")S.pePw=e.target.value;else if(i==="newName")S.nameTxt=e.target.value;else if(i==="newPw")S.pwTxt=e.target.value;
+    if(i==="plA")S.plA=e.target.value;else if(i==="cpOld")S.cpOld=e.target.value;else if(i==="cpNew")S.cpNew=e.target.value;else if(i==="cpNew2")S.cpNew2=e.target.value;else if(i==="peName")S.peName=e.target.value;else if(i==="pePw")S.pePw=e.target.value;else if(i==="newName")S.nameTxt=e.target.value;else if(i==="newPw")S.pwTxt=e.target.value;
     else if(i==="ln")S.ln=e.target.value;else if(i==="lpw")S.lpw=e.target.value;else if(i==="rn")S.rnTxt=e.target.value;else if(i==="nrn")S.nrTxt=e.target.value;else if(i==="nrd")S.nrDate=e.target.value;else if(i==="er")S.erTxt=e.target.value;else if(i==="dl")S.dlTxt=e.target.value;else if(i==="ddate"){S.ddate=e.target.value;var cb=document.querySelector('[data-act="dconfirm"]');if(cb)cb.disabled=!(S.dsel.length===DRAW&&S.ddate)}
   });
   document.addEventListener("keydown",function(e){
@@ -478,6 +498,8 @@ function makeDb(){
     if(e.target.dataset&&e.target.dataset.paid!=null){
       if(!isAdmin()||!db)return;var rk="r"+e.target.dataset.r,k=e.target.dataset.paid,m=JSON.parse(JSON.stringify(S.paid||{}));m[rk]=m[rk]||{};
       if(e.target.checked)m[rk][k]=true;else delete m[rk][k];S.paid=m;render();db.doc("config/paid").set({m:m}).catch(fail);return}
+    if(e.target.id==="plF"){S.plF=e.target.value;return}
+    if(e.target.id==="plT"){S.plT=e.target.value;return}
     if(e.target.id==="potMode"&&isAdmin()){S.pot.mode=e.target.value;render();savePot({mode:e.target.value}).catch(fail);return}
     if(e.target.id==="potCash"&&isAdmin()){S.pot.cashier=e.target.value;render();savePot({cashier:e.target.value}).catch(fail);return}
     if(e.target.id==="potE"&&isAdmin()){var v=Math.round(parseFloat(String(e.target.value).replace(",","."))*100);if(!(v>0)){note("Bitte einen gültigen Betrag eingeben, z. B. 2,00.");render();return}S.pot.e=v;render();savePot({e:v}).catch(fail);return}
@@ -490,6 +512,26 @@ function makeDb(){
     var a=b.dataset.act,id=b.dataset.id,me=S.sess?(S.sess.role==="player"?S.sess.id:"admin"):null;
     if(a==="reload"){location.reload();return}
     if(a==="logout"){ping(true);setSess(null);return}
+    if((a==="pladd"||a==="pldel"||a==="plsug")&&isAdmin()&&db){
+      var prk="r"+b.dataset.r,pm=JSON.parse(JSON.stringify(S.plan||{})),list=pm[prk]||[];
+      var savePlan=function(){pm[prk]=list;S.plan=pm;render();return db.doc("config/plan").set({m:pm}).catch(fail)};
+      if(a==="pladd"){
+        var amt=Math.round(parseFloat(String(S.plA).replace(",","."))*100);
+        if(!S.plF||!S.plT){note("Bitte auswählen, wer an wen zahlt.");return}
+        if(S.plF===S.plT){note("Zahler und Empfänger müssen verschieden sein.");return}
+        if(!(amt>0)){note("Bitte einen gültigen Betrag eingeben, z. B. 6,00.");return}
+        list.push({f:S.plF,t:S.plT,a:amt});S.plA="";savePlan();
+      }else if(a==="pldel"){list.splice(+b.dataset.i,1);savePlan()}
+      else{
+        var rr2=+b.dataset.r,src;
+        if(rr2===S.round&&S.active)src=allP().filter(function(p){return joined(p.id)}).map(function(p){return{id:p.id,name:p.name,numbers:tipOf(p.id).numbers}}),src=potCalc(src,S.rdraws.length,S.drawn);
+        else{var dd2=rdoc(rr2);if(!dd2)return;src=potCalc(dd2.results,dd2.draws&&dd2.draws.length?dd2.draws.length:(dd2.numbers.length?1:0),dd2.numbers)}
+        var md=S.pot.mode;S.pot.mode="direct";var sug=potTransfers(src.rows,rr2);S.pot.mode=md;
+        var go2=list.length?dlg({msg:"Die bisher eingetragenen Zahlungen werden durch den Vorschlag ersetzt. Fortfahren?",cancel:true,ok:"Ersetzen"}):Promise.resolve(true);
+        go2.then(function(ok){if(!ok)return;list=sug.map(function(t){return{f:t.f,t:t.t,a:t.a}});savePlan()});
+      }
+      return;
+    }
     if(a==="gopot"){if(isAdmin())S.tab="pott";else S.ptab="pott";render();return}
     if(a==="tab"){S.tab=b.dataset.t;if(S.tab==="spieler")loadOnline();S.pedit=null;S.aedit=null;S.redit=null;S.asel=[];render();return}
     if(a==="ptab"){S.ptab=b.dataset.t;S.cpOld=S.cpNew=S.cpNew2="";render();return}
@@ -755,6 +797,7 @@ function makeDb(){
     db.doc("config/round").onSnapshot(function(s){var o=s.exists?s.data():{};S.round=o.n||1;S.active=o.active!==false;S.ended=o.ended===true;S.deadline=o.deadline||null;S.rdraws=o.draws||(o.drawn&&o.drawn.length?[{date:null,numbers:o.drawn}]:[]);S.drawn=union(S.rdraws);render()});
     db.doc("config/admin").onSnapshot(function(s){var o=s.exists?s.data():{};if(o.name){ADMINP.name=o.name;ADMIN=o.name.trim().toLowerCase()}if(o.ph)HASH=o.ph;render()});
     db.doc("config/pot").onSnapshot(function(s){S.pot=(s.exists&&s.data())||{};render()});
+    db.doc("config/plan").onSnapshot(function(s){S.plan=(s.exists&&s.data().m)||{};render()});
     db.doc("config/paid").onSnapshot(function(s){S.paid=(s.exists&&s.data().m)||{};render()});
     db.doc("config/names").onSnapshot(function(s){S.names=(s.exists&&s.data().m)||{};render()});
     render();
