@@ -754,7 +754,7 @@ function makeDb(){
           var t=tipOf(pid),prev=(t&&t.round!==rr&&okN(t.numbers))?t.numbers:((t&&t.prev)||[]);
           jobs.push(function(){return db.doc("tips/"+pid).set({numbers:x.numbers,round:rr,prev:prev})});
         });
-        var dl=d.deadline||d.at||null,dr=d.draws&&d.draws.length?d.draws:(d.numbers&&d.numbers.length?[{date:null,numbers:d.numbers}]:[]);
+        var fd=(d.draws||[]).map(function(x){return x.date}).filter(Boolean).sort()[0],dl=d.deadline||(fd?(function(q){return new Date(+q[0],+q[1]-1,+q[2],19,25).getTime()})(fd.split("-")):(d.at||null)),dr=d.draws&&d.draws.length?d.draws:(d.numbers&&d.numbers.length?[{date:null,numbers:d.numbers}]:[]);
         jobs.push(function(){return db.doc("config/round").set({n:rr,deadline:dl,draws:dr,active:true,ended:false})});
         jobs.push(function(){return db.doc("draws/r"+rr).delete()});
         return jobs.reduce(function(q,f){return q.then(f)},Promise.resolve()).then(function(){S.view=null;S.editRound=null;render();return note(rname(rr)+" ist wieder die aktuelle Runde."+(dl&&dl<Date.now()?" Die Tippabgabe ist gesperrt, weil die Frist abgelaufen ist. Wenn noch getippt werden soll, stell unter „Bearbeiten“ eine neue Frist ein.":""))});
