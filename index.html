@@ -446,7 +446,7 @@ function makeDb(){
     h+='<p class="msg">'+(final?"Die Runde ist beendet – das ist das Endergebnis.":"Live-Stand: Ändert sich mit jeder Ziehung.")+"</p>";
     h+='<p class="msg">Verteilung: Platz 1 bekommt 70 %, Platz 2 bekommt 30 %. Bei mehreren Ersten wird der ganze Pott unter ihnen geteilt. Jeder bekommt seinen Gewinn abzüglich des eigenen Einsatzes.</p></div>';
     if(!P.n){return h+'<div class="card"><p class="msg">In dieser Runde spielt noch niemand mit.</p></div>'}
-    h+='<div class="card"><h2>Stand</h2><p class="msg" style="margin-top:-4px">Einsatz je Spieler: '+eur(P.rows.length?P.rows[0].contrib:0)+'</p><table class="pt"><tr><th></th><th>Spieler</th><th>Tr.</th><th>Gewinn</th><th>Bilanz</th></tr>';
+    h+='<div class="card"><h2>Stand</h2><p class="msg" style="margin-top:-4px">Einsatz je Spieler: '+eur(P.rows.length?P.rows[0].contrib:0)+'</p><table class="pt"><tr><th></th><th>Spieler</th><th>Treffer</th><th>Gewinn</th><th>Bilanz</th></tr>';
     P.rows.forEach(function(r){
       h+='<tr'+(r.id===mid?' class="me"':"")+"><td>"+(r.place===1?"🥇":r.place===2?"🥈":"")+"</td><td>"+esc(r.name)+"</td><td>"+r.hits+"</td><td>"+(r.pay?eur(r.pay):"–")+'</td><td class="'+(r.net>0?"pos":r.net<0?"neg":"")+'">'+(r.net>0?"+":"")+eur(r.net)+"</td></tr>";
     });
