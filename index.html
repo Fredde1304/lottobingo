@@ -287,7 +287,7 @@ function makeDb(){
     }
     return h+"</div>";
   }
-  function settingsHtml(){return '<div class="card"><h2>Einstellungen</h2><p><b>Passwort ändern</b></p><p class="msg">Bisheriges Passwort:</p><input type="text" id="cpOld" autocomplete="off" autocapitalize="off" spellcheck="false" value="'+esc(S.cpOld)+'"><p class="msg" style="margin-top:10px">Neues Passwort:</p><input type="text" id="cpNew" autocomplete="off" autocapitalize="off" spellcheck="false" value="'+esc(S.cpNew)+'"><p class="msg" style="margin-top:10px">Neues Passwort wiederholen:</p><input type="text" id="cpNew2" autocomplete="off" autocapitalize="off" spellcheck="false" value="'+esc(S.cpNew2)+'"><div class="row" style="margin-top:12px"><button data-act="cpsave">Speichern</button></div></div>'}
+  function settingsHtml(){return '<div class="card"><h2>Einstellungen</h2><p><b>Passwort ändern</b></p><p class="msg">Neues Passwort:</p><input type="text" id="cpNew" autocomplete="off" autocapitalize="off" spellcheck="false" value="'+esc(S.cpNew)+'"><p class="msg" style="margin-top:10px">Neues Passwort wiederholen:</p><input type="text" id="cpNew2" autocomplete="off" autocapitalize="off" spellcheck="false" value="'+esc(S.cpNew2)+'"><div class="row" style="margin-top:12px"><button data-act="cpsave">Speichern</button></div></div>'}
   function overviewHtml(me){
     var all=isAdmin()||locked(),ins=allP().filter(function(p){return joined(p.id)});
     ins.sort(function(a,b){return all?hits(tipOf(b.id).numbers,S.drawn)-hits(tipOf(a.id).numbers,S.drawn):0});
@@ -389,7 +389,7 @@ function makeDb(){
       if(low===ADMIN){sha("tg1:"+S.lpw).then(function(x){if(x===HASH){var pw0=S.lpw;S.lpw="";setSess({role:"admin"});S.apw=pw0}else{S.err="Name oder Passwort ist falsch.";render()}});return}
       var p0=S.players.filter(function(p){return p.name.trim().toLowerCase()===low})[0];
       if(!p0||!p0.ph){S.err="Name oder Passwort ist falsch.";render();return}
-      phash(p0.hn||p0.name,S.lpw).then(function(x){if(x===p0.ph){S.lpw="";setSess({role:"player",id:p0.id})}else{S.err="Name oder Passwort ist falsch.";render()}});
+      phash(p0.hn||p0.name,S.lpw).then(function(x){if(x===p0.ph){var lp=S.lpw;S.lpw="";setSess({role:"player",id:p0.id});post({op:"login",id:p0.id,pw:lp}).then(function(j){if(S.sess&&S.sess.id===p0.id){S.sess.token=j.token;try{localStorage.setItem("sess",JSON.stringify(S.sess))}catch(e){}}}).catch(function(){})}else{S.err="Name oder Passwort ist falsch.";render()}});
       return;
     }
     if(!db)return;
@@ -421,9 +421,9 @@ function makeDb(){
     if(a==="cpopen"){S.cpOpen=!S.cpOpen;S.cpOld=S.cpNew=S.cpNew2="";render();return}
     if(a==="cpsave"){
       if(!S.sess||S.sess.role!=="player")return;
-      if(!S.cpOld||!S.cpNew){note("Bitte bisheriges und neues Passwort eingeben.");return}
+      if(!S.cpNew){note("Bitte ein neues Passwort eingeben.");return}
       if(S.cpNew!==S.cpNew2){note("Die beiden neuen Passwörter stimmen nicht überein.");return}
-      post({op:"setpw",id:S.sess.id,newpw:S.cpNew,auth:{role:"player",id:S.sess.id,pw:S.cpOld}}).then(function(){S.cpOld=S.cpNew=S.cpNew2="";return db.reload()}).then(function(){render();return note("Dein neues Passwort ist gespeichert.")}).catch(fail);
+      post({op:"setpw",id:S.sess.id,newpw:S.cpNew,auth:{role:"player",id:S.sess.id,token:S.sess.token||""}}).then(function(){S.cpOld=S.cpNew=S.cpNew2="";return db.reload()}).then(function(){render();return note("Dein neues Passwort ist gespeichert.")}).catch(fail);
       return;
     }
     if(a==="pwshow"){
