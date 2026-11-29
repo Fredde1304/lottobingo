@@ -15,9 +15,9 @@
 <meta name="theme-color" content="#4338CA">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
---bg:#f6f7f9;--card:#fff;--tx:#1b1f24;--mut:#6a737d;--line:#dde1e6;--acc:#2457d6;--acc-tx:#fff;--ok:#1a7f4b;--bad:#b3261e}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171a;--card:#1e2226;--tx:#e8eaed;--mut:#9aa3ad;--line:#333a41;--acc:#6f95ff;--acc-tx:#0b1220;--ok:#5cc58b;--bad:#ff8a80}}
-:root[data-theme="dark"]{--bg:#14171a;--card:#1e2226;--tx:#e8eaed;--mut:#9aa3ad;--line:#333a41;--acc:#6f95ff;--acc-tx:#0b1220;--ok:#5cc58b;--bad:#ff8a80}
+--bg:#f6f7f9;--card:#fff;--tx:#1b1f24;--mut:#6a737d;--line:#dde1e6;--acc:#2457d6;--acc-tx:#fff;--ok:#0a5bc4;--bad:#b54a00}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171a;--card:#1e2226;--tx:#e8eaed;--mut:#9aa3ad;--line:#333a41;--acc:#6f95ff;--acc-tx:#0b1220;--ok:#7cb6ff;--bad:#ffa45c}}
+:root[data-theme="dark"]{--bg:#14171a;--card:#1e2226;--tx:#e8eaed;--mut:#9aa3ad;--line:#333a41;--acc:#6f95ff;--acc-tx:#0b1220;--ok:#7cb6ff;--bad:#ffa45c}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *,*::before,*::after{box-sizing:inherit}
 body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -39,18 +39,18 @@ select,input[type=text]{background:var(--bg);border:1px solid var(--line);border
 .nums{display:flex;gap:3px;flex-wrap:nowrap;max-width:360px}
 .grid div{background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:8px 0;text-align:center}
 .grid div.on{background:var(--acc);color:var(--acc-tx);border-color:var(--acc)}
-.nums b.hit{background:#16a34a;color:#fff;border-color:#15803d}
+.nums b.hit{background:#0b63ce;color:#fff;border-color:#08408a;box-shadow:inset 0 0 0 1px #fff}
 .nums b.miss{background:#fff;color:#000;border-color:#c9ced4}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .nums b.miss{background:#000;color:#fff;border-color:#3a4047}}
 :root[data-theme="dark"] .nums b.miss{background:#000;color:#fff;border-color:#3a4047}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .nums b.hit{background:#16a34a;color:#fff;border-color:#22c55e}}
-:root[data-theme="dark"] .nums b.hit{background:#16a34a;color:#fff;border-color:#22c55e}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .nums b.hit{background:#1f78ff;color:#fff;border-color:#9cc6ff;box-shadow:none}}
+:root[data-theme="dark"] .nums b.hit{background:#1f78ff;color:#fff;border-color:#9cc6ff;box-shadow:none}
 .pl.bingo{animation:bingo 1s ease-in-out infinite;border-radius:10px;padding-left:8px;padding-right:8px}
-@keyframes bingo{0%,100%{background:transparent;box-shadow:none}50%{background:#cfeedd;box-shadow:0 0 0 2px #7cc9a0}}
+@keyframes bingo{0%,100%{background:transparent;box-shadow:none}50%{background:#d6e6ff;box-shadow:0 0 0 2px #0b63ce}}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pl.bingo{animation-name:bingod}}
 :root[data-theme="dark"] .pl.bingo{animation-name:bingod}
-@keyframes bingod{0%,100%{background:transparent;box-shadow:none}50%{background:#1f4a35;box-shadow:0 0 0 2px #3f8f66}}
-@media (prefers-reduced-motion:reduce){.pl.bingo{animation:none;background:#cfeedd}}
+@keyframes bingod{0%,100%{background:transparent;box-shadow:none}50%{background:#16305a;box-shadow:0 0 0 2px #7cb6ff}}
+@media (prefers-reduced-motion:reduce){.pl.bingo{animation:none;background:#d6e6ff}}
 .nums b{background:var(--bg);border:1px solid var(--line);border-radius:999px;flex:1 1 0;min-width:1.55rem;max-width:2.3rem;text-align:center;padding:2px 0;font-size:.88rem;font-weight:700;line-height:1.35}
 .pl{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
 .pl:first-of-type{border-top:0}
@@ -60,7 +60,7 @@ select,input[type=text]{background:var(--bg);border:1px solid var(--line);border
 input[type=password],input[type=datetime-local],input[type=date]{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px}
 .msg{color:var(--mut);font-size:.9rem}
 .pt{width:100%;border-collapse:collapse;font-size:.95rem}.pt th,.pt td{padding:7px 4px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}.pt th:nth-child(2),.pt td:nth-child(2){text-align:left;white-space:normal}.pt th{color:var(--mut);font-weight:600;border-top:0;font-size:.85rem}
-.pt tr.me td{font-weight:700}.pos{color:var(--ok);font-weight:600}.neg{color:var(--bad);font-weight:600}
+.pt tr.me td{font-weight:700}.hl{color:var(--ok);font-weight:700;margin-left:6px}.pos{color:var(--ok);font-weight:600}.neg{color:var(--bad);font-weight:600}
 .big{font-size:2rem;font-weight:700;margin:2px 0}.tr{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line)}.tr.done{opacity:.55}.tr.done .amt{text-decoration:line-through}
 .tr label{display:flex;align-items:center;gap:6px;color:var(--mut);font-size:.9rem;cursor:pointer}.tr input{width:20px;height:20px}
 html,body{overscroll-behavior-y:contain}
@@ -148,6 +148,7 @@ function makeDb(){
     return best?best.n:null;
   }
   function joined(id){var t=tipOf(id);return S.active&&!!t&&t.round===S.round&&t.numbers.length===PICK}
+  function hitList(nn,dr){var t=nn.filter(function(x){return dr.indexOf(x)>-1});return t.length?'<span class="hl">✓ '+t.join(" · ")+"</span>":""}
   function hits(nn,dr){return nn.filter(function(x){return dr.indexOf(x)>-1}).length}
   function locked(){return S.ended||(!!S.deadline&&Date.now()>S.deadline)}
   function meP(){return S.sess&&S.sess.role==="player"?S.players.filter(function(x){return x.id===S.sess.id})[0]||null:null}
@@ -488,7 +489,7 @@ function makeDb(){
     if(!ins.length)h+='<p class="msg">Noch niemand.</p>';
     ins.forEach(function(p){
       var nn=tipOf(p.id).numbers;
-      if(all||(me&&p.id===me.id))h+='<div class="pl'+(hits(nn,S.drawn)===PICK?' bingo':'')+'"><div><b>'+esc(p.name)+"</b> – "+hits(nn,S.drawn)+" Treffer<br>"+nums(nn,S.drawn)+"</div></div>";
+      if(all||(me&&p.id===me.id))h+='<div class="pl'+(hits(nn,S.drawn)===PICK?' bingo':'')+'"><div><b>'+esc(p.name)+"</b>"+hitList(nn,S.drawn)+"<br>"+nums(nn,S.drawn)+"</div></div>";
       else h+='<div class="pl"><b>'+esc(p.name)+'</b><span class="msg">Zahlen noch verdeckt</span></div>';
     });
     return h+"</div>";
@@ -531,7 +532,7 @@ function makeDb(){
       h+='<div class="card"><div class="pl" style="border:0;padding:0"><h2 style="margin:0">'+esc(rname(vd.round))+"</h2>"+'</div><p class="msg">Abgeschlossene Runde – nur Ansicht.</p></div>';
       h+='<div class="card"><h2>Spieler in dieser Runde ('+r.length+")</h2>";
       if(!r.length)h+='<p class="msg">Niemand war dabei.</p>';
-      r.forEach(function(x){h+='<div class="pl'+(x.hits===PICK?' bingo':'')+'"><div><b>'+esc(x.name)+"</b> – "+x.hits+" Treffer<br>"+nums(x.numbers,vd.numbers)+"</div></div>"});
+      r.forEach(function(x){h+='<div class="pl'+(x.hits===PICK?' bingo':'')+'"><div><b>'+esc(x.name)+"</b>"+hitList(x.numbers,vd.numbers)+"<br>"+nums(x.numbers,vd.numbers)+"</div></div>"});
       h+="</div>"+potHtml(vd.round,vd.results,vd.draws&&vd.draws.length?vd.draws.length:(vd.numbers.length?1:0),vd.numbers,true)+gridHtml(false,vd.numbers)+'<div class="card"><h2>Ziehungen nach Tag</h2>'+drawsListHtml(vd.draws&&vd.draws.length?vd.draws:(vd.numbers.length?[{date:null,numbers:vd.numbers}]:[]),false)+"</div>";
     }else{
       var none='<div class="card"><h2>Keine laufende Runde</h2><p class="msg">Zurzeit läuft keine Runde.'+(isAdmin()?"":" Sobald eine neue Runde gestartet wird, kannst du tippen.")+"</p></div>";
