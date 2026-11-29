@@ -149,7 +149,7 @@ function makeDb(){
 
   function drawsListHtml(list,adm){
     if(!list.length)return '<p class="msg">Noch keine Ziehung.</p>';
-    var r=list.map(function(x,i){return{x:x,i:i}}).sort(function(a,b){return (a.x.date||"")<(b.x.date||"")?-1:(a.x.date||"")>(b.x.date||"")?1:a.i-b.i}),h="";
+    var r=list.map(function(x,i){return{x:x,i:i}}).sort(function(a,b){return (a.x.date||"")<(b.x.date||"")?1:(a.x.date||"")>(b.x.date||"")?-1:b.i-a.i}),h="";
     r.forEach(function(o){h+='<div class="pl"><div><b>'+fdate(o.x.date)+"</b><br>"+nums(o.x.numbers)+"</div>"+(adm?'<button class="del" data-act="ddel" data-i="'+o.i+'">Löschen</button>':"")+"</div>"});
     return h;
   }
