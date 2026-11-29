@@ -93,7 +93,8 @@ if ($in->op === 'setpw' || $in->op === 'pwlist' || $in->op === 'login' || $in->o
 
     if ($in->op === 'login') {
         $id = isset($in->id) ? (string)$in->id : '';
-        $ok = $playerOk($db, $id, isset($in->pw) ? (string)$in->pw : '');
+        $lpw = isset($in->pw) ? (string)$in->pw : '';
+        $ok = ($id === 'admin') ? $adminOk($db, $lpw) : $playerOk($db, $id, $lpw);
         if (!$ok) { flock($fp, LOCK_UN); fail(403, 'Name oder Passwort ist falsch.'); }
         $tok = bin2hex(random_bytes(24));
         $toks[$tok] = ['id' => $id, 't' => time()];
@@ -105,6 +106,7 @@ if ($in->op === 'setpw' || $in->op === 'pwlist' || $in->op === 'login' || $in->o
     }
     $atok = isset($auth->token) ? (string)$auth->token : '';
     $tokOk = function ($id) use ($toks, $atok) { return $atok !== '' && isset($toks[$atok]['id']) && $toks[$atok]['id'] === $id; };
+    if (!$isAdmin && $arole === 'admin' && $tokOk('admin')) $isAdmin = true;
     // Spieler mit Admin-Rechten (angemeldet per Schlüssel oder eigenem Passwort)
     if (!$isAdmin && $arole === 'player' && isset($auth->id)) {
         $aid = (string)$auth->id;

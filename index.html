@@ -440,6 +440,8 @@ function makeDb(){
     var all=isAdmin()||locked(),ins=allP().filter(function(p){return joined(p.id)});
     ins.sort(function(a,b){return hits(tipOf(b.id).numbers,S.drawn)-hits(tipOf(a.id).numbers,S.drawn)||a.name.localeCompare(b.name,"de")});
     var h="";
+    if(S.ended)h+='<div class="card"><p class="msg" style="margin:0">Die Runde ist beendet, Änderungen sind nicht mehr möglich.</p></div>';
+    else if(S.deadline)h+='<div class="card"><p class="msg" style="margin:0">'+(locked()?"Spielbeginn war "+fmt(S.deadline)+", Tipps sind gesperrt.":"Tippen und Ändern möglich bis "+fmt(S.deadline))+"</p></div>";
     h+='<div class="card"><h2>Spieler in dieser Runde ('+ins.length+")</h2>";
     if(!all)h+='<p class="msg">Die Zahlen der anderen sind ab Spielbeginn sichtbar.</p>';
     if(!ins.length)h+='<p class="msg">Noch niemand.</p>';
