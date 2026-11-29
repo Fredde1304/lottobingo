@@ -101,7 +101,7 @@ function makeDb(){
 <script>
 (function(){
   var PICK=10, MAX=49, DRAW=6, ADMIN="fredde", HASH="9e94eecac93dbbd7dff7af2ccc539c4dfa6b4678d4387917e2be18aa52e6328c";
-  var S={players:[],loaded:false,tips:{},round:1,deadline:null,drawn:[],view:null,tab:"start",choosing:false,dlTxt:"",newOpen:false,nrDate:"",editRound:null,erTxt:"",nrTxt:"",ended:false,ptab:"ueb",active:true,rdraws:[],dsel:[],ddate:today(),names:{},draws:[],sess:null,sel:[],picking:false,admin:true,err:"",ln:"",lpw:"",nameTxt:"",pwTxt:"",rnTxt:null};
+  var S={players:[],loaded:false,tips:{},round:1,deadline:null,drawn:[],view:null,tab:"start",choosing:false,dlTxt:"",newOpen:false,nrDate:"",editRound:null,erTxt:"",nrTxt:"",ended:false,ptab:"ueb",active:true,rdraws:[],dsel:[],ddate:today(),names:{},draws:[],sess:null,sel:[],picking:false,admin:true,err:"",ln:"",lpw:"",nameTxt:"",pwTxt:"",rnTxt:null,aedit:null,asel:[]};
   var db=null,timer=null,ADMINP={id:"admin",name:"Fredde"},dbErr="";
   function allP(){return [ADMINP].concat(S.players)}
   try{S.sess=JSON.parse(localStorage.getItem("sess")||"null")}catch(e){}
@@ -137,7 +137,7 @@ function makeDb(){
   function nextSunday19(){var d=new Date();d.setHours(19,0,0,0);while(d.getDay()!==0||d.getTime()<=Date.now())d.setDate(d.getDate()+1);return d.getTime()}
   function sha(t){return crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("")})}
   function phash(name,pw){return sha("tg2:"+name.trim().toLowerCase()+":"+pw)}
-  function setSess(v){S.sess=v;S.err="";S.choosing=false;S.picking=false;S.sel=[];try{if(v)localStorage.setItem("sess",JSON.stringify(v));else localStorage.removeItem("sess")}catch(e){}render()}
+  function setSess(v){S.sess=v;S.aedit=null;S.asel=[];S.err="";S.choosing=false;S.picking=false;S.sel=[];try{if(v)localStorage.setItem("sess",JSON.stringify(v));else localStorage.removeItem("sess")}catch(e){}render()}
   function saveRound(patch){return db.doc("config/round").set(Object.assign({n:S.round,deadline:S.deadline,draws:S.rdraws,active:S.active,ended:S.ended},patch))}
   function setNames(n,name){var m=Object.assign({},S.names);m[n]=name;return db.doc("config/names").set({m:m})}
   function dlg(o){return new Promise(function(res){if(document.getElementById("dlgW")){res(o.input?null:false);return}var w=document.createElement("div");w.id="dlgW";w.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50";w.innerHTML='<div class="card" style="max-width:420px;width:100%;margin:0"><p>'+esc(o.msg)+"</p>"+(o.input?'<input type="text" id="dlgIn" value="'+esc(o.def||"")+'">':"")+'<div class="row" style="margin-top:12px"><button id="dlgOk">'+(o.ok||"OK")+"</button>"+(o.cancel?'<button class="sec" id="dlgNo">Abbrechen</button>':"")+"</div></div>";document.body.appendChild(w);var inp=w.querySelector("#dlgIn");if(inp){inp.focus();inp.onkeydown=function(e){if(e.key==="Enter")w.querySelector("#dlgOk").click()}}function done(v){w.remove();res(v)}w.querySelector("#dlgOk").onclick=function(){done(o.input?inp.value:true)};var n=w.querySelector("#dlgNo");if(n)n.onclick=function(){done(o.input?null:false)}})}
@@ -180,14 +180,26 @@ function makeDb(){
     return h+"</div></div>";
   }
 
+  function aEditHtml(id){
+    var t=tipOf(id),on=oldNums(id),h='<div class="card" style="margin:8px 0 0;background:var(--bg)">';
+    if(!S.active)return h+'<p class="msg">Zurzeit läuft keine Runde.</p><div class="row"><button class="sec" data-act="aedit" data-id="'+esc(id)+'">Schließen</button></div></div>';
+    if(locked())h+='<p class="msg">Hinweis: '+(S.ended?"Die Runde ist beendet":"Der Spielbeginn ist vorbei")+'. Als Admin kannst du die Zahlen trotzdem ändern.</p>';
+    h+='<p class="msg">Wähle '+PICK+" Zahlen ("+S.asel.length+"/"+PICK+').</p><div class="grid">';
+    for(var i=1;i<=MAX;i++)h+='<button data-act="anum" data-n="'+i+'" class="'+(S.asel.indexOf(i)>-1?"on":"")+'">'+i+"</button>";
+    h+='</div><div class="row"><button data-act="asave" data-id="'+esc(id)+'"'+(S.asel.length===PICK?"":" disabled")+'>Speichern</button>';
+    if(on)h+='<button class="sec" data-act="aold" data-id="'+esc(id)+'">Alte Zahlen</button>';
+    h+='<button class="sec" data-act="aclr">Auswahl leeren</button>';
+    if(joined(id))h+='<button class="del" data-act="aclear" data-id="'+esc(id)+'">Zahlen entfernen</button>';
+    return h+'<button class="sec" data-act="aedit" data-id="'+esc(id)+'">Schließen</button></div></div>';
+  }
   function adminHtml(){
     var h="";
     h+="<!--SPLIT-->";
     h+='<div class="card"><h2>Mitspieler verwalten</h2><div class="row"><input type="text" id="newName" placeholder="Name" maxlength="40" value="'+esc(S.nameTxt)+'"><input type="text" id="newPw" placeholder="Passwort" maxlength="40" value="'+esc(S.pwTxt)+'"><button data-act="add">Anlegen</button></div><p class="msg">Nur angelegte Spieler können sich anmelden und mitspielen.</p>';
-    h+='<div class="pl"><div><b>'+esc(ADMINP.name)+'</b> (Admin) · '+(joined(ADMINP.id)?'<span class="in">dabei</span><br>'+nums(tipOf(ADMINP.id).numbers,S.drawn):'<span class="pend">nicht dabei</span>')+"</div></div>";
+    h+='<div class="pl"><div><b>'+esc(ADMINP.name)+'</b> (Admin) · '+(joined(ADMINP.id)?'<span class="in">dabei</span><br>'+nums(tipOf(ADMINP.id).numbers,S.drawn):'<span class="pend">nicht dabei</span>')+'</div><span class="row"><button class="sec" data-act="aedit" data-id="admin">Zahlen</button></span></div>'+(S.aedit==="admin"?aEditHtml("admin"):"");
     S.players.forEach(function(p){
       var st=joined(p.id)?'<span class="in">dabei</span>':'<span class="pend">nicht dabei</span>';
-      h+='<div class="pl"><div><b>'+esc(p.name)+"</b> · "+st+(joined(p.id)?"<br>"+nums(tipOf(p.id).numbers,S.drawn):"")+'</div><span class="row"><button class="sec" data-act="pw" data-id="'+esc(p.id)+'">Passwort</button><button class="del" data-act="rm" data-id="'+esc(p.id)+'">Entfernen</button></span></div>';
+      h+='<div class="pl"><div><b>'+esc(p.name)+"</b> · "+st+(joined(p.id)?"<br>"+nums(tipOf(p.id).numbers,S.drawn):"")+'</div><span class="row"><button class="sec" data-act="aedit" data-id="'+esc(p.id)+'">Zahlen</button><button class="sec" data-act="pw" data-id="'+esc(p.id)+'">Passwort</button><button class="del" data-act="rm" data-id="'+esc(p.id)+'">Entfernen</button></span></div>'+(S.aedit===p.id?aEditHtml(p.id):"");
     });
     var rn=S.rnTxt==null?rname(S.round):S.rnTxt;
     h+='</div><!--SPLIT--><div class="card"><h2>Spielrunde verwalten</h2><p class="msg">Name der Runde:</p><div class="row"><input type="text" id="rn" maxlength="50" value="'+esc(rn)+'"><button data-act="setname">Speichern</button></div>';
@@ -327,6 +339,31 @@ function makeDb(){
       return;
     }
     if(!db)return;
+    if(a==="aedit"||a==="anum"||a==="aold"||a==="aclr"||a==="asave"||a==="aclear"){
+      if(!isAdmin())return;
+      if(a==="aedit"){
+        if(S.aedit===id){S.aedit=null;S.asel=[]}
+        else{S.aedit=id;var ta=tipOf(id);S.asel=joined(id)?ta.numbers.slice():[]}
+        render();
+      }else if(a==="anum"){
+        var ka=+b.dataset.n,ia=S.asel.indexOf(ka);
+        if(ia>-1)S.asel.splice(ia,1);else if(S.asel.length<PICK)S.asel.push(ka);
+        render();
+      }else if(a==="aold"){var oa=oldNums(id);S.asel=oa?oa.slice():[];render()
+      }else if(a==="aclr"){S.asel=[];render()
+      }else if(a==="asave"){
+        if(S.asel.length!==PICK||!S.active)return;
+        db.doc("tips/"+id).set({numbers:S.asel.slice().sort(function(x,y){return x-y}),round:S.round,prev:oldNums(id)||[]}).then(function(){S.aedit=null;S.asel=[];render()}).catch(fail);
+      }else if(a==="aclear"){
+        var pn=id==="admin"?ADMINP:S.players.filter(function(x){return x.id===id})[0];
+        dlg({msg:"Zahlen von "+(pn?pn.name:"diesem Spieler")+" für diese Runde entfernen? Er ist danach nicht mehr dabei.",cancel:true,ok:"Entfernen"}).then(function(ok){
+          if(!ok)return;
+          var oc=oldNums(id);S.aedit=null;S.asel=[];
+          return oc?db.doc("tips/"+id).set({numbers:oc,round:0,prev:oc}):db.doc("tips/"+id).delete();
+        }).catch(fail);
+      }
+      return;
+    }
     if(a==="add"){
       var n=S.nameTxt.trim();if(!n||!S.pwTxt){note("Bitte Name und Passwort eingeben.");return}
       if(n.toLowerCase()===ADMIN||S.players.some(function(p){return p.name.trim().toLowerCase()===n.toLowerCase()})){note("Diesen Namen gibt es schon.");return}
