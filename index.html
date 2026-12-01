@@ -95,6 +95,10 @@ body.loginview main{position:relative;z-index:1}
 .login .lcard input:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px rgba(36,87,214,.18)}
 .login .lbtn{width:100%;padding:15px;border-radius:14px;font-size:1.05rem;font-weight:700;background:linear-gradient(135deg,#4338CA,#06B6D4);color:#fff;margin-top:4px;box-shadow:0 8px 20px rgba(67,56,202,.3)}
 .lerr{color:var(--bad);margin:0;font-size:.92rem}
+.tabs{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:0 -2px 14px;padding:6px 2px;position:sticky;top:0;z-index:20;background:var(--bg)}
+.tabs::-webkit-scrollbar{display:none}.tabs button{flex:0 0 auto;border-radius:999px;padding:8px 15px;font-weight:600;white-space:nowrap}
+.tabs.sub{position:static;margin-top:-6px}.tabs.sub button{padding:6px 13px;font-size:.92rem}
+.stickybar{position:sticky;bottom:0;z-index:10;background:var(--card);padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));margin-top:6px;border-top:1px solid var(--line)}
 .drow{display:grid;grid-template-columns:2.2rem auto minmax(0,1fr) auto;align-items:center;column-gap:0;padding:9px 2px;border-top:1px solid var(--line)}.drow:first-of-type{border-top:0}
 .dn{font-size:1.6rem;font-weight:800;line-height:1;text-align:right;color:var(--acc)}.dd{font-weight:700;font-size:.95rem;text-align:left;padding-left:30px;box-sizing:content-box;width:3.2rem;white-space:nowrap}.drow .nums{margin-left:30px}
 .drow .nums{max-width:none;gap:4px;justify-content:flex-start}.drow .nums b{flex:0 0 1.8rem;width:1.8rem;min-width:0;max-width:none;background:#0b63ce;color:#fff;border-color:#08408a;font-size:.92rem;padding:3px 0}
@@ -283,7 +287,7 @@ function makeDb(){
     var d=rdoc(r),h='<p class="msg" style="margin-top:12px"><b>Zahlen der Mitspieler</b></p>';
     if(!d)return h+'<p class="msg">Für diese Runde sind keine Daten gespeichert.</p>';
     var E=S.redit&&S.redit.r===r?S.redit:null;
-    function ed(){return '<div class="card" style="margin:8px 0 0">'+pickGrid("rnum")+'<div class="row"><button data-act="rsave"'+(S.asel.length===PICK?"":" disabled")+'>Speichern</button><button class="sec" data-act="rclr">Auswahl leeren</button><button class="sec" data-act="rclose">Schließen</button></div></div>'}
+    function ed(){return '<div class="card" style="margin:8px 0 0">'+pickGrid("rnum")+'<div class="row stickybar"><button data-act="rsave"'+(S.asel.length===PICK?"":" disabled")+'>Speichern</button><button class="sec" data-act="rclr">Auswahl leeren</button><button class="sec" data-act="rclose">Schließen</button></div></div>'}
     if(!d.results.length)h+='<p class="msg">Niemand war dabei.</p>';
     d.results.forEach(function(x,i){
       h+='<div class="pl"><div><b>'+esc(x.name)+"</b> – "+hits(x.numbers,d.numbers)+" Treffer<br>"+nums(x.numbers,d.numbers)+'</div><span class="row"><button class="sec" data-act="redit" data-r="'+r+'" data-i="'+i+'">Zahlen</button><button class="del" data-act="rrm" data-r="'+r+'" data-i="'+i+'">Entfernen</button></span></div>'+(E&&E.i===i?ed():"");
@@ -335,7 +339,7 @@ function makeDb(){
     if(locked())h+='<p class="msg">Hinweis: '+(S.ended?"Die Runde ist beendet":"Der Spielbeginn ist vorbei")+'. Als Admin kannst du die Zahlen trotzdem ändern.</p>';
     h+='<p class="msg">Wähle '+PICK+" Zahlen ("+S.asel.length+"/"+PICK+').</p><div class="grid">';
     for(var i=1;i<=MAX;i++)h+='<button data-act="anum" data-n="'+i+'" class="'+(S.asel.indexOf(i)>-1?"on":"")+'">'+i+"</button>";
-    h+='</div><div class="row"><button data-act="asave" data-id="'+esc(id)+'"'+(S.asel.length===PICK?"":" disabled")+'>Speichern</button>';
+    h+='</div><div class="row stickybar"><button data-act="asave" data-id="'+esc(id)+'"'+(S.asel.length===PICK?"":" disabled")+'>Speichern</button>';
     if(on)h+='<button class="sec" data-act="aold" data-id="'+esc(id)+'">Alte Zahlen</button>';
     h+='<button class="sec" data-act="aclr">Auswahl leeren</button>';
     if(joined(id))h+='<button class="del" data-act="aclear" data-id="'+esc(id)+'">Zahlen entfernen</button>';
@@ -413,7 +417,7 @@ function makeDb(){
       if(!fs.length)return '<p class="msg"><b>Für alle Samstage dieser Runde ist schon eine Ziehung eingetragen.</b></p>';
       return '<select id="ddate" style="max-width:260px">'+fs.map(function(x){return '<option value="'+x+'"'+(x===S.ddate?" selected":"")+">"+fdate(x)+"</option>"}).join("")+"</select>";})()+'<p class="msg" style="margin-top:12px">Wähle genau '+DRAW+" Zahlen ("+S.dsel.length+"/"+DRAW+').</p><div class="grid">';
     for(var i=1;i<=MAX;i++)h+='<button data-act="dsel" data-n="'+i+'" class="'+(S.dsel.indexOf(i)>-1?"on":"")+'">'+i+"</button>";
-    h+='</div><div class="row"><button data-act="dconfirm"'+(S.dsel.length===DRAW&&S.ddate?"":" disabled")+'>Ziehung bestätigen</button><button class="sec" data-act="dclear">Auswahl leeren</button></div></div>';
+    h+='</div><div class="row stickybar"><button data-act="dconfirm"'+(S.dsel.length===DRAW&&S.ddate?"":" disabled")+'>Ziehung bestätigen</button><button class="sec" data-act="dclear">Auswahl leeren</button></div></div>';
     return h.split("<!--SPLIT-->");
   }
 
@@ -425,7 +429,7 @@ function makeDb(){
     }else if(S.picking){
       h+='<p class="msg">Wähle '+PICK+" Zahlen ("+S.sel.length+"/"+PICK+').</p><div class="grid">';
       for(var i=1;i<=MAX;i++)h+='<button data-act="num" data-n="'+i+'" class="'+(S.sel.indexOf(i)>-1?"on":"")+'">'+i+"</button>";
-      h+='</div><div class="row"><button data-act="save"'+(S.sel.length===PICK?"":" disabled")+'>Mitspielen</button><button class="sec" data-act="cancel">Abbrechen</button></div>';
+      h+='</div><div class="row stickybar"><button data-act="save"'+(S.sel.length===PICK?"":" disabled")+'>'+(joined(me.id)?"Zahlen speichern":"Mitspielen")+' ('+S.sel.length+'/'+PICK+')</button><button class="sec" data-act="cancel">Abbrechen</button></div>';
     }else if(S.choosing){
       h+='<p>Welche Zahlen möchtest du nehmen?</p><div class="row" style="flex-direction:column;align-items:stretch">';
       if(joined(me.id))h+='<button data-act="pickcur">Aktuelle Zahlen ändern</button><p class="msg" style="margin:0 0 6px">'+nums(t.numbers)+"</p>";
@@ -610,7 +614,7 @@ function makeDb(){
       if(r.length)h+='<table class="ovt">';
       r.forEach(function(x){h+='<tr class="'+(x.hits===PICK?"bingo":"")+'"><td class="nm">'+(x.id?sdot(x.id):"")+esc(x.name)+"</td><td>"+nums(x.numbers.slice().sort(function(a,b){return a-b}),vd.numbers)+"</td></tr>"});
       if(r.length)h+="</table>";
-      h+="</div>"+potHtml(vd.round,vd.results,vd.draws&&vd.draws.length?vd.draws.length:(vd.numbers.length?1:0),vd.numbers,true)+gridHtml(false,vd.numbers)+'<div class="card"><h2>Ziehungen nach Tag</h2>'+drawsListHtml(vd.draws&&vd.draws.length?vd.draws:(vd.numbers.length?[{date:null,numbers:vd.numbers}]:[]),false)+"</div>";
+      h+="</div>"+potHtml(vd.round,vd.results,vd.draws&&vd.draws.length?vd.draws.length:(vd.numbers.length?1:0),vd.numbers,true)+gridHtml(false,vd.numbers)+'<div class="card"><h2>Ziehungen</h2>'+drawsListHtml(vd.draws&&vd.draws.length?vd.draws:(vd.numbers.length?[{date:null,numbers:vd.numbers}]:[]),false)+"</div>";
     }else{
       var none='<div class="card"><h2>Keine laufende Runde</h2><p class="msg">Zurzeit läuft keine Runde.'+(isAdmin()?"":" Sobald eine neue Runde gestartet wird, kannst du tippen.")+"</p></div>";
       function newForm(){
@@ -619,7 +623,7 @@ function makeDb(){
         return h+'<p class="msg">Name der neuen Runde:</p><div class="row"><input type="text" id="nrn" maxlength="50" placeholder="z. B. Dezember" value="'+esc(S.nrTxt)+'"></div><p class="msg" style="margin-top:12px">Startdatum (Spielbeginn / Tippabgabe bis):</p><div class="row"><select id="nrd" style="max-width:300px">'+(function(){var o="",d=new Date(nextSunday19()),nx=ymd(d);d.setDate(d.getDate()+7*8);for(var i=0;i<8+1+26;i++){var k=ymd(d),v=k+"T19:25";o+='<option value="'+v+'"'+(v===S.nrDate?" selected":"")+">"+fdate(k)+", 19:25 Uhr"+(k===nx?" (nächster Samstag)":k<nx?" (vergangen)":"")+"</option>";d.setDate(d.getDate()-7)}return o})()+'</select></div>'+(S.active?'<p class="msg">Die aktuelle Runde wird archiviert.</p>':"")+'<div class="row" style="margin-top:12px"><button data-act="newround">Runde starten</button><button class="sec" data-act="newcancel">Abbrechen</button></div></div>';
       }
       var newCard=newForm(),startCard=newCard;
-      var ov=overviewHtml(me)+gridHtml(false)+'<div class="card"><h2>Ziehungen nach Tag</h2>'+drawsListHtml(S.rdraws,false)+"</div>";
+      var ov=overviewHtml(me)+'<div class="card"><h2>Ziehungen</h2>'+drawsListHtml(S.rdraws,false)+"</div>"+gridHtml(false);
       function drawPage(){
         var tm=function(t){return t?new Date(t*1000).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+" Uhr":"–"};
         var ai='<div class="card"><h2>Automatischer Abruf</h2>';
@@ -637,14 +641,15 @@ function makeDb(){
         ai+='<p class="msg">Neue Samstags-Ziehungen werden automatisch eingetragen, wenn mindestens 2 Quellen dieselben Zahlen melden und keine widerspricht. Sonst erscheinen sie hier als Vorschlag.</p>';
         ai+='<p class="msg">'+(S.lottoSrc||[]).map(function(x){return esc(x.name)+": "+(x.err&&!x.t?'<span class="neg">nicht erreichbar</span>':(x.err?'<span class="neg">nicht erreichbar</span> (Stand '+tm(x.t)+")":tm(x.t)))}).join("<br>")+'</p>';
         ai+='<div class="row"><button class="sec" data-act="lottonow"'+(S.importing?" disabled":"")+'>'+(S.importing?"Rufe ab …":"Jetzt abrufen")+'</button></div></div>';
-        return S.active&&!S.ended?ai+drawPage0():drawPage0()}
-      function drawPage0(){return S.active?(S.ended?'<div class="card"><p class="msg">Die Runde ist beendet. Ziehungen können erst wieder eingetragen werden, wenn die Runde wieder gestartet ist.</p></div>':adminHtml()[3]+'<div class="card"><h2>Ziehungen nach Tag</h2>'+drawsListHtml(S.rdraws,true)+"</div>"):none}
+        var hasSug=(S.lottoOpen||[]).some(function(d){return freeSaturdays().indexOf(d)>-1});
+        return S.active&&!S.ended?(hasSug?ai+drawPage0():drawPage0()+ai):drawPage0()}
+      function drawPage0(){return S.active?(S.ended?'<div class="card"><p class="msg">Die Runde ist beendet. Ziehungen können erst wieder eingetragen werden, wenn die Runde wieder gestartet ist.</p></div>':adminHtml()[3]+'<div class="card"><h2>Ziehungen</h2>'+drawsListHtml(S.rdraws,true)+"</div>"):none}
       if(isAdmin()){
         var ad=adminHtml(),T=(S.tab==="tipp"&&S.active&&locked())?"start":S.tab,adm=(T==="spieler"||T==="runden"),av=me||ADMINP;
         function btn(k,l,on){return '<button class="'+(on?"":"sec")+'" data-act="tab" data-t="'+k+'">'+l+"</button>"}
-        h+='<div class="row" style="margin-bottom:14px">'+btn("start","Übersicht",T==="start")+(S.active&&locked()?"":btn("tipp","Mein Tipp",T==="tipp"))+btn("pott","Pott",T==="pott")+btn("runde","Tippeingabe",T==="runde")+btn("spieler","Admin",adm)+"</div>";
+        h+='<div class="tabs">'+btn("start","Übersicht",T==="start")+(S.active&&locked()?"":btn("tipp","Mein Tipp",T==="tipp"))+btn("pott","Pott",T==="pott")+btn("runde","Tippeingabe",T==="runde")+btn("spieler","Admin",adm)+"</div>";
         if(adm){
-          h+='<div class="row" style="margin-bottom:14px">'+btn("spieler","Spieler",T==="spieler")+btn("runden","Runden",T==="runden")+"</div>"+(S.admin?"":ad[0]);
+          h+='<div class="tabs sub">'+btn("spieler","Spieler",T==="spieler")+btn("runden","Runden",T==="runden")+"</div>"+(S.admin?"":ad[0]);
           h+=T==="spieler"?ad[1]:(S.active?newCard:startCard)+roundsListHtml();
         }else if(T==="runde"){h+=drawPage()}
         else if(T==="pott"){h+=S.active?curPotHtml():none}
@@ -652,7 +657,7 @@ function makeDb(){
         else h+=T==="tipp"?playerHtml(av):ov;
       }else if(me){
         var tl=S.active&&locked(),PT=(S.ptab==="tipp"&&!tl)||S.ptab==="einst"||S.ptab==="pott"?S.ptab:"ueb";
-        h+='<div class="row" style="margin-bottom:14px">'+[["ueb","Übersicht"]].concat(tl?[]:[["tipp","Mein Tipp"]]).concat([["pott","Pott"],["einst","Passwort"]]).map(function(t){return '<button class="'+(PT===t[0]?"":"sec")+'" data-act="ptab" data-t="'+t[0]+'">'+t[1]+"</button>"}).join("")+"</div>";
+        h+='<div class="tabs">'+[["ueb","Übersicht"]].concat(tl?[]:[["tipp","Mein Tipp"]]).concat([["pott","Pott"],["einst","Passwort"]]).map(function(t){return '<button class="'+(PT===t[0]?"":"sec")+'" data-act="ptab" data-t="'+t[0]+'">'+t[1]+"</button>"}).join("")+"</div>";
         h+=PT==="einst"?settingsHtml():!S.active?none:PT==="pott"?curPotHtml():PT==="tipp"?playerHtml(me):ov;
       }else{h+=none}
     }
