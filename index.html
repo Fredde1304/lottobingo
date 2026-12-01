@@ -97,7 +97,12 @@ body.loginview main{position:relative;z-index:1}
 .lerr{color:var(--bad);margin:0;font-size:.92rem}
 .tabs{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:0 -2px 14px;padding:6px 2px;position:sticky;top:0;z-index:20;background:var(--bg)}
 .tabs::-webkit-scrollbar{display:none}.tabs button{flex:0 0 auto;border-radius:999px;padding:8px 15px;font-weight:600;white-space:nowrap}
-.tabs.sub{position:static;margin-top:-6px}.tabs.sub button{padding:6px 13px;font-size:.92rem}
+.tabs.sub{position:static;margin-top:-6px}
+.admbar{display:flex;align-items:center;gap:6px;margin:-6px 0 14px;padding:6px 8px;border:1px dashed #b7791f;border-radius:14px;background:rgba(245,158,11,.08)}
+.admlab{font-size:.8rem;font-weight:700;color:#b7791f;margin-right:4px;white-space:nowrap}
+.admbar button{border-radius:999px;padding:6px 14px;font-size:.92rem;font-weight:600;background:transparent;color:var(--tx);border:1px solid #d6a756}
+.admbar button:not(.sec){background:#b7791f;border-color:#b7791f;color:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .admbar{border-color:#e0a84a;background:rgba(245,158,11,.10)}:root:not([data-theme="light"]) .admlab{color:#f2c46d}:root:not([data-theme="light"]) .admbar button:not(.sec){background:#d99a2b;border-color:#d99a2b;color:#1b1200}}.tabs.sub button{padding:6px 13px;font-size:.92rem}
 .stickybar{position:sticky;bottom:0;z-index:10;background:var(--card);padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));margin-top:6px;border-top:1px solid var(--line)}
 .seg{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px;margin:2px 0 8px}
 .seg button{flex:1 1 0;background:transparent;color:var(--tx);border-radius:9px;padding:8px 4px;font-size:.86rem;font-weight:600;white-space:nowrap}.seg button.on{background:var(--acc);color:var(--acc-tx)}
@@ -672,7 +677,8 @@ function makeDb(){
       if(isAdmin()){
         var ad=adminHtml(),T=(S.tab==="tipp"&&S.active&&locked())?"start":S.tab,adm=(T==="spieler"||T==="runden"),av=me||ADMINP;
         function btn(k,l,on){return '<button class="'+(on?"":"sec")+'" data-act="tab" data-t="'+k+'">'+l+"</button>"}
-        h+='<div class="tabs">'+btn("start","Übersicht",T==="start")+(S.active&&locked()?"":btn("tipp","Mein Tipp",T==="tipp"))+btn("pott","Pott",T==="pott")+btn("runde","Tippeingabe",T==="runde")+btn("spieler","Spieler",T==="spieler")+btn("runden","Runden",T==="runden")+"</div>";
+        h+='<div class="tabs">'+btn("start","Übersicht",T==="start")+(S.active&&locked()?"":btn("tipp","Mein Tipp",T==="tipp"))+btn("pott","Pott",T==="pott")+btn("runde","Tippeingabe",T==="runde")+"</div>";
+        h+='<div class="admbar"><span class="admlab">⚙︎ Admin</span>'+btn("spieler","Spieler",T==="spieler")+btn("runden","Runden",T==="runden")+"</div>";
         if(adm){
           h+=T==="spieler"?ad[1]:(S.active?newCard:startCard)+roundsListHtml();
         }else if(T==="runde"){h+=drawPage()}
