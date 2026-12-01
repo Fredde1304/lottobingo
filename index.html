@@ -500,9 +500,14 @@ function makeDb(){
   function potSettingsHtml(){
     return '<div class="card"><h2>Pott-Einstellungen</h2><div class="row"><span class="msg">Einsatz pro Spieler und Ziehung:</span><input type="text" inputmode="decimal" id="potE" value="'+esc((potE()/100).toFixed(2).replace(".",","))+'" style="max-width:110px"><span>€</span></div></div>';
   }
-  function potHtml(round,pl,nDraws,drawn,final){
-    var mid=myId(),adm=isAdmin(),h="";
+  // part: "view" = Pott-Reiter (wie Spieler), "admin" = Rundenabrechnung, leer = beides (abgeschlossene Runden)
+  function potHtml(round,pl,nDraws,drawn,final,part){
+    var mid=myId(),adm=isAdmin()&&part!=="view",h="";
     var P=potCalc(pl,nDraws,drawn);
+    if(part==="admin"){
+      h+='<div class="card"><h2>Rundenabrechnung – '+esc(rname(round))+'</h2><div class="big">'+eur(P.pot)+'</div><p class="msg" style="margin:0">'+P.n+" Spieler × "+P.nDraws+" Ziehung"+(P.nDraws===1?"":"en")+" × "+eur(P.E)+" · "+(final?"Endstand":"Live-Stand, ändert sich mit jeder Ziehung")+"</p></div>";
+      if(!P.n)return h+'<div class="card"><p class="msg">In dieser Runde spielt noch niemand mit.</p></div>'+potSettingsHtml();
+    }else{
     h+='<div class="card"><h2>Pott – '+esc(rname(round))+'</h2><div class="big">'+eur(P.pot)+'</div><p class="msg">'+P.n+" Spieler × "+P.nDraws+" Ziehung"+(P.nDraws===1?"":"en")+" × "+eur(P.E)+" Einsatz</p>";
     h+='<p class="msg">'+(final?"Die Runde ist beendet – das ist das Endergebnis.":"Live-Stand: Ändert sich mit jeder Ziehung.")+"</p>";
     h+='<p class="msg">Verteilung: Platz 1 bekommt 70 %, Platz 2 bekommt 30 %. Bei mehreren Ersten wird der ganze Pott unter ihnen geteilt. Jeder bekommt seinen Gewinn abzüglich des eigenen Einsatzes.</p></div>';
@@ -512,7 +517,9 @@ function makeDb(){
       h+='<tr'+(r.id===mid?' class="me"':"")+"><td>"+(r.place===1?"🥇":r.place===2?"🥈":"")+"</td><td>"+esc(r.name)+"</td><td>"+r.hits+"</td><td>"+(r.pay?eur(r.pay):"–")+'</td><td class="'+(r.net>0?"pos":r.net<0?"neg":"")+'">'+(r.net>0?"+":"")+eur(r.net)+"</td></tr>";
     });
     h+="</table></div>";
+    }
     var reld=!!S.rel["r"+round];
+    if(part==="view"&&isAdmin()&&!reld)return h+'<div class="card"><h2>Wer zahlt an wen</h2><p class="msg">Noch nicht für die Spieler freigegeben. Einteilen und Freigeben unter <b>Admin → Abrechnung</b>.</p></div>';
     if(!adm&&!reld){return h+'<div class="card"><h2>Wer zahlt an wen</h2><p class="msg">Wird hier angezeigt, sobald der Admin festgelegt hat, wer an wen wie viel zahlt.</p></div>'}
     var T=potTransfers(P.rows,round),man=S.pot.mode==="manual",cash=S.pot.mode==="cash",pd=(S.paid["r"+round])||{},paidN=0;
     var row=function(t,ctl){
@@ -576,7 +583,7 @@ function makeDb(){
     else{var d=rdoc(r);if(!d)return [];src=potCalc(d.results,d.draws&&d.draws.length?d.draws.length:(d.numbers.length?1:0),d.numbers)}
     var md=S.pot.mode;if(md==="manual")S.pot.mode="direct";var t=potTransfers(src.rows,r);S.pot.mode=md;return t;
   }
-  function curPotHtml(){return potHtml(S.round,allP().filter(function(p){return joined(p.id)}).map(function(p){return{id:p.id,name:p.name,numbers:tipOf(p.id).numbers}}),S.rdraws.length,S.drawn,S.ended)}
+  function curPotHtml(part){return potHtml(S.round,allP().filter(function(p){return joined(p.id)}).map(function(p){return{id:p.id,name:p.name,numbers:tipOf(p.id).numbers}}),S.rdraws.length,S.drawn,S.ended,part)}
   function savePot(patch){return db.doc("config/pot").set(Object.assign({},S.pot,patch))}
   function overviewHtml(me){
     var all=isAdmin()||locked(),ins=allP().filter(function(p){return joined(p.id)});
@@ -678,11 +685,12 @@ function makeDb(){
         var ad=adminHtml(),T=(S.tab==="tipp"&&S.active&&locked())?"start":S.tab,adm=(T==="spieler"||T==="runden"),av=me||ADMINP;
         function btn(k,l,on){return '<button class="'+(on?"":"sec")+'" data-act="tab" data-t="'+k+'">'+l+"</button>"}
         h+='<div class="tabs">'+btn("start","Übersicht",T==="start")+(S.active&&locked()?"":btn("tipp","Mein Tipp",T==="tipp"))+btn("pott","Pott",T==="pott")+btn("runde","Tippeingabe",T==="runde")+"</div>";
-        h+='<div class="admbar"><span class="admlab">⚙︎ Admin</span>'+btn("spieler","Spieler",T==="spieler")+btn("runden","Runden",T==="runden")+"</div>";
+        h+='<div class="admbar"><span class="admlab">⚙︎ Admin</span>'+btn("spieler","Spieler",T==="spieler")+btn("runden","Runden",T==="runden")+btn("abr","Abrechnung",T==="abr")+"</div>";
         if(adm){
           h+=T==="spieler"?ad[1]:(S.active?newCard:startCard)+roundsListHtml();
         }else if(T==="runde"){h+=drawPage()}
-        else if(T==="pott"){h+=S.active?curPotHtml():none}
+        else if(T==="pott"){h+=S.active?curPotHtml("view"):none}
+        else if(T==="abr"){h+=S.active?curPotHtml("admin"):none+potSettingsHtml()}
         else if(!S.active){h+=none}
         else h+=T==="tipp"?playerHtml(av):ov;
       }else if(me){
