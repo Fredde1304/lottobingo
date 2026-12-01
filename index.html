@@ -688,7 +688,7 @@ function makeDb(){
     }
     // Eingabefelder nicht überschreiben, während jemand tippt (Server-Abgleich alle paar Sekunden)
     var ae=document.activeElement;
-    if(ae&&ae.id&&(ae.tagName==="INPUT"||ae.tagName==="SELECT")&&app.contains(ae)&&ae.type!=="date"&&ae.type!=="datetime-local"){
+    if(ae&&ae.id&&ae.tagName==="INPUT"&&app.contains(ae)&&ae.type!=="date"&&ae.type!=="datetime-local"&&ae.type!=="checkbox"){
       var fid=ae.id,s0=ae.selectionStart,s1=ae.selectionEnd;
       app.innerHTML=h;
       var ne=document.getElementById(fid);
@@ -716,8 +716,8 @@ function makeDb(){
     if(e.target.dataset&&e.target.dataset.paid!=null){
       if(!isAdmin()||!db)return;var rk="r"+e.target.dataset.r,k=e.target.dataset.paid,m=JSON.parse(JSON.stringify(S.paid||{}));m[rk]=m[rk]||{};
       if(e.target.checked)m[rk][k]=true;else delete m[rk][k];S.paid=m;render();db.doc("config/paid").set({m:m}).catch(fail);return}
-    if(e.target.id==="plF"){S.plF=e.target.value;S.plA="";render(true);return}
-    if(e.target.id==="plT"){S.plT=e.target.value;S.plA="";render(true);return}
+    if(e.target.id==="plF"){S.plF=e.target.value;S.plA="";try{e.target.blur()}catch(x){}render(true);return}
+    if(e.target.id==="plT"){S.plT=e.target.value;S.plA="";try{e.target.blur()}catch(x){}render(true);return}
     if(e.target.id==="potMode"&&isAdmin()){S.pot.mode=e.target.value;render();savePot({mode:e.target.value}).catch(fail);return}
     if(e.target.id==="potCash"&&isAdmin()){S.pot.cashier=e.target.value;render();savePot({cashier:e.target.value}).catch(fail);return}
     if(e.target.id==="potE"&&isAdmin()){var v=Math.round(parseFloat(String(e.target.value).replace(",","."))*100);if(!(v>0)){note("Bitte einen gültigen Betrag eingeben, z. B. 2,00.");render();return}S.pot.e=v;render();savePot({e:v}).catch(fail);return}
