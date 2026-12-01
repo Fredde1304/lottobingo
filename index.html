@@ -677,10 +677,10 @@ function makeDb(){
         });
         ai+='<p class="msg">Neue Samstags-Ziehungen werden automatisch eingetragen, wenn mindestens 2 Quellen dieselben Zahlen melden und keine widerspricht. Sonst erscheinen sie hier als Vorschlag.</p>';
         ai+='<p class="msg">'+(S.lottoSrc||[]).map(function(x){return esc(x.name)+": "+(x.err&&!x.t?'<span class="neg">nicht erreichbar</span>':(x.err?'<span class="neg">nicht erreichbar</span> (Stand '+tm(x.t)+")":tm(x.t)))}).join("<br>")+'</p>';
-        ai+='<div class="row"><button class="sec" data-act="lottonow"'+(S.importing?" disabled":"")+'>'+(S.importing?"Rufe ab …":"Jetzt abrufen")+'</button></div></div>';
+        ai+='<div class="row"><button class="sec" data-act="lottonow"'+(S.importing?" disabled":"")+'>'+(S.importing?"Rufe ab …":"Jetzt abrufen")+'</button><button class="'+(S.manOpen?"":"sec")+'" data-act="manopen">'+(S.manOpen?"Manuelle Eingabe schließen":"Manuelle Eingabe")+'</button></div></div>';
         var hasSug=(S.lottoOpen||[]).some(function(d){return freeSaturdays().indexOf(d)>-1});
         return S.active&&!S.ended?ai+drawPage0():drawPage0()}
-      function drawPage0(){return S.active?(S.ended?'<div class="card"><p class="msg">Die Runde ist beendet. Ziehungen können erst wieder eingetragen werden, wenn die Runde wieder gestartet ist.</p></div>':adminHtml()[3]+'<div class="card"><h2>Ziehungen</h2>'+drawsListHtml(S.rdraws,true)+"</div>"):none}
+      function drawPage0(){return S.active?(S.ended?'<div class="card"><p class="msg">Die Runde ist beendet. Ziehungen können erst wieder eingetragen werden, wenn die Runde wieder gestartet ist.</p></div>':(S.manOpen?adminHtml()[3]:"")+'<div class="card"><h2>Ziehungen</h2>'+drawsListHtml(S.rdraws,true)+"</div>"):none}
       if(isAdmin()){
         var ad=adminHtml(),T=(S.tab==="tipp"&&S.active&&locked())?"start":S.tab,adm=(T==="spieler"||T==="runden"),av=me||ADMINP;
         function btn(k,l,on){return '<button class="'+(on?"":"sec")+'" data-act="tab" data-t="'+k+'">'+l+"</button>"}
@@ -789,6 +789,7 @@ function makeDb(){
       return;
     }
     if(a==="lottonow"){importLotto(true);return}
+    if(a==="manopen"){S.manOpen=!S.manOpen;if(!S.manOpen)S.dsel=[];render();return}
     if(a==="lottosug"){if(isAdmin())takeSug(b.dataset.d,b.dataset.k);return}
     if(a==="gopot"){if(isAdmin())S.tab="pott";else S.ptab="pott";render();return}
     if(a==="tab"){S.tab=b.dataset.t;if(S.tab==="spieler"){loadOnline();loadPw()}S.pedit=null;S.aedit=null;S.redit=null;S.asel=[];render();return}
@@ -926,7 +927,7 @@ function makeDb(){
       var dn=S.dsel.slice().sort(function(x,y){return x-y}),dd=S.ddate;
       dlg({msg:"Ziehung vom "+fdate(dd)+" mit den Zahlen "+dn.join(", ")+" speichern?",cancel:true,ok:"Bestätigen"}).then(function(ok){
         if(!ok)return;
-        var l=S.rdraws.concat([{date:dd,numbers:dn}]);S.rdraws=l;S.drawn=union(l);S.dsel=[];
+        var l=S.rdraws.concat([{date:dd,numbers:dn}]);S.rdraws=l;S.drawn=union(l);S.dsel=[];S.manOpen=false;
         var w=bingoWinners();if(w.length)S.ended=true;render();
         return saveRound(w.length?{draws:l,ended:true}:{draws:l}).then(function(){if(w.length)return note(bingoMsg(w))});
       }).catch(fail);
