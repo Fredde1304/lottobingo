@@ -685,7 +685,7 @@ function makeDb(){
         var ad=adminHtml(),T=(S.tab==="tipp"&&S.active&&locked())?"start":S.tab,adm=(T==="spieler"||T==="runden"),av=me||ADMINP;
         function btn(k,l,on){return '<button class="'+(on?"":"sec")+'" data-act="tab" data-t="'+k+'">'+l+"</button>"}
         h+='<div class="tabs">'+btn("start","Übersicht",T==="start")+(S.active&&locked()?"":btn("tipp","Mein Tipp",T==="tipp"))+btn("pott","Pott",T==="pott")+btn("runde","Tippeingabe",T==="runde")+"</div>";
-        h+='<div class="admbar"><span class="admlab">⚙︎ Admin</span>'+btn("spieler","Spieler",T==="spieler")+btn("runden","Runden",T==="runden")+btn("abr","Abrechnung",T==="abr")+"</div>";
+        h+='<div class="admbar">'+btn("spieler","Spieler",T==="spieler")+btn("runden","Runden",T==="runden")+btn("abr","Abrechnung",T==="abr")+"</div>";
         if(adm){
           h+=T==="spieler"?ad[1]:(S.active?newCard:startCard)+roundsListHtml();
         }else if(T==="runde"){h+=drawPage()}
