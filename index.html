@@ -679,7 +679,7 @@ function makeDb(){
         ai+='<p class="msg">'+(S.lottoSrc||[]).map(function(x){return esc(x.name)+": "+(x.err&&!x.t?'<span class="neg">nicht erreichbar</span>':(x.err?'<span class="neg">nicht erreichbar</span> (Stand '+tm(x.t)+")":tm(x.t)))}).join("<br>")+'</p>';
         ai+='<div class="row"><button class="sec" data-act="lottonow"'+(S.importing?" disabled":"")+'>'+(S.importing?"Rufe ab …":"Jetzt abrufen")+'</button></div></div>';
         var hasSug=(S.lottoOpen||[]).some(function(d){return freeSaturdays().indexOf(d)>-1});
-        return S.active&&!S.ended?(hasSug?ai+drawPage0():drawPage0()+ai):drawPage0()}
+        return S.active&&!S.ended?ai+drawPage0():drawPage0()}
       function drawPage0(){return S.active?(S.ended?'<div class="card"><p class="msg">Die Runde ist beendet. Ziehungen können erst wieder eingetragen werden, wenn die Runde wieder gestartet ist.</p></div>':adminHtml()[3]+'<div class="card"><h2>Ziehungen</h2>'+drawsListHtml(S.rdraws,true)+"</div>"):none}
       if(isAdmin()){
         var ad=adminHtml(),T=(S.tab==="tipp"&&S.active&&locked())?"start":S.tab,adm=(T==="spieler"||T==="runden"),av=me||ADMINP;
