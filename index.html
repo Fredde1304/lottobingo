@@ -123,6 +123,11 @@ button.rbtn{width:40px;height:40px;padding:0;border-radius:999px;background:var(
 button.rbtn.spin svg{animation:spin .8s linear infinite}button.rbtn:disabled{opacity:.8}
 .chk{font-size:.85rem;font-weight:600}.chk.run{color:var(--acc)}.chk.ok{color:var(--ok)}
 .drow.pend.flash{animation:pflash 1.2s ease-out}@keyframes pflash{0%{box-shadow:0 0 0 0 rgba(36,87,214,.5)}100%{box-shadow:0 0 0 12px rgba(36,87,214,0)}}.drow.pend .dn{opacity:.55}.drow.pend{background:repeating-linear-gradient(135deg,transparent 0 8px,rgba(36,87,214,.05) 8px 16px);border-radius:8px}
+.ovt tr.g1 td,.pt tr.g1 td{background:linear-gradient(90deg,rgba(234,179,8,.32),rgba(234,179,8,.06))}
+.ovt tr.g2 td,.pt tr.g2 td{background:linear-gradient(90deg,rgba(148,163,184,.38),rgba(148,163,184,.07))}
+.ovt tr.g1 td:first-child,.pt tr.g1 td:first-child{box-shadow:inset 4px 0 0 #d4a017}.ovt tr.g2 td:first-child,.pt tr.g2 td:first-child{box-shadow:inset 4px 0 0 #9aa5b1}
+.ovt tr.g1 td.nm::after{content:" 🥇"}.ovt tr.g2 td.nm::after{content:" 🥈"}
+.ovt tr.g1 td,.ovt tr.g2 td{padding-left:6px}
 .drow{display:grid;grid-template-columns:2.2rem auto minmax(0,1fr) auto;align-items:center;column-gap:0;padding:9px 2px;border-top:1px solid var(--line)}.drow:first-of-type{border-top:0}
 .dn{font-size:1.6rem;font-weight:800;line-height:1;text-align:right;color:var(--acc)}.dd{font-weight:700;font-size:.95rem;text-align:left;padding-left:30px;box-sizing:content-box;width:3.2rem;white-space:nowrap}.drow .nums{margin-left:30px}
 .drow .nums{max-width:none;gap:4px;justify-content:flex-start}.drow .nums b{flex:0 0 1.8rem;width:1.8rem;min-width:0;max-width:none;background:#0b63ce;color:#fff;border-color:#08408a;font-size:.92rem;padding:3px 0}
@@ -291,6 +296,11 @@ function makeDb(){
   }
 
   // Abgleich einer eingetragenen Ziehung mit den Quellen
+  function placeCls(hitsList){ // liefert Funktion h -> "g1"/"g2"/""
+    var u=hitsList.filter(function(x){return x>0}).sort(function(a,b){return b-a}).filter(function(x,i,a){return a.indexOf(x)===i});
+    var top=u[0],sec=u[1];
+    return function(h){return h>0&&h===top?"g1":h>0&&h===sec?"g2":""};
+  }
   function srcBadge(date,numbers){
     var src=S.lottoSrc||[];if(!date||!src.length)return "";
     var key=numbers.slice().sort(function(a,b){return a-b}).join(","),have=[],same=[];
@@ -560,7 +570,7 @@ function makeDb(){
     if(!P.n){return h+'<div class="card"><p class="msg">In dieser Runde spielt noch niemand mit.</p></div>'}
     h+='<div class="card"><h2>Stand</h2><p class="msg" style="margin-top:-4px">Einsatz je Spieler: '+eur(P.rows.length?P.rows[0].contrib:0)+'</p><table class="pt"><tr><th></th><th>Spieler</th><th>Treffer</th><th>Gewinn</th><th>Bilanz</th></tr>';
     P.rows.forEach(function(r){
-      h+='<tr'+(r.id===mid?' class="me"':"")+"><td>"+(r.place===1?"🥇":r.place===2?"🥈":"")+"</td><td>"+esc(r.name)+"</td><td>"+r.hits+"</td><td>"+(r.pay?eur(r.pay):"–")+'</td><td class="'+(r.net>0?"pos":r.net<0?"neg":"")+'">'+(r.net>0?"+":"")+eur(r.net)+"</td></tr>";
+      h+='<tr class="'+(r.id===mid?"me ":"")+(r.place===1?"g1":r.place===2?"g2":"")+'"><td>'+(r.place===1?"🥇":r.place===2?"🥈":"")+"</td><td>"+esc(r.name)+"</td><td>"+r.hits+"</td><td>"+(r.pay?eur(r.pay):"–")+'</td><td class="'+(r.net>0?"pos":r.net<0?"neg":"")+'">'+(r.net>0?"+":"")+eur(r.net)+"</td></tr>";
     });
     h+="</table></div>";
     }
@@ -641,10 +651,11 @@ function makeDb(){
     if(!all)h+='<p class="msg">Die Zahlen der anderen sind ab Spielbeginn sichtbar.</p>';
     if(!ins.length)h+='<p class="msg">Noch niemand.</p>';
     if(ins.length){
+      var pc=all&&S.rdraws.length?placeCls(ins.map(function(p){return hits(tipOf(p.id).numbers,S.drawn)})):function(){return ""};
       h+='<table class="ovt">';
       ins.forEach(function(p){
         var nn=tipOf(p.id).numbers;
-        if(all||(me&&p.id===me.id))h+='<tr class="'+(hits(nn,S.drawn)===PICK?"bingo":"")+'"><td class="nm">'+sdot(p.id)+esc(p.name)+"</td><td>"+nums(nn.slice().sort(function(a,b){return a-b}),S.drawn)+"</td></tr>";
+        if(all||(me&&p.id===me.id))h+='<tr class="'+(hits(nn,S.drawn)===PICK?"bingo ":"")+pc(hits(nn,S.drawn))+'"><td class="nm">'+sdot(p.id)+esc(p.name)+"</td><td>"+nums(nn.slice().sort(function(a,b){return a-b}),S.drawn)+"</td></tr>";
         else h+='<tr><td class="nm">'+sdot(p.id)+esc(p.name)+'</td><td><span class="msg">Zahlen noch verdeckt</span></td></tr>';
       });
       h+="</table>";
@@ -694,8 +705,9 @@ function makeDb(){
       h+='<div class="card"><div class="pl" style="border:0;padding:0"><h2 style="margin:0">'+esc(rname(vd.round))+"</h2>"+'</div><p class="msg">Abgeschlossene Runde – nur Ansicht.</p></div>';
       h+='<div class="card"><h2>Spieler in dieser Runde ('+r.length+")</h2>";
       if(!r.length)h+='<p class="msg">Niemand war dabei.</p>';
+      var pc2=placeCls(r.map(function(x){return hits(x.numbers,vd.numbers)}));
       if(r.length)h+='<table class="ovt">';
-      r.forEach(function(x){h+='<tr class="'+(x.hits===PICK?"bingo":"")+'"><td class="nm">'+(x.id?sdot(x.id):"")+esc(x.name)+"</td><td>"+nums(x.numbers.slice().sort(function(a,b){return a-b}),vd.numbers)+"</td></tr>"});
+      r.forEach(function(x){h+='<tr class="'+(x.hits===PICK?"bingo ":"")+pc2(hits(x.numbers,vd.numbers))+'"><td class="nm">'+(x.id?sdot(x.id):"")+esc(x.name)+"</td><td>"+nums(x.numbers.slice().sort(function(a,b){return a-b}),vd.numbers)+"</td></tr>"});
       if(r.length)h+="</table>";
       h+="</div>"+potHtml(vd.round,vd.results,vd.draws&&vd.draws.length?vd.draws.length:(vd.numbers.length?1:0),vd.numbers,true)+gridHtml(false,vd.numbers)+'<div class="card"><h2>Ziehungen</h2>'+(S.lottoSrc&&S.lottoSrc.length?'<p class="msg" style="margin-top:-6px;font-size:.8rem">Unter dem Datum: wie viele Quellen dieselben Zahlen melden (z. B. ✓ 3/4).</p>':"")+drawsListHtml(vd.draws&&vd.draws.length?vd.draws:(vd.numbers.length?[{date:null,numbers:vd.numbers}]:[]),false)+"</div>";
     }else{
