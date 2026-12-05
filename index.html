@@ -130,6 +130,12 @@ button.rbtn.spin svg{animation:spin .8s linear infinite}button.rbtn:disabled{opa
 .ovt tr.g1 td:first-child,.pt tr.g1 td:first-child{box-shadow:inset 4px 0 0 #d4a017}.ovt tr.g2 td:first-child,.pt tr.g2 td:first-child{box-shadow:inset 4px 0 0 #9aa5b1}
 .ovt tr.g1 td.nm::after{content:" 🥇"}.ovt tr.g2 td.nm::after{content:" 🥈"}
 .ovt tr.g1 td,.ovt tr.g2 td{padding-left:6px}
+.archbar{display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:12px 14px;border-radius:14px;background:#4b5563;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.15)}
+.archbar .ai{font-size:1.6rem;line-height:1}.archbar .at{flex:1;line-height:1.3}.archbar .at span{opacity:.85;font-size:.9rem}
+.archbar button{background:#fff;color:#1f2937;font-weight:700;border-radius:999px;padding:8px 12px;white-space:nowrap}
+.archchip{flex:0 0 auto;align-self:center;font-size:.8rem;font-weight:700;color:#fff;background:#6b7280;border-radius:999px;padding:5px 10px}
+body.archview{background:repeating-linear-gradient(135deg,var(--bg) 0 14px,rgba(107,114,128,.07) 14px 28px)}
+body.archview .tabs{background:transparent;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .drow{display:grid;grid-template-columns:2.2rem auto minmax(0,1fr) auto;align-items:center;column-gap:0;padding:9px 2px;border-top:1px solid var(--line)}.drow:first-of-type{border-top:0}
 .dn{font-size:1.6rem;font-weight:800;line-height:1;text-align:right;color:var(--acc)}.dd{font-weight:700;font-size:.95rem;text-align:left;padding-left:30px;box-sizing:content-box;width:3.2rem;white-space:nowrap}.drow .nums{margin-left:30px}
 .drow .nums{max-width:none;gap:4px;justify-content:flex-start}.drow .nums b{flex:0 0 1.8rem;width:1.8rem;min-width:0;max-width:none;background:#0b63ce;color:#fff;border-color:#08408a;font-size:.92rem;padding:3px 0}
@@ -706,8 +712,8 @@ function makeDb(){
     if(vd){
       var r=vd.results.slice().sort(function(a,b){return hits(b.numbers,vd.numbers)-hits(a.numbers,vd.numbers)||String(a.name).localeCompare(String(b.name),"de")});
       var VT=S.vtab==="pott"?"pott":"ueb";
-      h+='<div class="tabs">'+[["ueb","Übersicht"],["pott","Pott"]].map(function(t){return '<button class="'+(VT===t[0]?"":"sec")+'" data-act="vtab" data-t="'+t[0]+'">'+t[1]+"</button>"}).join("")+'<button class="sec" data-act="vback">← Aktuelle Runde</button></div>';
-      h+='<div class="card" style="padding:10px 14px"><b>'+esc(rname(vd.round))+'</b> <span class="msg">· abgeschlossene Runde, nur Ansicht</span></div>';
+      h+='<div class="archbar"><div class="ai">🔒</div><div class="at"><b>Beendete Runde</b><br><span>'+esc(rname(vd.round))+' · nur Ansicht</span></div><button data-act="vback">Zur aktuellen Runde</button></div>';
+      h+='<div class="tabs"><span class="archchip">🔒 Beendet</span>'+[["ueb","Übersicht"],["pott","Pott"]].map(function(t){return '<button class="'+(VT===t[0]?"":"sec")+'" data-act="vtab" data-t="'+t[0]+'">'+t[1]+"</button>"}).join("")+'</div>';
       var vdraws=vd.draws&&vd.draws.length?vd.draws:(vd.numbers.length?[{date:null,numbers:vd.numbers}]:[]);
       if(VT==="pott"){h+=potHtml(vd.round,vd.results,vdraws.length,vd.numbers,true)}
       else{
@@ -776,6 +782,7 @@ function makeDb(){
       var ne=document.getElementById(fid);
       if(ne){ne.focus();try{if(s0!=null)ne.setSelectionRange(s0,s1)}catch(e){}}
     }else app.innerHTML=h;
+    document.body.classList.toggle("archview",!!app.querySelector(".archbar"));
     var mNew=app.querySelector(".modal");if(mNew&&mOld)mNew.scrollTop=mTop;
     document.body.classList.toggle("modalopen",!!mNew);
     if(timer)clearTimeout(timer);
