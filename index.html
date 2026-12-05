@@ -585,6 +585,7 @@ function makeDb(){
       var txt=t.f===mid?"<b>Du</b> → <b>"+esc(t.tn)+"</b>":t.t===mid?"<b>"+esc(t.fn)+"</b> → <b>dich</b>":"<b>"+esc(t.fn)+"</b> → <b>"+esc(t.tn)+"</b>";
       var r='<div class="tr'+(done?" done":"")+(mine?" mine":"")+'"><span>'+txt+'</span><span class="row" style="flex-wrap:nowrap;gap:10px"><b class="amt">'+eur(t.a)+"</b>";
       if(ctl)r+='<label title="bezahlt"><input type="checkbox" data-paid="'+esc(k)+'" data-r="'+round+'"'+(done?" checked":"")+"> bezahlt</label>"+(man?'<button class="trash" data-act="pldel" data-r="'+round+'" data-i="'+t.i+'" title="Zahlung entfernen" aria-label="Zahlung entfernen">✕</button>':"");
+      else if(t.t===mid)r+='<label title="Geld erhalten"><input type="checkbox" data-paid="'+esc(k)+'" data-r="'+round+'" data-to="'+esc(t.t)+'"'+(done?" checked":"")+"> erhalten</label>";
       else if(done)r+='<span class="in">✓ bezahlt</span>';
       return r+"</span></div>";
     };
@@ -791,7 +792,8 @@ function makeDb(){
   });
   document.addEventListener("change",function(e){
     if(e.target.dataset&&e.target.dataset.paid!=null){
-      if(!isAdmin()||!db)return;var rk="r"+e.target.dataset.r,k=e.target.dataset.paid,m=JSON.parse(JSON.stringify(S.paid||{}));m[rk]=m[rk]||{};
+      if(!db||!(isAdmin()||(e.target.dataset.to&&e.target.dataset.to===myId()))){e.target.checked=!e.target.checked;return}
+      var rk="r"+e.target.dataset.r,k=e.target.dataset.paid,m=JSON.parse(JSON.stringify(S.paid||{}));m[rk]=m[rk]||{};
       if(e.target.checked)m[rk][k]=true;else delete m[rk][k];S.paid=m;render();db.doc("config/paid").set({m:m}).catch(fail);return}
     if(e.target.id==="plF"){S.plF=e.target.value;S.plA="";try{e.target.blur()}catch(x){}render(true);return}
     if(e.target.id==="plT"){S.plT=e.target.value;S.plA="";try{e.target.blur()}catch(x){}render(true);return}
