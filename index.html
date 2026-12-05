@@ -137,6 +137,7 @@ button.rbtn.spin svg{animation:spin .8s linear infinite}button.rbtn:disabled{opa
 body.archview{background:#eceef1}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) body.archview{background:#1b1e22}}
 body.archview .tabs{background:transparent;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+button.logout{padding:7px 12px;font-size:.88rem;border-radius:999px}.hello{font-size:1.05rem}
 .drow{display:grid;grid-template-columns:2.2rem auto minmax(0,1fr) auto;align-items:center;column-gap:0;padding:9px 2px;border-top:1px solid var(--line)}.drow:first-of-type{border-top:0}
 .dn{font-size:1.6rem;font-weight:800;line-height:1;text-align:right;color:var(--acc)}.dd{font-weight:700;font-size:.95rem;text-align:left;padding-left:30px;box-sizing:content-box;width:3.2rem;white-space:nowrap}.drow .nums{margin-left:30px}
 .drow .nums{max-width:none;gap:4px;justify-content:flex-start}.drow .nums b{flex:0 0 1.8rem;width:1.8rem;min-width:0;max-width:none;background:#0b63ce;color:#fff;border-color:#08408a;font-size:.92rem;padding:3px 0}
@@ -161,7 +162,7 @@ button.trash{background:transparent;border:0;color:#d32f2f;padding:6px;margin-le
 </head>
 <body>
 <main>
-  <div class="brand"><img src="logo.svg" alt="" width="52" height="52"><h1>Lotto-Bingo <span style="font-size:.7em;font-weight:600;color:var(--mut);white-space:nowrap">10 aus 49</span></h1></div>
+  <div class="brand"><img src="logo.svg" alt="" width="52" height="52"><h1>Lotto-Bingo <span style="font-size:.7em;font-weight:600;color:var(--mut);white-space:nowrap">10 aus 49</span></h1><span id="hdrR" style="margin-left:auto"></span></div>
   <p class="sub" id="sub">Lade …</p>
   <div id="app"></div>
   <div id="ptr"><span class="ic">↓</span><span class="tx">Zum Aktualisieren ziehen</span></div>
@@ -703,13 +704,14 @@ function makeDb(){
     }
     if(!me&&S.sess&&S.sess.role==="admin"&&S.asPlayer)me=ADMINP;
     document.body.classList.toggle("loginview",!S.sess);
-    if(!S.sess){sub.textContent="";app.innerHTML=loginHtml();return}
+    if(!S.sess){var hr0=document.getElementById("hdrR");if(hr0)hr0.innerHTML="";sub.textContent="";app.innerHTML=loginHtml();return}
     var vd=null;
     if(S.view!=null&&S.view!==S.round){vd=S.draws.filter(function(d){return d.round===S.view})[0]||null;if(!vd&&S.loaded&&S.draws.length)S.view=null}
     var opts='<option value="cur">'+(S.active?esc(rname(S.round))+(S.ended?"":" (aktuell)"):"Keine laufende Runde")+"</option>";
     S.draws.filter(function(d){return d.round!==S.round}).sort(function(a,b){return b.round-a.round}).forEach(function(d){opts+='<option value="'+d.round+'"'+(vd&&vd.round===d.round?" selected":"")+">"+esc(rname(d.round))+"</option>"});
     sub.innerHTML='<select id="rsel" style="width:auto;max-width:100%">'+opts+"</select>"+(realAdmin()?'<label class="admsw" title="Aus = so sehen es normale Spieler"><input type="checkbox" id="admMode"'+(S.asPlayer?"":" checked")+"> Admin</label>":"");
-    var h='<div class="top"><span>Angemeldet als <b>'+(me?esc(me.name):isAdmin()?esc(ADMINP.name):"…")+'</b></span><span class="row"><button class="sec" data-act="logout">Abmelden</button></span></div>';
+    var hr=document.getElementById("hdrR");if(hr&&!hr.firstChild)hr.innerHTML='<button class="sec logout" data-act="logout">Abmelden</button>';
+    var h='<div class="top"><span class="hello">Hallo <b>'+(me?esc(me.name):realAdmin()?esc(ADMINP.name):"…")+'</b> 👋</span></div>';
     if(vd){
       var r=vd.results.slice().sort(function(a,b){return hits(b.numbers,vd.numbers)-hits(a.numbers,vd.numbers)||String(a.name).localeCompare(String(b.name),"de")});
       var VT=S.vtab==="pott"?"pott":"ueb";
