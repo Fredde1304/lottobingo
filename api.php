@@ -78,7 +78,30 @@ if ($in->op === 'lotto') {
             if (!$v) { $GLOBALS['srcDbg'] = 'Zahlen nicht auswertbar: ' . substr($t, 0, 300); return []; }
             return [sprintf('%04d-%02d-%02d', (int)$m[3], (int)$m[2], (int)$m[1]) => $v];
         }],
-        // 2) LOTTO.de – offizielle Seite, liefert die jeweils letzte Ziehung
+        // 2) LOTTO Hessen – offizielle Datenschnittstelle (JSON mit "Datum" und "Zahl")
+        ['id' => 'lottohessen', 'name' => 'LOTTO Hessen (offiziell)', 'ttl' => 600, 'fn' => function () use ($get, $okNums) {
+            $raw = $get('https://services.lotto-hessen.de/spielinformationen/gewinnzahlen/lotto', ['Accept: application/json']);
+            $j = $raw !== false ? json_decode($raw, true) : null;
+            if (!is_array($j)) { $GLOBALS['srcDbg'] = $GLOBALS['lastHttp']; return null; }
+            $items = isset($j['Datum']) ? [$j] : array_values(array_filter($j, 'is_array'));
+            $m = [];
+            foreach ($items as $it) {
+                if (!isset($it['Datum']) || !preg_match('/(\d{1,2})\.(\d{1,2})\.(\d{4})/', (string)$it['Datum'], $dm)) continue;
+                $z = isset($it['Zahl']) ? $it['Zahl'] : (isset($it['Zahlen']) ? $it['Zahlen'] : null);
+                if (!is_array($z)) continue;
+                $nums = [];
+                foreach ($z as $x) {
+                    if (is_array($x)) { foreach ($x as $y) if (is_numeric($y)) { $nums[] = (int)$y; break; } }
+                    elseif (is_numeric($x)) $nums[] = (int)$x;
+                }
+                $nums = array_values(array_filter($nums, function ($n) { return $n >= 1 && $n <= 49; }));
+                $v = $okNums(array_slice($nums, 0, 6));
+                if ($v) $m[sprintf('%04d-%02d-%02d', (int)$dm[3], (int)$dm[2], (int)$dm[1])] = $v;
+            }
+            if (!$m) { $GLOBALS['srcDbg'] = 'Antwort nicht auswertbar: ' . substr(preg_replace('/\s+/', ' ', (string)$raw), 0, 300); return []; }
+            return $m;
+        }],
+        // 3) LOTTO.de – offizielle Seite, liefert die jeweils letzte Ziehung
         ['id' => 'lottode', 'name' => 'LOTTO.de (offiziell)', 'ttl' => 600, 'fn' => function () use ($get, $okNums) {
             $raw = $get('https://www.lotto.de/api/stats/entities.lotto/last', ['Accept: application/json, text/plain, */*', 'Referer: https://www.lotto.de/lotto-6aus49/lottozahlen', 'X-Requested-With: XMLHttpRequest']);
             $j = $raw !== false ? json_decode($raw, true) : null;
