@@ -705,14 +705,20 @@ function makeDb(){
     var h='<div class="top"><span>Angemeldet als <b>'+(me?esc(me.name):isAdmin()?esc(ADMINP.name):"…")+'</b></span><span class="row"><button class="sec" data-act="logout">Abmelden</button></span></div>';
     if(vd){
       var r=vd.results.slice().sort(function(a,b){return hits(b.numbers,vd.numbers)-hits(a.numbers,vd.numbers)||String(a.name).localeCompare(String(b.name),"de")});
-      h+='<div class="card"><div class="pl" style="border:0;padding:0"><h2 style="margin:0">'+esc(rname(vd.round))+"</h2>"+'</div><p class="msg">Abgeschlossene Runde – nur Ansicht.</p></div>';
+      var VT=S.vtab==="pott"?"pott":"ueb";
+      h+='<div class="tabs">'+[["ueb","Übersicht"],["pott","Pott"]].map(function(t){return '<button class="'+(VT===t[0]?"":"sec")+'" data-act="vtab" data-t="'+t[0]+'">'+t[1]+"</button>"}).join("")+'<button class="sec" data-act="vback">← Aktuelle Runde</button></div>';
+      h+='<div class="card" style="padding:10px 14px"><b>'+esc(rname(vd.round))+'</b> <span class="msg">· abgeschlossene Runde, nur Ansicht</span></div>';
+      var vdraws=vd.draws&&vd.draws.length?vd.draws:(vd.numbers.length?[{date:null,numbers:vd.numbers}]:[]);
+      if(VT==="pott"){h+=potHtml(vd.round,vd.results,vdraws.length,vd.numbers,true)}
+      else{
       h+='<div class="card"><h2>Spieler in dieser Runde ('+r.length+")</h2>";
       if(!r.length)h+='<p class="msg">Niemand war dabei.</p>';
       var pc2=placeCls(r.map(function(x){return hits(x.numbers,vd.numbers)}));
       if(r.length)h+='<table class="ovt">';
       r.forEach(function(x){h+='<tr class="'+(x.hits===PICK?"bingo ":"")+pc2(hits(x.numbers,vd.numbers))+'"><td class="nm">'+(x.id?sdot(x.id):"")+esc(x.name)+"</td><td>"+nums(x.numbers.slice().sort(function(a,b){return a-b}),vd.numbers)+"</td></tr>"});
       if(r.length)h+="</table>";
-      h+="</div>"+potHtml(vd.round,vd.results,vd.draws&&vd.draws.length?vd.draws.length:(vd.numbers.length?1:0),vd.numbers,true)+gridHtml(false,vd.numbers)+'<div class="card"><h2>Ziehungen</h2>'+(S.lottoSrc&&S.lottoSrc.length?'<p class="msg" style="margin-top:-6px;font-size:.8rem">Unter dem Datum: wie viele Quellen dieselben Zahlen melden (z. B. ✓ 3/4).</p>':"")+drawsListHtml(vd.draws&&vd.draws.length?vd.draws:(vd.numbers.length?[{date:null,numbers:vd.numbers}]:[]),false)+"</div>";
+      h+="</div>"+'<div class="card"><h2>Ziehungen</h2>'+(S.lottoSrc&&S.lottoSrc.length?'<p class="msg" style="margin-top:-6px;font-size:.8rem">Unter dem Datum: wie viele Quellen dieselben Zahlen melden (z. B. ✓ 3/4).</p>':"")+drawsListHtml(vd.draws&&vd.draws.length?vd.draws:(vd.numbers.length?[{date:null,numbers:vd.numbers}]:[]),false)+"</div>"+gridHtml(false,vd.numbers);
+      }
     }else{
       var none='<div class="card"><h2>Keine laufende Runde</h2><p class="msg">Zurzeit läuft keine Runde.'+(isAdmin()?"":" Sobald eine neue Runde gestartet wird, kannst du tippen.")+"</p></div>";
       function newForm(){
@@ -868,6 +874,8 @@ function makeDb(){
     if(a==="lottosug"){if(isAdmin())takeSug(b.dataset.d,b.dataset.k);return}
     if(a==="gopot"){if(isAdmin())S.tab="pott";else S.ptab="pott";render();return}
     if(a==="tab"){S.tab=b.dataset.t;S.manOpen=false;if(S.tab==="spieler"){loadOnline();loadPw()}S.pedit=null;S.aedit=null;S.redit=null;S.asel=[];render();return}
+    if(a==="vtab"){S.vtab=b.dataset.t;render(true);return}
+    if(a==="vback"){S.view=null;S.vtab="ueb";render(true);return}
     if(a==="ptab"){S.ptab=b.dataset.t;S.cpOld=S.cpNew=S.cpNew2="";render();return}
     if(a==="viewround"){S.view=+b.dataset.r;S.tab="start";render();return}
     if(a==="login"){
