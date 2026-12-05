@@ -138,6 +138,7 @@ body.archview{background:#eceef1}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) body.archview{background:#1b1e22}}
 body.archview .tabs{background:transparent;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 button.logout{padding:7px 12px;font-size:.88rem;border-radius:999px}.hello{font-size:1.05rem}
+.card.rejoin{border-color:var(--acc);border-width:2px}
 .drow{display:grid;grid-template-columns:2.2rem auto minmax(0,1fr) auto;align-items:center;column-gap:0;padding:9px 2px;border-top:1px solid var(--line)}.drow:first-of-type{border-top:0}
 .dn{font-size:1.6rem;font-weight:800;line-height:1;text-align:right;color:var(--acc)}.dd{font-weight:700;font-size:.95rem;text-align:left;padding-left:30px;box-sizing:content-box;width:3.2rem;white-space:nowrap}.drow .nums{margin-left:30px}
 .drow .nums{max-width:none;gap:4px;justify-content:flex-start}.drow .nums b{flex:0 0 1.8rem;width:1.8rem;min-width:0;max-width:none;background:#0b63ce;color:#fff;border-color:#08408a;font-size:.92rem;padding:3px 0}
@@ -652,10 +653,18 @@ function makeDb(){
   }
   function curPotHtml(part){return potHtml(S.round,allP().filter(function(p){return joined(p.id)}).map(function(p){return{id:p.id,name:p.name,numbers:tipOf(p.id).numbers}}),S.rdraws.length,S.drawn,S.ended,part)}
   function savePot(patch){return db.doc("config/pot").set(Object.assign({},S.pot,patch))}
+  function rejoinHtml(me){
+    if(!me)return "";var t=tipOf(me.id),on=oldNums(me.id);
+    if(joined(me.id)||!on)return "";
+    var running=S.active&&!S.ended&&!locked();
+    if(running)return ""; // vor Spielbeginn geht das direkt unter „Mein Tipp“
+    if(sitting(t))return '<div class="card rejoin"><b>Du setzt aus.</b><p class="msg" style="margin:4px 0 10px">Du kannst jederzeit wieder einsteigen – du spielst dann ab der nächsten Runde mit deinen Zahlen '+nums(on)+' mit.</p><div class="row"><button data-act="rejoin">Ab nächster Runde wieder mitspielen</button></div></div>';
+    return '<div class="card rejoin"><b class="in">✓ Du bist ab der nächsten Runde wieder dabei.</b><p class="msg" style="margin:4px 0 10px">Mit deinen Zahlen '+nums(on)+'</p><div class="row"><button class="sec" data-act="sitagain">Doch weiter aussetzen</button></div></div>';
+  }
   function overviewHtml(me){
     var all=isAdmin()||locked(),ins=allP().filter(function(p){return joined(p.id)});
     ins.sort(function(a,b){return hits(tipOf(b.id).numbers,S.drawn)-hits(tipOf(a.id).numbers,S.drawn)||a.name.localeCompare(b.name,"de")});
-    var h="";
+    var h=rejoinHtml(me);
     if(S.ended)h+='<div class="card"><p class="msg" style="margin:0">Die Runde ist beendet, Änderungen sind nicht mehr möglich.</p></div>';
     else if(S.deadline)h+='<div class="card"><p class="msg" style="margin:0">'+(locked()?"Spielbeginn war "+fmt(S.deadline)+", Tipps sind gesperrt.":"Tippen und Ändern möglich bis "+fmt(S.deadline))+"</p></div>";
     h+='<div class="card"><h2>Spieler in dieser Runde ('+ins.length+")</h2>";
@@ -773,7 +782,7 @@ function makeDb(){
       }else if(me){
         var tl=S.active&&locked(),PT=(S.ptab==="tipp"&&!tl)||S.ptab==="einst"||S.ptab==="pott"?S.ptab:"ueb";
         h+='<div class="tabs">'+[["ueb","Übersicht"]].concat(tl?[]:[["tipp","Mein Tipp"]]).concat([["pott","Pott"],["einst","Passwort"]]).map(function(t){return '<button class="'+(PT===t[0]?"":"sec")+'" data-act="ptab" data-t="'+t[0]+'">'+t[1]+"</button>"}).join("")+"</div>";
-        h+=PT==="einst"?settingsHtml():!S.active?none:PT==="pott"?curPotHtml():PT==="tipp"?playerHtml(me):ov;
+        h+=PT==="einst"?settingsHtml():!S.active?rejoinHtml(me)+none:PT==="pott"?curPotHtml():PT==="tipp"?playerHtml(me):ov;
       }else{h+=none}
     }
     // Eingabefelder nicht überschreiben, während jemand tippt (Server-Abgleich alle paar Sekunden)
@@ -872,6 +881,12 @@ function makeDb(){
       return;
     }
     if(a==="lottonow"){importLotto(true);return}
+    if(a==="rejoin"||a==="sitagain"){
+      if(!me)return;var tr=tipOf(me),onr=oldNums(me);if(!onr)return;
+      var doc=a==="rejoin"?{numbers:onr,round:0,prev:onr}:{numbers:onr,round:0,prev:onr,out:S.round,sitout:true};
+      db.doc("tips/"+me).set(doc).then(function(){render(true);if(a==="rejoin")return note("Prima! Du bist ab der nächsten Runde automatisch wieder dabei.")}).catch(fail);
+      return;
+    }
     if(a==="pendcheck"){
       if(S.checking||S.autoBusy)return;
       S.checking=true;render(true);

@@ -42,12 +42,14 @@ if (!is_object($in) || !isset($in->op)) fail(400, 'Ungültige Anfrage.');
 // ---- Lottozahlen aus mehreren Quellen; der Abgleich passiert in der Seite ----
 if ($in->op === 'lotto') {
     fclose($fp);
-    $get = function ($url) {
+    $GLOBALS['lastHttp'] = '';
+    $get = function ($url, $extra = []) {
         $ua = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15';
         if (function_exists('curl_init')) {
             $ch = curl_init($url);
-            curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_TIMEOUT => 20, CURLOPT_USERAGENT => $ua, CURLOPT_HTTPHEADER => ['Accept-Language: de-DE,de;q=0.9,en;q=0.8']]);
-            $r = curl_exec($ch); $code = curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
+            curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_TIMEOUT => 20, CURLOPT_USERAGENT => $ua, CURLOPT_ENCODING => '', CURLOPT_HTTPHEADER => array_merge(['Accept-Language: de-DE,de;q=0.9,en;q=0.8'], $extra)]);
+            $r = curl_exec($ch); $code = curl_getinfo($ch, CURLINFO_HTTP_CODE); $cerr = curl_error($ch); curl_close($ch);
+            $GLOBALS['lastHttp'] = 'HTTP ' . $code . ($cerr ? ' (' . $cerr . ')' : '') . ($r !== false ? ' · ' . substr(preg_replace('/\s+/', ' ', (string)$r), 0, 300) : '');
             return ($r !== false && $code === 200) ? $r : false;
         }
         if (ini_get('allow_url_fopen')) return @file_get_contents($url, false, stream_context_create(['http' => ['timeout' => 20, 'header' => "User-Agent: $ua\r\n"]]));
@@ -105,18 +107,29 @@ if ($in->op === 'lotto') {
                 }
             return $m;
         }],
-        // 4) LOTTO.de – offizielle Seite, liefert nur die jeweils letzte Ziehung
+        // 4) LOTTO.de – offizielle Seite, liefert die jeweils letzte Ziehung
         ['id' => 'lottode', 'name' => 'LOTTO.de (offiziell)', 'ttl' => 600, 'fn' => function () use ($get, $okNums) {
-            $raw = $get('https://www.lotto.de/api/stats/entities.lotto/last');
+            $raw = $get('https://www.lotto.de/api/stats/entities.lotto/last', ['Accept: application/json, text/plain, */*', 'Referer: https://www.lotto.de/lotto-6aus49/lottozahlen', 'X-Requested-With: XMLHttpRequest']);
             $j = $raw !== false ? json_decode($raw, true) : null;
-            if (!is_array($j) || !isset($j['drawDate'], $j['drawNumbersCollection']) || !is_array($j['drawNumbersCollection'])) return null;
-            $n = array_values(array_filter($j['drawNumbersCollection'], function ($x) { return isset($x['drawNumber']) && (!isset($x['drawNumberType']) || (int)$x['drawNumberType'] === 0); }));
-            usort($n, function ($a, $b) { return (isset($a['index']) ? $a['index'] : 0) - (isset($b['index']) ? $b['index'] : 0); });
-            $v = $okNums(array_map(function ($x) { return $x['drawNumber']; }, $n));
-            if (!$v) return [];
-            $d = new DateTime('@' . intdiv((int)$j['drawDate'], 1000));
-            $d->setTimezone(new DateTimeZone('Europe/Berlin'));
-            $d->modify('+2 hours'); // Mitternacht deutscher Zeit sicher dem richtigen Tag zuordnen
+            if (!is_array($j)) { $GLOBALS['srcDbg'] = $GLOBALS['lastHttp']; return null; }
+            $coll = isset($j['drawNumbersCollection']) && is_array($j['drawNumbersCollection']) ? $j['drawNumbersCollection'] : [];
+            usort($coll, function ($a, $b) { return (isset($a['index']) ? (int)$a['index'] : 0) - (isset($b['index']) ? (int)$b['index'] : 0); });
+            $main = []; $all = [];
+            foreach ($coll as $x) {
+                if (!isset($x['drawNumber'])) continue;
+                $n = (int)$x['drawNumber'];
+                if (!isset($x['drawNumberType']) || (int)$x['drawNumberType'] === 0) $main[] = $n;
+                if ($n >= 1 && $n <= 49) $all[] = $n;
+            }
+            $v = $okNums($main);
+            if (!$v && count($all) >= 6) $v = $okNums(array_slice($all, 0, 6));
+            // Datum: Millisekunden, Sekunden oder Text
+            $dd = isset($j['drawDate']) ? $j['drawDate'] : (isset($j['date']) ? $j['date'] : null);
+            $tz = new DateTimeZone('Europe/Berlin');
+            if (is_numeric($dd)) { $ts = (float)$dd; if ($ts > 1e11) $ts = $ts / 1000; $d = new DateTime('@' . (int)$ts); $d->setTimezone($tz); $d->modify('+2 hours'); }
+            elseif (is_string($dd) && strtotime($dd)) { $d = new DateTime($dd, $tz); }
+            else $d = null;
+            if (!$v || !$d) { $GLOBALS['srcDbg'] = 'Antwort nicht auswertbar: ' . substr(preg_replace('/\s+/', ' ', (string)$raw), 0, 300); return []; }
             return [$d->format('Y-m-d') => $v];
         }],
     ];
@@ -128,13 +141,17 @@ if ($in->op === 'lotto') {
         $age = is_array($c) && isset($c['t']) ? time() - $c['t'] : 1e9;
         $err = null;
         if ($age > $src['ttl'] || ($force && $age > 60 && $src['ttl'] <= 900)) { // das große GitHub-Archiv nicht jede Minute neu laden
-            $res = null;
-            try { $res = $src['fn'](); } catch (Throwable $e) { $res = null; }
+            $res = null; $GLOBALS['srcDbg'] = '';
+            try { $res = $src['fn'](); } catch (Throwable $e) { $res = null; $GLOBALS['srcDbg'] = $e->getMessage(); }
+            if (!is_array($res) && $GLOBALS['srcDbg'] === '') $GLOBALS['srcDbg'] = $GLOBALS['lastHttp'];
+            if ($GLOBALS['srcDbg'] !== '') @file_put_contents($dir . '/lotto_dbg_' . $src['id'] . '.txt', date('c') . ' ' . $GLOBALS['srcDbg']);
+            else @unlink($dir . '/lotto_dbg_' . $src['id'] . '.txt');
             if (is_array($res)) { $c = ['t' => time(), 'draws' => $res]; @file_put_contents($cf, json_encode($c), LOCK_EX); }
             else $err = 'nicht erreichbar';
         }
         if (is_array($c)) $any = true;
-        $out[] = ['id' => $src['id'], 'name' => $src['name'], 't' => is_array($c) ? $c['t'] : null, 'err' => $err, 'draws' => (object)(is_array($c) ? $c['draws'] : [])];
+        $dbgf = $dir . '/lotto_dbg_' . $src['id'] . '.txt';
+        $out[] = ['id' => $src['id'], 'name' => $src['name'], 'dbg' => file_exists($dbgf) ? (string)@file_get_contents($dbgf) : null, 't' => is_array($c) ? $c['t'] : null, 'err' => $err, 'draws' => (object)(is_array($c) ? $c['draws'] : [])];
     }
     if (!$any) fail(502, 'Keine Quelle erreichbar. Erlaubt dein Webspace Verbindungen nach außen (curl / allow_url_fopen)?');
 
