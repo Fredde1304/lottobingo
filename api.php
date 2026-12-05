@@ -160,11 +160,11 @@ if ($in->op === 'lotto') {
                 for ($d = clone $start; $d <= $today; $d->modify('+7 days')) {
                     $k = $d->format('Y-m-d');
                     if (isset($have[$k])) continue;
-                    $g = [];
-                    foreach ($out as $src) { $arr = (array)$src['draws']; if (isset($arr[$k]) && is_array($arr[$k])) { $key = implode(',', $arr[$k]); $g[$key] = (isset($g[$key]) ? $g[$key] : 0) + 1; } }
-                    if (count($g) !== 1) continue;
+                    $g = []; $off = [];
+                    foreach ($out as $src) { $arr = (array)$src['draws']; if (isset($arr[$k]) && is_array($arr[$k])) { $key = implode(',', $arr[$k]); $g[$key] = (isset($g[$key]) ? $g[$key] : 0) + 1; if ($src['id'] === 'lottode') $off[$key] = 1; } }
+                    if (count($g) !== 1) continue;            // Quellen widersprechen sich -> nichts automatisch eintragen
                     reset($g); $key = key($g);
-                    if ($g[$key] < 2) continue;
+                    if ($g[$key] < 2 && empty($off[$key])) continue; // mind. 2 Quellen ODER die offizielle Quelle LOTTO.de
                     $nums = array_map('intval', explode(',', $key));
                     $r->draws[] = (object)['date' => $k, 'numbers' => $nums];
                     $added[] = ['date' => $k, 'numbers' => $nums, 'count' => $g[$key], 'total' => count($out)];
