@@ -325,10 +325,10 @@ function makeDb(){
     if(pk){var q=pk.split("-"),lc=S.lastCheck?new Date(S.lastCheck).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit",second:"2-digit"})+" Uhr":"noch keine";
       var fl=S.checkFlash&&Date.now()-S.checkFlash<4000;
       var cmp=lottoCompare(pk),srcs=S.lottoSrc||[],info="";
-      if(cmp.groups.length===1)info='<span class="chk ok">Gefunden bei: '+cmp.groups[0].by.map(esc).join(", ")+' – wird gleich eingetragen</span><br>';
+      if(cmp.groups.length===1)info='<span class="chk ok">Zahlen gefunden – werden gleich eingetragen</span><br>';
       else if(cmp.groups.length>1)info='<span class="chk" style="color:var(--bad)">Quellen melden unterschiedliche Zahlen – bitte von einem Admin prüfen lassen</span><br>';
       var lerr=srcs.filter(function(x){return x.id==="lottode"&&x.err})[0];
-      if(!cmp.groups.length&&lerr)info='<span class="chk" style="color:var(--bad)">LOTTO.de ist gerade nicht erreichbar</span><br>';
+      
       var st=S.checking?'<span class="chk run">Frage Quellen ab …</span>':(info+(fl&&!cmp.groups.length?'<span class="chk ok">✓ Gerade abgefragt – noch keine Zahlen</span>':'<span class="msg">Letzte Abfrage: '+lc+"</span>"));
       var ref='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M17.65 6.35A7.95 7.95 0 0 0 12 4a8 8 0 1 0 7.75 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>';
       ph='<div class="drow pend'+(fl?" flash":"")+'"><div class="dn">'+(list.length+1)+'.</div><div class="dd">'+q[2]+"."+q[1]+'.</div><div class="pinfo"><b>Zahlen noch nicht da</b><br>'+st+'</div><button class="rbtn'+(S.checking?" spin":"")+'" data-act="pendcheck" title="Jetzt abfragen" aria-label="Zahlen jetzt abfragen"'+(S.checking?" disabled":"")+">"+ref+"</button></div>";}
@@ -420,7 +420,7 @@ function makeDb(){
     var start;
     if(S.deadline){start=new Date(S.deadline);start.setHours(12,0,0,0);while(start.getDay()!==6)start.setDate(start.getDate()+1)}
     else{start=new Date(end);start.setDate(start.getDate()-7*12)}
-    if(start>end){start=new Date(end)}
+    if(start>end)return []; // Runde hat noch nicht begonnen -> noch keine Ziehungstage
     var out=[];for(var d=new Date(end);d>=start;d.setDate(d.getDate()-7)){var k=ymd(d);if(!used[k])out.push(k)}
     return out;
   }
