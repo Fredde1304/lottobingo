@@ -117,6 +117,7 @@ body.loginview main{position:relative;z-index:1}
 .mclose{position:absolute;top:10px;right:10px;z-index:2;width:34px;height:34px;padding:0;border-radius:999px;background:var(--bg);color:var(--tx);border:1px solid var(--line);font-size:1rem}
 @keyframes mfade{from{opacity:0}to{opacity:1}}@keyframes mpop{from{transform:translateY(10px) scale(.98);opacity:0}to{transform:none;opacity:1}}
 body.modalopen{overflow:hidden}
+.drow.pend .pinfo{font-size:.9rem;line-height:1.3}.drow.pend .dn{opacity:.55}.drow.pend{background:repeating-linear-gradient(135deg,transparent 0 8px,rgba(36,87,214,.05) 8px 16px);border-radius:8px}
 .drow{display:grid;grid-template-columns:2.2rem auto minmax(0,1fr) auto;align-items:center;column-gap:0;padding:9px 2px;border-top:1px solid var(--line)}.drow:first-of-type{border-top:0}
 .dn{font-size:1.6rem;font-weight:800;line-height:1;text-align:right;color:var(--acc)}.dd{font-weight:700;font-size:.95rem;text-align:left;padding-left:30px;box-sizing:content-box;width:3.2rem;white-space:nowrap}.drow .nums{margin-left:30px}
 .drow .nums{max-width:none;gap:4px;justify-content:flex-start}.drow .nums b{flex:0 0 1.8rem;width:1.8rem;min-width:0;max-width:none;background:#0b63ce;color:#fff;border-color:#08408a;font-size:.92rem;padding:3px 0}
@@ -284,11 +285,23 @@ function makeDb(){
     return adminPost({op:"setpw",id:id,newpw:pw}).then(function(){if(id==="admin"&&S.sess&&S.sess.role==="admin")S.apw=pw;if(S.pwl)S.pwl[id]=pw;return db.reload()});
   }
 
+  function pendingDraw(){
+    if(!S.active||S.ended)return null;
+    var d=new Date(),m=d.getHours()*60+d.getMinutes(),k=null;
+    if(d.getDay()===6&&m>=19*60+25)k=ymd(d);
+    else if(d.getDay()===0&&m<6*60){var y=new Date(d);y.setDate(y.getDate()-1);k=ymd(y)}
+    if(!k||freeSaturdays().indexOf(k)<0)return null;
+    return k;
+  }
   function drawsListHtml(list,adm){
-    if(!list.length)return '<p class="msg">Noch keine Ziehung.</p>';
+    var pk=list===S.rdraws?pendingDraw():null,ph="";
+    if(pk){var q=pk.split("-"),lc=S.lastCheck?new Date(S.lastCheck).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})+" Uhr":"läuft gleich";
+      ph='<div class="drow pend"><div class="dn">'+(list.length+1)+'.</div><div class="dd">'+q[2]+"."+q[1]+'.</div><div class="pinfo"><b>Zahlen noch nicht da</b><br><span class="msg">Letzte Abfrage: '+lc+'</span></div></div>';}
+    if(!list.length)return ph||'<p class="msg">Noch keine Ziehung.</p>';
     var r=list.map(function(x,i){return{x:x,i:i}}).sort(function(a,b){return (a.x.date||"")<(b.x.date||"")?1:(a.x.date||"")>(b.x.date||"")?-1:b.i-a.i}),h="";
     var sd=function(x){if(!x)return "–";var q=x.split("-");return q[2]+"."+q[1]+"."};
     var bin='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M9 3h6l1 2h4v2H4V5h4l1-2zm-3 6h12l-1 12H7L6 9zm4 2v8h2v-8h-2zm4 0v8h2v-8h-2z"/></svg>';
+    h+=ph;
     r.forEach(function(o,pos){h+='<div class="drow"><div class="dn">'+(r.length-pos)+'.</div><div class="dd">'+sd(o.x.date)+"</div>"+nums(o.x.numbers)+(adm?'<button class="trash" data-act="ddel" data-i="'+o.i+'" title="Ziehung löschen" aria-label="Ziehung vom '+fdate(o.x.date)+' löschen">'+bin+"</button>":"")+"</div>"});
     return h;
   }
@@ -388,7 +401,7 @@ function makeDb(){
     if(!db||!realAdmin()||!S.active||S.ended||S.importing)return Promise.resolve();
     S.importing=true;render();
     return post({op:"lotto",force:!!manual,apply:true}).then(function(j){
-      S.lottoSrc=j.sources||[];
+      S.lastCheck=Date.now();S.lottoSrc=j.sources||[];
       var add=j.added||[];
       return (add.length?db.reload():Promise.resolve()).then(function(){
         var td=ymd(new Date()),open=[];
@@ -408,7 +421,7 @@ function makeDb(){
     if(!due.length)return;
     if(!win&&S.lastAuto&&Date.now()-S.lastAuto<10*60000)return; // außerhalb des Samstagabends nur alle 10 Minuten
     S.autoBusy=true;S.lastAuto=Date.now();
-    post({op:"lotto",force:win,apply:true}).then(function(j){if(j.sources)S.lottoSrc=j.sources;if(j.added&&j.added.length)return db.reload()}).catch(function(){}).then(function(){S.autoBusy=false;render()});
+    post({op:"lotto",force:win,apply:true}).then(function(j){S.lastCheck=Date.now();if(j.sources)S.lottoSrc=j.sources;if(j.added&&j.added.length)return db.reload()}).catch(function(){}).then(function(){S.autoBusy=false;render()});
   }
   function takeSug(d,k){
     var c=lottoCompare(d),g=c.groups[+k];if(!g||freeSaturdays().indexOf(d)<0)return;
