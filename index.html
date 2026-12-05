@@ -123,8 +123,10 @@ button.rbtn{width:40px;height:40px;padding:0;border-radius:999px;background:var(
 button.rbtn.spin svg{animation:spin .8s linear infinite}button.rbtn:disabled{opacity:.8}
 .chk{font-size:.85rem;font-weight:600}.chk.run{color:var(--acc)}.chk.ok{color:var(--ok)}
 .drow.pend.flash{animation:pflash 1.2s ease-out}@keyframes pflash{0%{box-shadow:0 0 0 0 rgba(36,87,214,.5)}100%{box-shadow:0 0 0 12px rgba(36,87,214,0)}}.drow.pend .dn{opacity:.55}.drow.pend{background:repeating-linear-gradient(135deg,transparent 0 8px,rgba(36,87,214,.05) 8px 16px);border-radius:8px}
-.ovt tr.g1 td,.pt tr.g1 td{background:linear-gradient(90deg,rgba(234,179,8,.32),rgba(234,179,8,.06))}
-.ovt tr.g2 td,.pt tr.g2 td{background:linear-gradient(90deg,rgba(148,163,184,.38),rgba(148,163,184,.07))}
+.ovt tr.g1 td,.pt tr.g1 td{background:#f3d56b;color:#3b2a00}
+.ovt tr.g2 td,.pt tr.g2 td{background:#d5dbe1;color:#1f2937}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ovt tr.g1 td,:root:not([data-theme="light"]) .pt tr.g1 td{background:#8a6a12;color:#fff}:root:not([data-theme="light"]) .ovt tr.g2 td,:root:not([data-theme="light"]) .pt tr.g2 td{background:#4b5563;color:#fff}}
+.ovt tr.bingo td{animation:none !important}
 .ovt tr.g1 td:first-child,.pt tr.g1 td:first-child{box-shadow:inset 4px 0 0 #d4a017}.ovt tr.g2 td:first-child,.pt tr.g2 td:first-child{box-shadow:inset 4px 0 0 #9aa5b1}
 .ovt tr.g1 td.nm::after{content:" 🥇"}.ovt tr.g2 td.nm::after{content:" 🥈"}
 .ovt tr.g1 td,.ovt tr.g2 td{padding-left:6px}
