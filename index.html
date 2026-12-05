@@ -721,7 +721,7 @@ function makeDb(){
           if(miss.length)ai+='<p class="msg" style="margin:6px 0 0">Noch keine Meldung von: '+miss.map(esc).join(", ")+"</p>";
           ai+="</div>";
         });
-        ai+='<p class="msg">Samstags ab 19:30 Uhr wird jede Minute abgefragt, bis die Ziehung da ist – sobald mindestens 2 Quellen dieselben Zahlen melden und keine widerspricht, wird sie automatisch eingetragen. Sonst erscheint sie hier als Vorschlag.</p>';
+        ai+='<p class="msg">Samstags ab 19:30 Uhr wird jede Minute abgefragt, bis die Ziehung da ist – sobald eine Quelle die Zahlen liefert und keine andere widerspricht, wird sie automatisch eingetragen. Widersprechen sich Quellen, erscheint sie hier zur Auswahl.</p>';
         ai+='<p class="msg">'+(S.lottoSrc||[]).map(function(x){return esc(x.name)+": "+(x.err&&!x.t?'<span class="neg">nicht erreichbar</span>':(x.err?'<span class="neg">nicht erreichbar</span> (Stand '+tm(x.t)+")":tm(x.t)))}).join("<br>")+'</p>';
         ai+='<div class="row"><button class="sec" data-act="lottonow"'+(S.importing?" disabled":"")+'>'+(S.importing?"Rufe ab …":"Jetzt abrufen")+'</button><button class="'+(S.manOpen?"":"sec")+'" data-act="manopen">'+"Manuelle Eingabe"+'</button></div></div>';
         var hasSug=(S.lottoOpen||[]).some(function(d){return freeSaturdays().indexOf(d)>-1});

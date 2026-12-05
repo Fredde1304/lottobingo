@@ -164,7 +164,7 @@ if ($in->op === 'lotto') {
                     foreach ($out as $src) { $arr = (array)$src['draws']; if (isset($arr[$k]) && is_array($arr[$k])) { $key = implode(',', $arr[$k]); $g[$key] = (isset($g[$key]) ? $g[$key] : 0) + 1; if ($src['id'] === 'lottode') $off[$key] = 1; } }
                     if (count($g) !== 1) continue;            // Quellen widersprechen sich -> nichts automatisch eintragen
                     reset($g); $key = key($g);
-                    if ($g[$key] < 2 && empty($off[$key])) continue; // mind. 2 Quellen ODER die offizielle Quelle LOTTO.de
+                    // eine Quelle reicht – wie viele übereinstimmen, zeigt die Seite bei der Ziehung an
                     $nums = array_map('intval', explode(',', $key));
                     $r->draws[] = (object)['date' => $k, 'numbers' => $nums];
                     $added[] = ['date' => $k, 'numbers' => $nums, 'count' => $g[$key], 'total' => count($out)];
