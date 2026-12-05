@@ -383,27 +383,32 @@ function makeDb(){
     var g=Object.keys(groups).map(function(k){return groups[k]}).sort(function(a,b){return b.by.length-a.by.length});
     return{groups:g,total:srcs.length,reach:ok};
   }
+  // Admin: Abruf mit Anzeige der Vorschläge; das Eintragen übernimmt der Server
   function importLotto(manual){
     if(!db||!realAdmin()||!S.active||S.ended||S.importing)return Promise.resolve();
     S.importing=true;render();
-    return post({op:"lotto",force:!!manual}).then(function(j){
+    return post({op:"lotto",force:!!manual,apply:true}).then(function(j){
       S.lottoSrc=j.sources||[];
-      var td=ymd(new Date()),auto=[],open=[];
-      freeSaturdays().filter(function(d){return d<=td}).forEach(function(d){
-        var c=lottoCompare(d);if(!c.groups.length)return;
-        if(c.groups.length===1&&c.groups[0].by.length>=2)auto.push({d:d,n:c.groups[0].n,cnt:c.groups[0].by.length,tot:c.total});
-        else open.push(d);
-      });
-      S.lottoOpen=open;
-      if(!auto.length){render();if(manual&&!open.length)note("Keine neuen Samstags-Ziehungen gefunden.");return}
-      auto.sort(function(x,y){return x.d<y.d?-1:1});
-      var l=S.rdraws.concat(auto.map(function(x){return{date:x.d,numbers:x.n.slice()}}));
-      S.rdraws=l;S.drawn=union(l);
-      var w=bingoWinners();if(w.length)S.ended=true;render();
-      return saveRound(w.length?{draws:l,ended:true}:{draws:l}).then(function(){
-        return note("Automatisch übernommen: "+auto.map(function(x){return fdate(x.d)+" ("+x.n.join(", ")+") – "+x.cnt+" von "+x.tot+" Quellen melden dieselben Zahlen"}).join("; ")+"."+(w.length?" "+bingoMsg(w):""));
+      var add=j.added||[];
+      return (add.length?db.reload():Promise.resolve()).then(function(){
+        var td=ymd(new Date()),open=[];
+        freeSaturdays().filter(function(d){return d<=td}).forEach(function(d){var c=lottoCompare(d);if(c.groups.length)open.push(d)});
+        S.lottoOpen=open;render();
+        if(add.length){var w=bingoWinners();return note("Automatisch übernommen: "+add.map(function(x){return fdate(x.date)+" ("+x.numbers.join(", ")+") – "+x.count+" von "+x.total+" Quellen"}).join("; ")+"."+(j.bingo&&w.length?" "+bingoMsg(w):""))}
+        if(manual&&!open.length)return note("Keine neuen Samstags-Ziehungen gefunden.");
       });
     }).catch(function(e){if(manual)fail(e)}).then(function(){S.importing=false;render()});
+  }
+  // Alle Geräte: samstags ab 19:30 Uhr jede Minute abfragen, bis die Ziehung eingetragen ist
+  function satWindow(){var d=new Date(),h=d.getHours()*60+d.getMinutes();return (d.getDay()===6&&h>=19*60+30)||(d.getDay()===0&&h<6*60)}
+  function autoDraw(){
+    if(!db||!S.sess||!S.active||S.ended||S.autoBusy||document.hidden)return;
+    var now=new Date(),td=ymd(now),win=satWindow();
+    var due=freeSaturdays().filter(function(d){return d<td||(d===td&&win)});
+    if(!due.length)return;
+    if(!win&&S.lastAuto&&Date.now()-S.lastAuto<10*60000)return; // außerhalb des Samstagabends nur alle 10 Minuten
+    S.autoBusy=true;S.lastAuto=Date.now();
+    post({op:"lotto",force:win,apply:true}).then(function(j){if(j.sources)S.lottoSrc=j.sources;if(j.added&&j.added.length)return db.reload()}).catch(function(){}).then(function(){S.autoBusy=false;render()});
   }
   function takeSug(d,k){
     var c=lottoCompare(d),g=c.groups[+k];if(!g||freeSaturdays().indexOf(d)<0)return;
@@ -680,7 +685,7 @@ function makeDb(){
           if(miss.length)ai+='<p class="msg" style="margin:6px 0 0">Noch keine Meldung von: '+miss.map(esc).join(", ")+"</p>";
           ai+="</div>";
         });
-        ai+='<p class="msg">Neue Samstags-Ziehungen werden automatisch eingetragen, wenn mindestens 2 Quellen dieselben Zahlen melden und keine widerspricht. Sonst erscheinen sie hier als Vorschlag.</p>';
+        ai+='<p class="msg">Samstags ab 19:30 Uhr wird jede Minute abgefragt, bis die Ziehung da ist – sobald mindestens 2 Quellen dieselben Zahlen melden und keine widerspricht, wird sie automatisch eingetragen. Sonst erscheint sie hier als Vorschlag.</p>';
         ai+='<p class="msg">'+(S.lottoSrc||[]).map(function(x){return esc(x.name)+": "+(x.err&&!x.t?'<span class="neg">nicht erreichbar</span>':(x.err?'<span class="neg">nicht erreichbar</span> (Stand '+tm(x.t)+")":tm(x.t)))}).join("<br>")+'</p>';
         ai+='<div class="row"><button class="sec" data-act="lottonow"'+(S.importing?" disabled":"")+'>'+(S.importing?"Rufe ab …":"Jetzt abrufen")+'</button><button class="'+(S.manOpen?"":"sec")+'" data-act="manopen">'+"Manuelle Eingabe"+'</button></div></div>';
         var hasSug=(S.lottoOpen||[]).some(function(d){return freeSaturdays().indexOf(d)>-1});
@@ -1082,6 +1087,7 @@ function makeDb(){
     ping();
     setInterval(function(){if(!document.hidden)ping()},5000);
     setTimeout(function(){importLotto(false)},3000);
+    setTimeout(autoDraw,5000);setInterval(autoDraw,60000);
     loadOnline();setInterval(function(){if(!document.hidden&&S.sess)loadOnline()},3000);
     setInterval(function(){if(!document.hidden)importLotto(false)},30*60000);
     setInterval(function(){if(isAdmin()&&!document.hidden&&(S.tab==="spieler")){loadOnline();loadPw()}},10000);
