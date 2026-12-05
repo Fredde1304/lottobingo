@@ -64,50 +64,21 @@ if ($in->op === 'lotto') {
     $force = !empty($in->force);
 
     $SOURCES = [
-        // 1) LottoNumberArchive (GitHub, JSON) – zuverlässig, aber 1-2 Tage Verzug
-        ['id' => 'archiv', 'name' => 'LottoNumberArchive (GitHub)', 'ttl' => 3600, 'fn' => function () use ($get, $okNums) {
-            $raw = $get('https://johannesfriedrich.github.io/LottoNumberArchive/Lottonumbers_tidy_complete.json');
-            $list = $raw !== false ? json_decode($raw, true) : null;
-            if (!is_array($list)) return null;
-            $limit = time() - 120 * 86400; $m = [];
-            foreach ($list as $r) {
-                if (!isset($r['variable'], $r['date'], $r['value']) || $r['variable'] !== 'Lottozahl') continue;
-                $q = explode('.', $r['date']); if (count($q) !== 3) continue;
-                if (mktime(12, 0, 0, (int)$q[1], (int)$q[0], (int)$q[2]) < $limit) continue;
-                $m[sprintf('%04d-%02d-%02d', (int)$q[2], (int)$q[1], (int)$q[0])][] = (int)$r['value'];
-            }
-            foreach ($m as $k => $v) { $v = $okNums($v); if ($v) $m[$k] = $v; else unset($m[$k]); }
-            return $m;
-        }],
-        // 2) LotteryExtreme Monatsarchiv (aktueller + vorheriger Monat)
-        ['id' => 'lotteryextreme', 'name' => 'LotteryExtreme', 'ttl' => 900, 'fn' => function () use ($get, $okNums, $text) {
-            $m = []; $got = false;
-            foreach ([0, -1] as $off) {
-                $ts = strtotime(date('Y-m-01') . " $off month");
-                $html = $get('https://www.lotteryextreme.com/lotto_de/lotto-results_history(' . date('Y', $ts) . '-' . (int)date('n', $ts) . ')');
-                if ($html === false) continue;
-                $got = true;
-                if (preg_match_all('/(\d{2})\.(\d{2})\.(\d{4}) ?(Mittwoch|Samstag)((?: [•·*\-]?\s?\d{1,2}){6})/u', $text($html), $mm, PREG_SET_ORDER))
-                    foreach ($mm as $x) { preg_match_all('/\d{1,2}/', $x[5], $nn); $v = $okNums($nn[0]); if ($v) $m[sprintf('%04d-%02d-%02d', (int)$x[3], (int)$x[2], (int)$x[1])] = $v; }
-            }
-            return $got ? $m : null;
-        }],
-        // 3) euro-millions.com – aktuelle Ziehung (Datum ohne Jahr)
-        ['id' => 'euromillions', 'name' => 'euro-millions.com', 'ttl' => 900, 'fn' => function () use ($get, $okNums, $text) {
-            $html = $get('https://www.euro-millions.com/german-lotto');
+        // 1) WestLotto – offizieller Infodienst, liefert die jeweils letzte Ziehung als Text
+        ['id' => 'westlotto', 'name' => 'WestLotto (offiziell)', 'ttl' => 600, 'fn' => function () use ($get, $okNums, $text) {
+            $html = $get('https://www.westlotto.com/wlinfo/WL_InfoService?client=rn&gruppe=Gewinnzahlen&spielart=LOTTO&tpx=teaser');
             if ($html === false) return null;
-            $mon = ['January'=>1,'February'=>2,'March'=>3,'April'=>4,'May'=>5,'June'=>6,'July'=>7,'August'=>8,'September'=>9,'October'=>10,'November'=>11,'December'=>12];
-            $m = [];
-            if (preg_match_all('/(Wednesday|Saturday) (\d{1,2})(?:st|nd|rd|th)? (' . implode('|', array_keys($mon)) . ')(?: (\d{4}))?((?: [•·*\-]?\s?\d{1,2}){6})/u', $text($html), $mm, PREG_SET_ORDER))
-                foreach ($mm as $x) {
-                    preg_match_all('/\d{1,2}/', $x[5], $nn); $v = $okNums($nn[0]); if (!$v) continue;
-                    $y = $x[4] !== '' ? (int)$x[4] : (int)date('Y');
-                    if ($x[4] === '' && mktime(0, 0, 0, $mon[$x[3]], (int)$x[2], $y) > time() + 86400) $y--;
-                    $m[sprintf('%04d-%02d-%02d', $y, $mon[$x[3]], (int)$x[2])] = $v;
-                }
-            return $m;
+            $t = $text($html);
+            if (!preg_match('/(\d{2})\.(\d{2})\.(\d{4}).*?6\s?aus\s?49((?:\s*[•·,\-]?\s*\d{1,2}){6})/iu', $t, $m)) {
+                $GLOBALS['srcDbg'] = 'Antwort nicht auswertbar: ' . substr($t, 0, 300);
+                return [];
+            }
+            preg_match_all('/\d{1,2}/', $m[4], $nn);
+            $v = $okNums($nn[0]);
+            if (!$v) { $GLOBALS['srcDbg'] = 'Zahlen nicht auswertbar: ' . substr($t, 0, 300); return []; }
+            return [sprintf('%04d-%02d-%02d', (int)$m[3], (int)$m[2], (int)$m[1]) => $v];
         }],
-        // 4) LOTTO.de – offizielle Seite, liefert die jeweils letzte Ziehung
+        // 2) LOTTO.de – offizielle Seite, liefert die jeweils letzte Ziehung
         ['id' => 'lottode', 'name' => 'LOTTO.de (offiziell)', 'ttl' => 600, 'fn' => function () use ($get, $okNums) {
             $raw = $get('https://www.lotto.de/api/stats/entities.lotto/last', ['Accept: application/json, text/plain, */*', 'Referer: https://www.lotto.de/lotto-6aus49/lottozahlen', 'X-Requested-With: XMLHttpRequest']);
             $j = $raw !== false ? json_decode($raw, true) : null;
