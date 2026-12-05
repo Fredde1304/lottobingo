@@ -151,13 +151,33 @@ if ($in->op === 'lotto') {
 
     // ---- Automatisch eintragen: Samstage der laufenden Runde, wenn >= 2 Quellen übereinstimmen und keine widerspricht ----
     $added = []; $bingo = false;
-    if (!empty($in->apply)) {
-        $h = @fopen($file, 'c+');
-        if ($h) {
+    $h = @fopen($file, 'c+');
+    if ($h) {
             flock($h, LOCK_EX);
             $raw = stream_get_contents($h);
             $db = ($raw !== false && trim($raw) !== '') ? json_decode($raw) : null;
-            $r = (is_object($db) && isset($db->config->round) && is_object($db->config->round)) ? $db->config->round : null;
+            $changed = false;
+            // ---- Bestätigung durch die Quellen dauerhaft bei jeder Ziehung speichern (laufende + abgeschlossene Runden) ----
+            $srcMap = [];
+            foreach ($out as $src) $srcMap[$src['id']] = (array)$src['draws'];
+            $mark = function ($list) use ($srcMap, &$changed) {
+                if (!is_array($list)) return;
+                foreach ($list as $d) {
+                    if (!is_object($d) || empty($d->date) || !isset($d->numbers)) continue;
+                    $nums = array_map('intval', (array)$d->numbers); sort($nums); $key = implode(',', $nums);
+                    foreach ($srcMap as $sid => $arr) {
+                        if (!isset($arr[$d->date]) || !is_array($arr[$d->date])) continue;
+                        $ok = implode(',', $arr[$d->date]) === $key;
+                        if (!isset($d->src) || !is_object($d->src)) $d->src = new stdClass();
+                        if (!isset($d->src->$sid) || $d->src->$sid !== $ok) { $d->src->$sid = $ok; $changed = true; }
+                    }
+                }
+            };
+            if (is_object($db)) {
+                if (isset($db->config->round->draws)) $mark($db->config->round->draws);
+                if (isset($db->draws) && is_object($db->draws)) foreach ($db->draws as $ar) if (is_object($ar) && isset($ar->draws)) $mark($ar->draws);
+            }
+            $r = (!empty($in->apply) && is_object($db) && isset($db->config->round) && is_object($db->config->round)) ? $db->config->round : null;
             if ($r && (!isset($r->active) || $r->active !== false) && empty($r->ended)) {
                 $tz = new DateTimeZone('Europe/Berlin');
                 if (!isset($r->draws) || !is_array($r->draws)) $r->draws = [];
@@ -177,7 +197,9 @@ if ($in->op === 'lotto') {
                     reset($g); $key = key($g);
                     // eine Quelle reicht – wie viele übereinstimmen, zeigt die Seite bei der Ziehung an
                     $nums = array_map('intval', explode(',', $key));
-                    $r->draws[] = (object)['date' => $k, 'numbers' => $nums];
+                    $sv = new stdClass();
+                    foreach ($srcMap as $sid => $arr) if (isset($arr[$k]) && is_array($arr[$k])) $sv->$sid = (implode(',', $arr[$k]) === $key);
+                    $r->draws[] = (object)['date' => $k, 'numbers' => $nums, 'src' => $sv];
                     $added[] = ['date' => $k, 'numbers' => $nums, 'count' => $g[$key], 'total' => count($out)];
                 }
                 if ($added) {
@@ -190,12 +212,14 @@ if ($in->op === 'lotto') {
                         if ($all) { $bingo = true; break; }
                     }
                     if ($bingo) $r->ended = true;
-                    @file_put_contents($dir . '/store.bak.json', $raw);
-                    ftruncate($h, 0); rewind($h); fwrite($h, json_encode($db, JSON_UNESCAPED_UNICODE)); fflush($h);
+                    $changed = true;
                 }
             }
+            if ($changed && is_object($db)) {
+                @file_put_contents($dir . '/store.bak.json', $raw);
+                ftruncate($h, 0); rewind($h); fwrite($h, json_encode($db, JSON_UNESCAPED_UNICODE)); fflush($h);
+            }
             flock($h, LOCK_UN); fclose($h);
-        }
     }
     echo json_encode(['ok' => true, 'sources' => $out, 'added' => $added, 'bingo' => $bingo]);
     exit;
