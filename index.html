@@ -312,13 +312,16 @@ function makeDb(){
     var top=u[0],sec=u[1];
     return function(h){return h>0&&h===top?"g1":h>0&&h===sec?"g2":""};
   }
-  function srcBadge(date,numbers){
-    var src=S.lottoSrc||[];if(!date||!src.length)return "";
-    var key=numbers.slice().sort(function(a,b){return a-b}).join(","),have=[],same=[];
-    src.forEach(function(x){var n=x.draws&&x.draws[date];if(n){have.push(x.name);if(n.join(",")===key)same.push(x.name)}});
-    if(!have.length)return '<span class="srcb none" title="Keine Quelle hat diese Ziehung (mehr) im Abruf">–</span>';
-    var ok=same.length===have.length;
-    return '<span class="srcb '+(ok?"ok":"warn")+'" title="Übereinstimmung: '+esc(same.join(", ")||"keine")+'">'+(ok?"✓ ":"⚠ ")+same.length+"/"+have.length+"</span>";
+  // Abgleich einer Ziehung mit den Quellen: gespeicherte Bestätigung + aktueller Abruf
+  var SRCN={westlotto:"WestLotto",lottohessen:"LOTTO Hessen",lottode:"LOTTO.de"};
+  function srcBadge(d){
+    if(!d||!d.date)return "";
+    var key=d.numbers.slice().sort(function(a,b){return a-b}).join(","),res={};
+    if(d.src)Object.keys(d.src).forEach(function(id){if(SRCN[id])res[id]=d.src[id]===true});
+    (S.lottoSrc||[]).forEach(function(x){if(!SRCN[x.id])return;var n=x.draws&&x.draws[d.date];if(n)res[x.id]=n.join(",")===key});
+    var ids=Object.keys(res);if(!ids.length)return '<span class="srcb none" title="Noch von keiner Quelle bestätigt">–</span>';
+    var same=ids.filter(function(id){return res[id]}),ok=same.length===ids.length;
+    return '<span class="srcb '+(ok?"ok":"warn")+'" title="Bestätigt von: '+esc(same.map(function(id){return SRCN[id]}).join(", ")||"keiner")+'">'+(ok?"✓ ":"⚠ ")+same.length+"/"+ids.length+"</span>";
   }
   function loadSources(){if(!S.sess)return;post({op:"lotto"}).then(function(j){if(j.sources){S.lottoSrc=j.sources;render()}}).catch(function(){})}
   function pendingDraw(){
@@ -346,7 +349,7 @@ function makeDb(){
     var sd=function(x){if(!x)return "–";var q=x.split("-");return q[2]+"."+q[1]+"."};
     var bin='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M9 3h6l1 2h4v2H4V5h4l1-2zm-3 6h12l-1 12H7L6 9zm4 2v8h2v-8h-2zm4 0v8h2v-8h-2z"/></svg>';
     h+=ph;
-    r.forEach(function(o,pos){h+='<div class="drow"><div class="dn">'+(r.length-pos)+'.</div><div class="dd">'+sd(o.x.date)+srcBadge(o.x.date,o.x.numbers)+"</div>"+nums(o.x.numbers)+(adm?'<button class="trash" data-act="ddel" data-i="'+o.i+'" title="Ziehung löschen" aria-label="Ziehung vom '+fdate(o.x.date)+' löschen">'+bin+"</button>":"")+"</div>"});
+    r.forEach(function(o,pos){h+='<div class="drow"><div class="dn">'+(r.length-pos)+'.</div><div class="dd">'+sd(o.x.date)+srcBadge(o.x)+"</div>"+nums(o.x.numbers)+(adm?'<button class="trash" data-act="ddel" data-i="'+o.i+'" title="Ziehung löschen" aria-label="Ziehung vom '+fdate(o.x.date)+' löschen">'+bin+"</button>":"")+"</div>"});
     return h;
   }
   function rdoc(r){return S.draws.filter(function(d){return d.round===r})[0]||null}
