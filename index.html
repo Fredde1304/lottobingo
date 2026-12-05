@@ -713,8 +713,8 @@ function makeDb(){
     if(vd){
       var r=vd.results.slice().sort(function(a,b){return hits(b.numbers,vd.numbers)-hits(a.numbers,vd.numbers)||String(a.name).localeCompare(String(b.name),"de")});
       var VT=S.vtab==="pott"?"pott":"ueb";
-      h+='<div class="archbar"><div class="ai">🔒</div><div class="at"><b>Beendete Runde</b><br><span>'+esc(rname(vd.round))+' · nur Ansicht</span></div><button data-act="vback">Zur aktuellen Runde</button></div>';
-      h+='<div class="tabs"><span class="archchip">🔒 Beendet</span>'+[["ueb","Übersicht"],["pott","Pott"]].map(function(t){return '<button class="'+(VT===t[0]?"":"sec")+'" data-act="vtab" data-t="'+t[0]+'">'+t[1]+"</button>"}).join("")+'</div>';
+      h+='<div class="archbar"><div class="ai">🔒</div><div class="at"><b>Beendete Runde</b></div><button data-act="vback">Zur aktuellen Runde</button></div>';
+      h+='<div class="tabs">'+[["ueb","Übersicht"],["pott","Pott"]].map(function(t){return '<button class="'+(VT===t[0]?"":"sec")+'" data-act="vtab" data-t="'+t[0]+'">'+t[1]+"</button>"}).join("")+'</div>';
       var vdraws=vd.draws&&vd.draws.length?vd.draws:(vd.numbers.length?[{date:null,numbers:vd.numbers}]:[]);
       if(VT==="pott"){h+=potHtml(vd.round,vd.results,vdraws.length,vd.numbers,true)}
       else{
