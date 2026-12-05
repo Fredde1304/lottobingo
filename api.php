@@ -105,6 +105,20 @@ if ($in->op === 'lotto') {
                 }
             return $m;
         }],
+        // 4) LOTTO.de – offizielle Seite, liefert nur die jeweils letzte Ziehung
+        ['id' => 'lottode', 'name' => 'LOTTO.de (offiziell)', 'ttl' => 600, 'fn' => function () use ($get, $okNums) {
+            $raw = $get('https://www.lotto.de/api/stats/entities.lotto/last');
+            $j = $raw !== false ? json_decode($raw, true) : null;
+            if (!is_array($j) || !isset($j['drawDate'], $j['drawNumbersCollection']) || !is_array($j['drawNumbersCollection'])) return null;
+            $n = array_values(array_filter($j['drawNumbersCollection'], function ($x) { return isset($x['drawNumber']) && (!isset($x['drawNumberType']) || (int)$x['drawNumberType'] === 0); }));
+            usort($n, function ($a, $b) { return (isset($a['index']) ? $a['index'] : 0) - (isset($b['index']) ? $b['index'] : 0); });
+            $v = $okNums(array_map(function ($x) { return $x['drawNumber']; }, $n));
+            if (!$v) return [];
+            $d = new DateTime('@' . intdiv((int)$j['drawDate'], 1000));
+            $d->setTimezone(new DateTimeZone('Europe/Berlin'));
+            $d->modify('+2 hours'); // Mitternacht deutscher Zeit sicher dem richtigen Tag zuordnen
+            return [$d->format('Y-m-d') => $v];
+        }],
     ];
 
     $out = []; $any = false;
@@ -113,7 +127,7 @@ if ($in->op === 'lotto') {
         $c = file_exists($cf) ? json_decode((string)@file_get_contents($cf), true) : null;
         $age = is_array($c) && isset($c['t']) ? time() - $c['t'] : 1e9;
         $err = null;
-        if ($age > $src['ttl'] || ($force && $age > 60)) {
+        if ($age > $src['ttl'] || ($force && $age > 60 && $src['ttl'] <= 900)) { // das große GitHub-Archiv nicht jede Minute neu laden
             $res = null;
             try { $res = $src['fn'](); } catch (Throwable $e) { $res = null; }
             if (is_array($res)) { $c = ['t' => time(), 'draws' => $res]; @file_put_contents($cf, json_encode($c), LOCK_EX); }
@@ -123,7 +137,56 @@ if ($in->op === 'lotto') {
         $out[] = ['id' => $src['id'], 'name' => $src['name'], 't' => is_array($c) ? $c['t'] : null, 'err' => $err, 'draws' => (object)(is_array($c) ? $c['draws'] : [])];
     }
     if (!$any) fail(502, 'Keine Quelle erreichbar. Erlaubt dein Webspace Verbindungen nach außen (curl / allow_url_fopen)?');
-    echo json_encode(['ok' => true, 'sources' => $out]);
+
+    // ---- Automatisch eintragen: Samstage der laufenden Runde, wenn >= 2 Quellen übereinstimmen und keine widerspricht ----
+    $added = []; $bingo = false;
+    if (!empty($in->apply)) {
+        $h = @fopen($file, 'c+');
+        if ($h) {
+            flock($h, LOCK_EX);
+            $raw = stream_get_contents($h);
+            $db = ($raw !== false && trim($raw) !== '') ? json_decode($raw) : null;
+            $r = (is_object($db) && isset($db->config->round) && is_object($db->config->round)) ? $db->config->round : null;
+            if ($r && (!isset($r->active) || $r->active !== false) && empty($r->ended)) {
+                $tz = new DateTimeZone('Europe/Berlin');
+                if (!isset($r->draws) || !is_array($r->draws)) $r->draws = [];
+                $have = [];
+                foreach ($r->draws as $d) if (is_object($d) && isset($d->date)) $have[$d->date] = 1;
+                if (!empty($r->deadline)) { $start = new DateTime('@' . intdiv((int)$r->deadline, 1000)); $start->setTimezone($tz); }
+                else { $start = new DateTime('now', $tz); $start->modify('-84 days'); }
+                $start->setTime(12, 0);
+                while ((int)$start->format('N') !== 6) $start->modify('+1 day');
+                $today = new DateTime('now', $tz); $today->setTime(12, 0);
+                for ($d = clone $start; $d <= $today; $d->modify('+7 days')) {
+                    $k = $d->format('Y-m-d');
+                    if (isset($have[$k])) continue;
+                    $g = [];
+                    foreach ($out as $src) { $arr = (array)$src['draws']; if (isset($arr[$k]) && is_array($arr[$k])) { $key = implode(',', $arr[$k]); $g[$key] = (isset($g[$key]) ? $g[$key] : 0) + 1; } }
+                    if (count($g) !== 1) continue;
+                    reset($g); $key = key($g);
+                    if ($g[$key] < 2) continue;
+                    $nums = array_map('intval', explode(',', $key));
+                    $r->draws[] = (object)['date' => $k, 'numbers' => $nums];
+                    $added[] = ['date' => $k, 'numbers' => $nums, 'count' => $g[$key], 'total' => count($out)];
+                }
+                if ($added) {
+                    // Bingo prüfen: hat ein Spieler alle 10 Zahlen getroffen? -> Runde beenden
+                    $u = [];
+                    foreach ($r->draws as $d) if (is_object($d) && isset($d->numbers)) foreach ($d->numbers as $n) $u[(int)$n] = 1;
+                    if (isset($db->tips) && is_object($db->tips)) foreach ($db->tips as $t) {
+                        if (!is_object($t) || !isset($t->round, $t->numbers) || (int)$t->round !== (int)$r->n || count($t->numbers) !== 10) continue;
+                        $all = true; foreach ($t->numbers as $n) if (!isset($u[(int)$n])) { $all = false; break; }
+                        if ($all) { $bingo = true; break; }
+                    }
+                    if ($bingo) $r->ended = true;
+                    @file_put_contents($dir . '/store.bak.json', $raw);
+                    ftruncate($h, 0); rewind($h); fwrite($h, json_encode($db, JSON_UNESCAPED_UNICODE)); fflush($h);
+                }
+            }
+            flock($h, LOCK_UN); fclose($h);
+        }
+    }
+    echo json_encode(['ok' => true, 'sources' => $out, 'added' => $added, 'bingo' => $bingo]);
     exit;
 }
 
