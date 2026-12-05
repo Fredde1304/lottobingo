@@ -136,6 +136,10 @@ body.archview{background:#eceef1}
 body.archview .tabs{background:transparent;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 button.logout{padding:7px 12px;font-size:.88rem;border-radius:999px}.hello{font-size:1.05rem}
 .card.rejoin{border-color:var(--acc);border-width:2px}
+.tl{margin-top:14px;padding:12px 12px 8px;border-radius:12px;background:var(--bg)}
+.tlh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}.tlh b{font-size:.9rem;text-align:right}
+.tl input[type=range]{width:100%;accent-color:var(--acc);height:28px;margin:0}
+.tlt{display:flex;justify-content:space-between;font-size:.75rem;color:var(--mut)}
 .drow{display:grid;grid-template-columns:2.2rem auto minmax(0,1fr) auto;align-items:center;column-gap:0;padding:9px 2px;border-top:1px solid var(--line)}.drow:first-of-type{border-top:0}
 .dn{font-size:1.6rem;font-weight:800;line-height:1;text-align:right;color:var(--acc)}.dd{font-weight:700;font-size:.95rem;text-align:left;padding-left:30px;box-sizing:content-box;width:3.2rem;white-space:nowrap}.drow .nums{margin-left:30px}
 .drow .nums{max-width:none;gap:4px;justify-content:flex-start}.drow .nums b{flex:0 0 1.8rem;width:1.8rem;min-width:0;max-width:none;background:#0b63ce;color:#fff;border-color:#08408a;font-size:.92rem;padding:3px 0}
@@ -663,6 +667,37 @@ function makeDb(){
     if(sitting(t))return '<div class="card rejoin"><b>Du setzt aus.</b><p class="msg" style="margin:4px 0 10px">Du kannst jederzeit wieder einsteigen – du spielst dann ab der nächsten Runde mit deinen Zahlen '+nums(on)+' mit.</p><div class="row"><button data-act="rejoin">Ab nächster Runde wieder mitspielen</button></div></div>';
     return '<div class="card rejoin"><b class="in">✓ Du bist ab der nächsten Runde wieder dabei.</b><p class="msg" style="margin:4px 0 10px">Mit deinen Zahlen '+nums(on)+'</p><div class="row"><button class="sec" data-act="sitagain">Doch weiter aussetzen</button></div></div>';
   }
+  // ---------- Zeitverlauf (Schieberegler) ----------
+  function chrono(list){return list.map(function(x,i){return{x:x,i:i}}).sort(function(a,b){var da=a.x.date||"",db_=b.x.date||"";return da<db_?-1:da>db_?1:a.i-b.i}).map(function(o){return o.x})}
+  function drawnUpTo(list,k){return union(chrono(list).slice(0,k))}
+  function tlLabel(list,k){var c=chrono(list),n=c.length;if(!k)return "Vor der ersten Ziehung";var d=c[k-1].date;return "Stand nach Ziehung "+k+" von "+n+(d?" · "+fdate(d):"")+(k===n?" (aktuell)":"")}
+  function tlHtml(id,list,k){
+    if(list.length<1)return "";
+    return '<div class="tl"><div class="tlh"><span class="msg">Zeitverlauf</span><b id="'+id+'L">'+esc(tlLabel(list,k))+'</b></div><input type="range" id="'+id+'" min="0" max="'+list.length+'" step="1" value="'+k+'"><div class="tlt"><span>Start</span><span>'+list.length+'. Ziehung</span></div></div>';
+  }
+  // Spielertabelle der laufenden Runde bis Ziehung k
+  function curTable(k){
+    var me=S.ovMe,all=isAdmin()||locked(),dr=k==null?S.drawn:drawnUpTo(S.rdraws,k);
+    var ins=allP().filter(function(p){return joined(p.id)});
+    ins.sort(function(a,b){return hits(tipOf(b.id).numbers,dr)-hits(tipOf(a.id).numbers,dr)||a.name.localeCompare(b.name,"de")});
+    var pc=all&&dr.length?placeCls(ins.map(function(p){return hits(tipOf(p.id).numbers,dr)})):function(){return ""};
+    var h='<table class="ovt">';
+    ins.forEach(function(p){
+      var nn=tipOf(p.id).numbers;
+      if(all||(me&&p.id===me.id))h+='<tr class="'+pc(hits(nn,dr))+'"><td class="nm">'+sdot(p.id)+esc(p.name)+"</td><td>"+nums(nn.slice().sort(function(a,b){return a-b}),dr)+"</td></tr>";
+      else h+='<tr><td class="nm">'+sdot(p.id)+esc(p.name)+'</td><td><span class="msg">Zahlen noch verdeckt</span></td></tr>';
+    });
+    return h+"</table>";
+  }
+  // Spielertabelle einer abgeschlossenen Runde bis Ziehung k
+  function arcTable(vd,k){
+    var vlist=vd.draws&&vd.draws.length?vd.draws:[],dr=k==null||!vlist.length?vd.numbers:drawnUpTo(vlist,k);
+    var r=vd.results.slice().sort(function(a,b){return hits(b.numbers,dr)-hits(a.numbers,dr)||String(a.name).localeCompare(String(b.name),"de")});
+    var pc=placeCls(r.map(function(x){return hits(x.numbers,dr)}));
+    var h='<table class="ovt">';
+    r.forEach(function(x){h+='<tr class="'+pc(hits(x.numbers,dr))+'"><td class="nm">'+(x.id?sdot(x.id):"")+esc(x.name)+"</td><td>"+nums(x.numbers.slice().sort(function(a,b){return a-b}),dr)+"</td></tr>"});
+    return h+"</table>";
+  }
   function overviewHtml(me){
     var all=isAdmin()||locked(),ins=allP().filter(function(p){return joined(p.id)});
     ins.sort(function(a,b){return hits(tipOf(b.id).numbers,S.drawn)-hits(tipOf(a.id).numbers,S.drawn)||a.name.localeCompare(b.name,"de")});
@@ -673,14 +708,11 @@ function makeDb(){
     if(!all)h+='<p class="msg">Die Zahlen der anderen sind ab Spielbeginn sichtbar.</p>';
     if(!ins.length)h+='<p class="msg">Noch niemand.</p>';
     if(ins.length){
-      var pc=all&&S.rdraws.length?placeCls(ins.map(function(p){return hits(tipOf(p.id).numbers,S.drawn)})):function(){return ""};
-      h+='<table class="ovt">';
-      ins.forEach(function(p){
-        var nn=tipOf(p.id).numbers;
-        if(all||(me&&p.id===me.id))h+='<tr class="'+(hits(nn,S.drawn)===PICK?"bingo ":"")+pc(hits(nn,S.drawn))+'"><td class="nm">'+sdot(p.id)+esc(p.name)+"</td><td>"+nums(nn.slice().sort(function(a,b){return a-b}),S.drawn)+"</td></tr>";
-        else h+='<tr><td class="nm">'+sdot(p.id)+esc(p.name)+'</td><td><span class="msg">Zahlen noch verdeckt</span></td></tr>';
-      });
-      h+="</table>";
+      S.ovMe=me;
+      var N=S.rdraws.length;if(S.tlCur!=null&&S.tlCur>=N)S.tlCur=null;
+      var kk=S.tlCur==null?N:S.tlCur;
+      h+='<div id="ovtbl">'+curTable(S.tlCur==null?null:kk)+"</div>";
+      if(all&&N>=1)h+=tlHtml("tlr",S.rdraws,kk);
     }
     return h+"</div>";
   }
@@ -698,7 +730,7 @@ function makeDb(){
     S.carrying=true;
     todo.reduce(function(q,p){var n=oldNums(p.id).slice().sort(function(x,y){return x-y});return q.then(function(){return db.doc("tips/"+p.id).set({numbers:n,round:S.round,prev:n})})},Promise.resolve()).catch(function(){}).then(function(){S.carrying=false});
   }
-  function typing(){var ae=document.activeElement,app=document.querySelector("main");return !!(ae&&app&&app.contains(ae)&&((ae.tagName==="INPUT"&&/^(text|password|number|email|search|tel)$/.test(ae.type||"text"))||ae.tagName==="SELECT"))}
+  function typing(){var ae=document.activeElement,app=document.querySelector("main");return !!(ae&&app&&app.contains(ae)&&((ae.tagName==="INPUT"&&/^(text|password|number|email|search|tel)$/.test(ae.type||"text"))||ae.tagName==="SELECT"||(ae.tagName==="INPUT"&&ae.type==="range")))}
   function render(force){
     if(!force&&typing()){S.pendingRender=true;return}
     S.pendingRender=false;
@@ -733,10 +765,13 @@ function makeDb(){
       else{
       h+='<div class="card"><h2>Spieler in dieser Runde ('+r.length+")</h2>";
       if(!r.length)h+='<p class="msg">Niemand war dabei.</p>';
-      var pc2=placeCls(r.map(function(x){return hits(x.numbers,vd.numbers)}));
-      if(r.length)h+='<table class="ovt">';
-      r.forEach(function(x){h+='<tr class="'+(x.hits===PICK?"bingo ":"")+pc2(hits(x.numbers,vd.numbers))+'"><td class="nm">'+(x.id?sdot(x.id):"")+esc(x.name)+"</td><td>"+nums(x.numbers.slice().sort(function(a,b){return a-b}),vd.numbers)+"</td></tr>"});
-      if(r.length)h+="</table>";
+      if(r.length){
+        S.arcVd=vd;var vl=vd.draws&&vd.draws.length?vd.draws:[];
+        if(S.tlArcR!==vd.round){S.tlArcR=vd.round;S.tlArc=null}
+        var ka=S.tlArc==null?vl.length:S.tlArc;
+        h+='<div id="arctbl">'+arcTable(vd,S.tlArc==null?null:ka)+"</div>";
+        if(vl.length>=1)h+=tlHtml("tlra",vl,ka);
+      }
       h+="</div>"+'<div class="card"><h2>Ziehungen</h2>'+(S.lottoSrc&&S.lottoSrc.length?'<p class="msg" style="margin-top:-6px;font-size:.8rem">Unter dem Datum: wie viele Quellen (WestLotto, LOTTO Hessen, LOTTO.de) dieselben Zahlen melden, z. B. ✓ 3/3.</p>':"")+drawsListHtml(vd.draws&&vd.draws.length?vd.draws:(vd.numbers.length?[{date:null,numbers:vd.numbers}]:[]),false)+"</div>"+gridHtml(false,vd.numbers);
       }
     }else{
@@ -811,6 +846,8 @@ function makeDb(){
   document.addEventListener("focusout",function(){setTimeout(function(){if(!typing())document.body.classList.remove("kb")},250)});
   document.addEventListener("input",function(e){
     var i=e.target.id;
+    if(i==="tlr"){var k=+e.target.value,N=S.rdraws.length;S.tlCur=k>=N?null:k;var t=document.getElementById("ovtbl");if(t)t.innerHTML=curTable(S.tlCur==null?null:k);var l=document.getElementById("tlrL");if(l)l.textContent=tlLabel(S.rdraws,k);return}
+    if(i==="tlra"&&S.arcVd){var vl=S.arcVd.draws||[],k2=+e.target.value;S.tlArc=k2>=vl.length?null:k2;var t2=document.getElementById("arctbl");if(t2)t2.innerHTML=arcTable(S.arcVd,S.tlArc==null?null:k2);var l2=document.getElementById("tlraL");if(l2)l2.textContent=tlLabel(vl,k2);return}
     if(i==="plA")S.plA=e.target.value;else if(i==="cpOld")S.cpOld=e.target.value;else if(i==="cpNew")S.cpNew=e.target.value;else if(i==="cpNew2")S.cpNew2=e.target.value;else if(i==="peName")S.peName=e.target.value;else if(i==="pePw")S.pePw=e.target.value;else if(i==="newName")S.nameTxt=e.target.value;else if(i==="newPw")S.pwTxt=e.target.value;
     else if(i==="ln")S.ln=e.target.value;else if(i==="lpw")S.lpw=e.target.value;else if(i==="rn")S.rnTxt=e.target.value;else if(i==="nrn")S.nrTxt=e.target.value;else if(i==="nrd")S.nrDate=e.target.value;else if(i==="er")S.erTxt=e.target.value;else if(i==="dl")S.dlTxt=e.target.value;else if(i==="ddate"){S.ddate=e.target.value;var cb=document.querySelector('[data-act="dconfirm"]');if(cb)cb.disabled=!(S.dsel.length===DRAW&&S.ddate)}
   });
