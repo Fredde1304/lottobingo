@@ -117,7 +117,11 @@ body.loginview main{position:relative;z-index:1}
 .mclose{position:absolute;top:10px;right:10px;z-index:2;width:34px;height:34px;padding:0;border-radius:999px;background:var(--bg);color:var(--tx);border:1px solid var(--line);font-size:1rem}
 @keyframes mfade{from{opacity:0}to{opacity:1}}@keyframes mpop{from{transform:translateY(10px) scale(.98);opacity:0}to{transform:none;opacity:1}}
 body.modalopen{overflow:hidden}
-.drow.pend .pinfo{font-size:.9rem;line-height:1.3}.drow.pend .dn{opacity:.55}.drow.pend{background:repeating-linear-gradient(135deg,transparent 0 8px,rgba(36,87,214,.05) 8px 16px);border-radius:8px}
+.drow.pend .pinfo{font-size:.9rem;line-height:1.3}
+button.rbtn{width:40px;height:40px;padding:0;border-radius:999px;background:var(--acc);color:var(--acc-tx);display:inline-flex;align-items:center;justify-content:center;margin-left:6px;box-shadow:0 4px 12px rgba(36,87,214,.3)}
+button.rbtn.spin svg{animation:spin .8s linear infinite}button.rbtn:disabled{opacity:.8}
+.chk{font-size:.85rem;font-weight:600}.chk.run{color:var(--acc)}.chk.ok{color:var(--ok)}
+.drow.pend.flash{animation:pflash 1.2s ease-out}@keyframes pflash{0%{box-shadow:0 0 0 0 rgba(36,87,214,.5)}100%{box-shadow:0 0 0 12px rgba(36,87,214,0)}}.drow.pend .dn{opacity:.55}.drow.pend{background:repeating-linear-gradient(135deg,transparent 0 8px,rgba(36,87,214,.05) 8px 16px);border-radius:8px}
 .drow{display:grid;grid-template-columns:2.2rem auto minmax(0,1fr) auto;align-items:center;column-gap:0;padding:9px 2px;border-top:1px solid var(--line)}.drow:first-of-type{border-top:0}
 .dn{font-size:1.6rem;font-weight:800;line-height:1;text-align:right;color:var(--acc)}.dd{font-weight:700;font-size:.95rem;text-align:left;padding-left:30px;box-sizing:content-box;width:3.2rem;white-space:nowrap}.drow .nums{margin-left:30px}
 .drow .nums{max-width:none;gap:4px;justify-content:flex-start}.drow .nums b{flex:0 0 1.8rem;width:1.8rem;min-width:0;max-width:none;background:#0b63ce;color:#fff;border-color:#08408a;font-size:.92rem;padding:3px 0}
@@ -295,8 +299,11 @@ function makeDb(){
   }
   function drawsListHtml(list,adm){
     var pk=list===S.rdraws?pendingDraw():null,ph="";
-    if(pk){var q=pk.split("-"),lc=S.lastCheck?new Date(S.lastCheck).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})+" Uhr":"läuft gleich";
-      ph='<div class="drow pend"><div class="dn">'+(list.length+1)+'.</div><div class="dd">'+q[2]+"."+q[1]+'.</div><div class="pinfo"><b>Zahlen noch nicht da</b><br><span class="msg">Letzte Abfrage: '+lc+'</span></div></div>';}
+    if(pk){var q=pk.split("-"),lc=S.lastCheck?new Date(S.lastCheck).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit",second:"2-digit"})+" Uhr":"noch keine";
+      var fl=S.checkFlash&&Date.now()-S.checkFlash<4000;
+      var st=S.checking?'<span class="chk run">Frage Quellen ab …</span>':fl?'<span class="chk ok">✓ Gerade abgefragt – noch keine Zahlen</span>':'<span class="msg">Letzte Abfrage: '+lc+"</span>";
+      var ref='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M17.65 6.35A7.95 7.95 0 0 0 12 4a8 8 0 1 0 7.75 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>';
+      ph='<div class="drow pend'+(fl?" flash":"")+'"><div class="dn">'+(list.length+1)+'.</div><div class="dd">'+q[2]+"."+q[1]+'.</div><div class="pinfo"><b>Zahlen noch nicht da</b><br>'+st+'</div><button class="rbtn'+(S.checking?" spin":"")+'" data-act="pendcheck" title="Jetzt abfragen" aria-label="Zahlen jetzt abfragen"'+(S.checking?" disabled":"")+">"+ref+"</button></div>";}
     if(!list.length)return ph||'<p class="msg">Noch keine Ziehung.</p>';
     var r=list.map(function(x,i){return{x:x,i:i}}).sort(function(a,b){return (a.x.date||"")<(b.x.date||"")?1:(a.x.date||"")>(b.x.date||"")?-1:b.i-a.i}),h="";
     var sd=function(x){if(!x)return "–";var q=x.split("-");return q[2]+"."+q[1]+"."};
@@ -817,6 +824,14 @@ function makeDb(){
       return;
     }
     if(a==="lottonow"){importLotto(true);return}
+    if(a==="pendcheck"){
+      if(S.checking||S.autoBusy)return;
+      S.checking=true;render(true);
+      post({op:"lotto",force:true,apply:true}).then(function(j){S.lastCheck=Date.now();if(j.sources)S.lottoSrc=j.sources;if(j.added&&j.added.length)return db.reload()})
+        .catch(function(){S.lastCheck=Date.now()})
+        .then(function(){S.checking=false;S.checkFlash=Date.now();render(true);setTimeout(function(){render()},4100)});
+      return;
+    }
     if(a==="manopen"){S.manOpen=!S.manOpen;S.manAnim=S.manOpen;if(!S.manOpen)S.dsel=[];render();return}
     if(a==="lottosug"){if(isAdmin())takeSug(b.dataset.d,b.dataset.k);return}
     if(a==="gopot"){if(isAdmin())S.tab="pott";else S.ptab="pott";render();return}
