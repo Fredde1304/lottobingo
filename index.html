@@ -280,6 +280,22 @@ select:focus,input[type=text]:focus,input[type=password]:focus{outline:none;bord
 .badge{background:linear-gradient(135deg,var(--acc),var(--acc2))}
 /* Statuspunkte bleiben rot/grün wie gewünscht, zusätzlich mit klarer Kontur */
 .sdot{box-shadow:0 0 0 2px var(--card) !important;outline:1px solid rgba(0,0,0,.08)}
+
+/* Übersicht: Breiten für schmale Handys optimiert */
+.ovt td.nm{width:1%;white-space:nowrap;padding:8px 6px 8px 4px !important;font-size:.95rem}
+.ovt td.nm .sdot{width:9px;height:9px;margin-right:6px;vertical-align:middle}
+.ovt td.nm .nmt{display:inline-block;max-width:6.5rem;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+.ovt td:last-child{padding-right:0}
+.ovt .nums{gap:3px}
+.ovt .nums b{font-size:.92rem;padding:5px 0;min-width:0}
+@media (max-width:430px){
+  .ovt td.nm{font-size:.88rem;padding-right:5px !important}
+  .ovt td.nm .nmt{max-width:4.4rem}
+  .ovt td.nm .sdot{width:8px;height:8px;margin-right:4px}
+  .ovt .nums{gap:2px}
+  .ovt .nums b{font-size:.84rem;padding:5px 0;border-radius:8px}
+}
+@media (max-width:380px){.ovt td.nm .nmt{max-width:3.6rem}.ovt .nums b{font-size:.8rem}}
 </style>
 </head>
 <body>
@@ -834,12 +850,12 @@ function makeDb(){
     var h='<table class="ovt">';
     ins.forEach(function(p){
       var nn=tipOf(p.id).numbers;
-      if(all||(me&&p.id===me.id))h+='<tr class="'+pc(hits(nn,dr))+'"><td class="nm">'+sdot(p.id)+esc(p.name)+"</td><td>"+nums(nn.slice().sort(function(a,b){return a-b}),dr)+"</td></tr>";
-      else h+='<tr><td class="nm">'+sdot(p.id)+esc(p.name)+'</td><td><span class="msg">✓ dabei · Zahlen noch verdeckt</span></td></tr>';
+      if(all||(me&&p.id===me.id))h+='<tr class="'+pc(hits(nn,dr))+'"><td class="nm">'+sdot(p.id)+'<span class="nmt">'+esc(p.name)+"</span>"+"</td><td>"+nums(nn.slice().sort(function(a,b){return a-b}),dr)+"</td></tr>";
+      else h+='<tr><td class="nm">'+sdot(p.id)+'<span class="nmt">'+esc(p.name)+"</span>"+'</td><td><span class="msg">✓ dabei · Zahlen noch verdeckt</span></td></tr>';
     });
     rest.forEach(function(p){
       var t=tipOf(p.id);
-      h+='<tr class="notin"><td class="nm">'+sdot(p.id)+esc(p.name)+'</td><td><span class="msg">'+(sitting(t)?"setzt aus":"noch keine Zahlen")+"</span></td></tr>";
+      h+='<tr class="notin"><td class="nm">'+sdot(p.id)+'<span class="nmt">'+esc(p.name)+"</span>"+'</td><td><span class="msg">'+(sitting(t)?"setzt aus":"noch keine Zahlen")+"</span></td></tr>";
     });
     return h+"</table>";
   }
@@ -849,7 +865,7 @@ function makeDb(){
     var r=vd.results.slice().sort(function(a,b){return hits(b.numbers,vd.numbers)-hits(a.numbers,vd.numbers)||String(a.name).localeCompare(String(b.name),"de")});
     var pc=placeCls(r.map(function(x){return hits(x.numbers,dr)}));
     var h='<table class="ovt">';
-    r.forEach(function(x){h+='<tr class="'+pc(hits(x.numbers,dr))+'"><td class="nm">'+(x.id?sdot(x.id):"")+esc(x.name)+"</td><td>"+nums(x.numbers.slice().sort(function(a,b){return a-b}),dr)+"</td></tr>"});
+    r.forEach(function(x){h+='<tr class="'+pc(hits(x.numbers,dr))+'"><td class="nm">'+(x.id?sdot(x.id):"")+'<span class="nmt">'+esc(x.name)+"</span>"+"</td><td>"+nums(x.numbers.slice().sort(function(a,b){return a-b}),dr)+"</td></tr>"});
     return h+"</table>";
   }
   // ---------- Archiv: alle abgeschlossenen Runden auf einen Blick ----------
