@@ -726,7 +726,6 @@ function makeDb(){
     h+="</table></div>";
     }
     var reld=!!S.rel["r"+round];
-    if(part==="view"&&isAdmin()&&!reld)return h+'<div class="card"><h2>Wer zahlt an wen</h2><p class="msg">Noch nicht für die Spieler freigegeben. Einteilen und Freigeben unter <b>Abrechnung</b>.</p></div>';
     if(!adm&&!reld){return h+'<div class="card"><h2>Wer zahlt an wen</h2><p class="msg">Wird hier angezeigt, sobald der Admin festgelegt hat, wer an wen wie viel zahlt.</p></div>'}
     var T=potTransfers(P.rows,round),man=S.pot.mode==="manual",cash=S.pot.mode==="cash",pd=(S.paid["r"+round])||{},paidN=0;
     var row=function(t,ctl){
@@ -937,7 +936,7 @@ function makeDb(){
       h+='<div class="archbar"><div class="ai">🔒</div><div class="at"><b>Beendete Runde</b><br><b style="font-weight:600;opacity:.9">'+esc(rname(vd.round))+'</b></div><button data-act="vback">'+(S.fromArch?"← Archiv":"Zur aktuellen Runde")+'</button></div>';
       h+='<div class="tabs">'+[["ueb","Übersicht"],["pott","Pott"]].map(function(t){return '<button class="'+(VT===t[0]?"":"sec")+'" data-act="vtab" data-t="'+t[0]+'">'+t[1]+"</button>"}).join("")+'</div>';
       var vdraws=vd.draws&&vd.draws.length?vd.draws:(vd.numbers.length?[{date:null,numbers:vd.numbers}]:[]);
-      if(VT==="pott"){h+=potHtml(vd.round,vd.results,vdraws.length,vd.numbers,true)}
+      if(VT==="pott"){h+=potHtml(vd.round,vd.results,vdraws.length,vd.numbers,true,"view")}
       else{
       h+='<div class="card"><h2>Spieler in dieser Runde ('+r.length+")</h2>";
       if(!r.length)h+='<p class="msg">Niemand war dabei.</p>';
@@ -988,7 +987,7 @@ function makeDb(){
         if(adm){
           h+=T==="spieler"?ad[1]:(S.active?newCard:startCard)+roundsListHtml();
         }else if(T==="runde"){h+=drawPage()}
-        else if(T==="pott"){h+=S.active?curPotHtml():none}
+        else if(T==="pott"){h+=S.active?curPotHtml("view"):none}
         else if(T==="arch"){h+=archiveHtml()}
         else if(T==="einst"){h+=settingsHtml()}
         else if(T==="abr"){
