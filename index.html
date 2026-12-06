@@ -699,14 +699,14 @@ function makeDb(){
     if(!adm&&!reld){return h+'<div class="card"><h2>Wer zahlt an wen</h2><p class="msg">Wird hier angezeigt, sobald der Admin festgelegt hat, wer an wen wie viel zahlt.</p></div>'}
     var T=potTransfers(P.rows,round),man=S.pot.mode==="manual",cash=S.pot.mode==="cash",pd=(S.paid["r"+round])||{},paidN=0;
     var row=function(t,ctl){
-      var k=t.f+">"+t.t+":"+t.a,kf=k+"|f",got=!!pd[k],sent=!!pd[kf],mine=(t.f===mid||t.t===mid);if(got)paidN++;
+      var k=t.f+">"+t.t+":"+t.a,v=pd[k]||pd[k+"|f"],done=!!v,mine=(t.f===mid||t.t===mid);if(done)paidN++;
+      var who=typeof v==="string"&&v!=="1"?(v===mid?"dir":pname(v)):"";
       var txt=t.f===mid?"<b>Du</b> → <b>"+esc(t.tn)+"</b>":t.t===mid?"<b>"+esc(t.fn)+"</b> → <b>dich</b>":"<b>"+esc(t.fn)+"</b> → <b>"+esc(t.tn)+"</b>";
-      var cb=function(key,to,lab,on){return '<label><input type="checkbox" data-paid="'+esc(key)+'" data-r="'+round+'"'+(to?' data-to="'+esc(to)+'"':"")+(on?" checked":"")+"> "+lab+"</label>"};
-      var st='<span class="pst">'+(sent?'<span class="in">✓ bezahlt</span>':'<span class="pend">offen</span>')+" · "+(got?'<span class="in">✓ erhalten</span>':'<span class="pend">nicht bestätigt</span>')+"</span>";
-      var r='<div class="tr'+(got?" done":"")+(mine?" mine":"")+'"><span>'+txt+"<br>"+st+'</span><span class="row" style="flex-wrap:nowrap;gap:10px"><b class="amt">'+eur(t.a)+"</b>";
-      if(ctl)r+=cb(k,null,"erhalten",got)+(man?'<button class="trash" data-act="pldel" data-r="'+round+'" data-i="'+t.i+'" title="Zahlung entfernen" aria-label="Zahlung entfernen">✕</button>':"");
-      else if(t.t===mid)r+=cb(k,t.t,"erhalten",got);
-      else if(t.f===mid)r+=cb(kf,t.f,"bezahlt",sent);
+      var st='<span class="pst">'+(done?'<span class="in">✓ bezahlt</span>'+(who?' <span class="msg">– bestätigt von '+esc(who)+"</span>":""):'<span class="pend">offen</span>')+"</span>";
+      var cb='<label><input type="checkbox" data-paid="'+esc(k)+'" data-r="'+round+'"'+(ctl?"":' data-to="'+esc(mid)+'"')+(done?" checked":"")+"> bezahlt</label>";
+      var r='<div class="tr'+(done?" done":"")+(mine?" mine":"")+'"><span>'+txt+"<br>"+st+'</span><span class="row" style="flex-wrap:nowrap;gap:10px"><b class="amt">'+eur(t.a)+"</b>";
+      if(ctl)r+=cb+(man?'<button class="trash" data-act="pldel" data-r="'+round+'" data-i="'+t.i+'" title="Zahlung entfernen" aria-label="Zahlung entfernen">✕</button>':"");
+      else if(mine)r+=cb;
       return r+"</span></div>";
     };
     // ---------- Spieleransicht ----------
@@ -993,7 +993,7 @@ function makeDb(){
     if(e.target.dataset&&e.target.dataset.paid!=null){
       if(!db||!(isAdmin()||(e.target.dataset.to&&e.target.dataset.to===myId()))){e.target.checked=!e.target.checked;return}
       var rk="r"+e.target.dataset.r,k=e.target.dataset.paid,m=JSON.parse(JSON.stringify(S.paid||{}));m[rk]=m[rk]||{};
-      if(e.target.checked)m[rk][k]=true;else delete m[rk][k];S.paid=m;render();db.doc("config/paid").set({m:m}).catch(fail);return}
+      if(e.target.checked)m[rk][k]=myId()||true;else{delete m[rk][k];delete m[rk][k+"|f"]}S.paid=m;render();db.doc("config/paid").set({m:m}).catch(fail);return}
     if(e.target.id==="plF"){S.plF=e.target.value;S.plA="";try{e.target.blur()}catch(x){}render(true);return}
     if(e.target.id==="plT"){S.plT=e.target.value;S.plA="";try{e.target.blur()}catch(x){}render(true);return}
     if(e.target.id==="potMode"&&isAdmin()){S.pot.mode=e.target.value;render();savePot({mode:e.target.value}).catch(fail);return}
