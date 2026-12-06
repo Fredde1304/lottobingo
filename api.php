@@ -56,10 +56,21 @@ if ($in->op === 'lotto') {
         return false;
     };
     $okNums = function ($v) { $v = array_values(array_unique(array_map('intval', $v))); sort($v); if (count($v) !== 6) return null; foreach ($v as $n) if ($n < 1 || $n > 49) return null; return $v; };
-    $text = function ($html) {
-        $t = preg_replace('/<(script|style)\b.*?<\/\1>/is', ' ', $html);
+    // Text aus HTML gewinnen – robust gegen ISO-8859-1-Seiten (sonst bleibt bei Umlauten leerer Text übrig)
+    $utf8 = function ($s) {
+        $s = (string)$s;
+        if (function_exists('mb_check_encoding') && mb_check_encoding($s, 'UTF-8')) return $s;
+        if (function_exists('mb_convert_encoding')) return mb_convert_encoding($s, 'UTF-8', 'ISO-8859-1');
+        if (function_exists('iconv')) { $r = @iconv('ISO-8859-1', 'UTF-8//IGNORE', $s); if ($r !== false) return $r; }
+        return preg_replace('/[\x80-\xFF]/', ' ', $s);
+    };
+    $text = function ($html, $keepScripts = false) use ($utf8) {
+        $t = $utf8($html);
+        if (!$keepScripts) { $x = preg_replace('/<(script|style)\b.*?<\/\1>/is', ' ', $t); if ($x !== null) $t = $x; }
         $t = html_entity_decode(strip_tags(str_replace('<', ' <', $t)), ENT_QUOTES, 'UTF-8');
-        return preg_replace('/\s+/u', ' ', $t);
+        $x = preg_replace('/\s+/u', ' ', $t);
+        if ($x === null) $x = preg_replace('/\s+/', ' ', $t);
+        return trim((string)$x);
     };
     $force = !empty($in->force);
 
@@ -68,10 +79,15 @@ if ($in->op === 'lotto') {
         ['id' => 'westlotto', 'name' => 'WestLotto (offiziell)', 'ttl' => 600, 'fn' => function () use ($get, $okNums, $text) {
             $html = $get('https://www.westlotto.com/wlinfo/WL_InfoService?client=rn&gruppe=Gewinnzahlen&spielart=LOTTO&tpx=teaser');
             if ($html === false) return null;
+            $rx = '/(\d{2})\.(\d{2})\.(\d{4}).*?6\s?aus\s?49((?:\s*[•·,\-]?\s*\d{1,2}){6})/iu';
             $t = $text($html);
-            if (!preg_match('/(\d{2})\.(\d{2})\.(\d{4}).*?6\s?aus\s?49((?:\s*[•·,\-]?\s*\d{1,2}){6})/iu', $t, $m)) {
-                $GLOBALS['srcDbg'] = 'Antwort nicht auswertbar: ' . substr($t, 0, 300);
-                return [];
+            if (!preg_match($rx, $t, $m)) {
+                $t = $text($html, true); // falls die Zahlen per Skript eingebettet sind
+                $t = str_replace(['\\n', '\\t', '\\"', "\\'"], ' ', $t);
+                if (!preg_match($rx, $t, $m)) {
+                    $GLOBALS['srcDbg'] = 'Antwort nicht auswertbar (' . strlen($html) . ' Byte): ' . substr($t !== '' ? $t : preg_replace('/\s+/', ' ', $utf8($html)), 0, 300);
+                    return [];
+                }
             }
             preg_match_all('/\d{1,2}/', $m[4], $nn);
             $v = $okNums($nn[0]);
