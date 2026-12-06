@@ -864,7 +864,7 @@ function makeDb(){
   }
   // Spielertabelle der laufenden Runde bis Ziehung k
   function curTable(k){
-    var me=S.ovMe,all=isAdmin()||locked(),dr=k==null?S.drawn:drawnUpTo(S.rdraws,k);
+    var me=S.ovMe,all=locked(),dr=k==null?S.drawn:drawnUpTo(S.rdraws,k);
     var pre=S.active&&!locked();
     var ins=allP().filter(function(p){return joined(p.id)});
     var rest=pre?allP().filter(function(p){return !joined(p.id)}).sort(function(a,b){return a.name.localeCompare(b.name,"de")}):[];
@@ -912,7 +912,7 @@ function makeDb(){
   }
   function sdShort(x){var q=x.split("-");return q[2]+"."+q[1]+"."+q[0].slice(2)}
   function overviewHtml(me){
-    var all=isAdmin()||locked(),ins=allP().filter(function(p){return joined(p.id)});
+    var all=locked(),ins=allP().filter(function(p){return joined(p.id)});
     ins.sort(function(a,b){return hits(tipOf(b.id).numbers,S.drawn)-hits(tipOf(a.id).numbers,S.drawn)||a.name.localeCompare(b.name,"de")});
     var h=rejoinHtml(me);
     if(S.ended)h+='<div class="card"><b class="rtitle">'+esc(rname(S.round))+'</b><p class="msg" style="margin:4px 0 0">Die Runde ist beendet, Änderungen sind nicht mehr möglich.</p></div>';
@@ -922,7 +922,7 @@ function makeDb(){
     if(!all)h+='<p class="msg">Die Zahlen der anderen sind ab Spielbeginn sichtbar.</p>';
     if(!ins.length&&!preS)h+='<p class="msg">Noch niemand.</p>';
     if(ins.length||preS){
-      S.ovMe=me;
+      S.ovMe=me||profMe();
       var N=S.rdraws.length;if(S.tlCur!=null&&S.tlCur>=N)S.tlCur=null;
       var kk=S.tlCur==null?N:S.tlCur;
       h+='<div id="ovtbl">'+curTable(S.tlCur==null?null:kk)+"</div>";
@@ -1009,7 +1009,7 @@ function makeDb(){
         return h+'<p class="msg">Name der neuen Runde:</p><div class="row"><input type="text" id="nrn" maxlength="50" placeholder="z. B. Dezember" value="'+esc(S.nrTxt)+'"></div><p class="msg" style="margin-top:12px">Startdatum (Spielbeginn / Tippabgabe bis):</p><div class="row"><select id="nrd" style="max-width:300px">'+(function(){var o="",d=new Date(nextSunday19()),nx=ymd(d);d.setDate(d.getDate()+7*8);for(var i=0;i<8+1+26;i++){var k=ymd(d),v=k+"T19:25";o+='<option value="'+v+'"'+(v===S.nrDate?" selected":"")+">"+fdate(k)+", 19:25 Uhr"+(k===nx?" (nächster Samstag)":k<nx?" (vergangen)":"")+"</option>";d.setDate(d.getDate()-7)}return o})()+'</select></div>'+(S.active?'<p class="msg">Die aktuelle Runde wird archiviert.</p>':"")+'<div class="row" style="margin-top:12px"><button data-act="newround">Runde starten</button><button class="sec" data-act="newcancel">Abbrechen</button></div></div>';
       }
       var newCard=newForm(),startCard=newCard;
-      var ov=overviewHtml(me)+'<div class="card"><h2>Ziehungen</h2>'+(S.lottoSrc&&S.lottoSrc.length?'<p class="msg" style="margin-top:-6px;font-size:.8rem">Unter dem Datum: wie viele Quellen (LOTTO Bayern, LOTTO Hessen, LOTTO.de) dieselben Zahlen melden, z. B. ✓ 3/3.</p>':"")+drawsListHtml(S.rdraws,isAdmin()&&S.active&&!S.ended)+(isAdmin()&&S.active&&!S.ended&&freeSaturdays().length?'<div class="row" style="margin-top:10px"><button class="sec admbtn" data-act="manopen">✎ Ziehung manuell eintragen</button></div>':"")+"</div>"+gridHtml(false);
+      var ov=overviewHtml(me)+'<div class="card"><h2>Ziehungen</h2>'+(S.lottoSrc&&S.lottoSrc.length?'<p class="msg" style="margin-top:-6px;font-size:.8rem">Unter dem Datum: wie viele Quellen (LOTTO Bayern, LOTTO Hessen, LOTTO.de) dieselben Zahlen melden, z. B. ✓ 3/3.</p>':"")+drawsListHtml(S.rdraws,false)+"</div>"+gridHtml(false);
       function drawPage(){
         var tm=function(t){return t?new Date(t*1000).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+" Uhr":"–"};
         var ai='<div class="card"><h2>Automatischer Abruf</h2>';
@@ -1037,7 +1037,7 @@ function makeDb(){
         var admT={runde:"Ziehung",spieler:"Spieler",runden:"Runden",abr:"Abrechnung"}[T];
         if(admT)h+='<div class="admhead">⚙︎ Admin · '+admT+"</div>";
         if(adm){
-          h+=T==="spieler"?ad[1]:(S.active?newCard:startCard)+roundsListHtml()+(S.active?'<div class="card adminonly"><h2>Benachrichtigen</h2><p class="msg" style="margin-top:0">Schickt allen Spielern, die bei der aktuellen Runde nicht dabei sind und im Profil Benachrichtigungen eingeschaltet haben, eine E-Mail mit dem Link zum Mitmachen. Passiert beim Start einer neuen Runde automatisch.</p><div class="row"><button class="sec admbtn" data-act="notifynow">📧 Jetzt benachrichtigen</button></div></div>':"");
+          h+=T==="spieler"?ad[1]:(S.active?newCard:startCard)+roundsListHtml()+(S.active?'<div class="card adminonly"><h2>Ziehungen der aktuellen Runde</h2><div class="aotag">🔒 Nur für Admins sichtbar</div>'+drawsListHtml(S.rdraws,!S.ended)+(!S.ended&&freeSaturdays().length?'<div class="row" style="margin-top:10px"><button class="sec admbtn" data-act="manopen">✎ Ziehung manuell eintragen</button></div>':"")+(S.ended?'<p class="msg">Die Runde ist beendet. Zum Ändern der Ziehungen die Runde oben wieder starten.</p>':"")+'</div>':"")+(S.active?'<div class="card adminonly"><h2>Benachrichtigen</h2><p class="msg" style="margin-top:0">Schickt allen Spielern, die bei der aktuellen Runde nicht dabei sind und im Profil Benachrichtigungen eingeschaltet haben, eine E-Mail mit dem Link zum Mitmachen. Passiert beim Start einer neuen Runde automatisch.</p><div class="row"><button class="sec admbtn" data-act="notifynow">📧 Jetzt benachrichtigen</button></div></div>':"");
         }else if(T==="runde"){h+=drawPage()}
         else if(T==="pott"){h+=S.active?curPotHtml("view"):none}
         else if(T==="arch"){h+=archiveHtml()}
