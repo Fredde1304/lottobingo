@@ -296,6 +296,16 @@ select:focus,input[type=text]:focus,input[type=password]:focus{outline:none;bord
   .ovt .nums b{font-size:.84rem;padding:5px 0;border-radius:8px}
 }
 @media (max-width:380px){.ovt td.nm .nmt{max-width:3.6rem}.ovt .nums b{font-size:.8rem}}
+
+/* Einheitliche Zahlenkugeln: Spielerzahlen und Ziehungen gleich groß und gleich geformt */
+:root{--ball:1.9rem;--ballfs:.92rem;--ballr:9px}
+@media (max-width:430px){:root{--ball:1.45rem;--ballfs:.84rem;--ballr:7px}}
+@media (max-width:380px){:root{--ball:1.32rem;--ballfs:.78rem;--ballr:6px}}
+.ovt .nums,.drow .nums{gap:3px !important;justify-content:flex-start !important;flex-wrap:nowrap}
+@media (max-width:430px){.ovt .nums,.drow .nums{gap:2px !important}}
+.ovt .nums b,.drow .nums b{flex:0 0 var(--ball) !important;width:var(--ball) !important;min-width:0 !important;max-width:none !important;height:calc(var(--ball) + 2px);line-height:calc(var(--ball) + 0px);padding:0 !important;font-size:var(--ballfs) !important;border-radius:var(--ballr) !important;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+.drow .nums b{box-shadow:inset 0 0 0 1px #fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .drow .nums b{box-shadow:none}}
 </style>
 </head>
 <body>
