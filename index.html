@@ -310,6 +310,13 @@ select:focus,input[type=text]:focus,input[type=password]:focus{outline:none;bord
 /* Namen vollständig zeigen: lange Namen brechen in eine zweite Zeile um statt „…“ */
 .ovt td.nm{white-space:normal !important;line-height:1.2}
 .ovt td.nm .nmt{display:inline !important;max-width:none !important;overflow:visible !important;text-overflow:clip !important;overflow-wrap:normal;word-break:normal}
+
+/* Übersicht: Status über dem Namen, Zahlen so breit wie möglich */
+.ovt td.nm{vertical-align:middle}
+.ovt td.nm .ost{display:flex;align-items:center;gap:4px;font-size:.68rem;font-weight:600;color:var(--mut);line-height:1;margin-bottom:3px;white-space:nowrap}
+.ovt td.nm .ost .sdot{width:7px !important;height:7px !important;margin:0 !important}
+.ovt td.nm .nmt{font-weight:700;display:block !important}
+@media (max-width:480px){:root{--ball:clamp(1.25rem,calc((100vw - 152px) / 10),2.1rem);--ballfs:clamp(.76rem,calc((100vw - 152px) / 28),.95rem);--ballr:7px}}
 </style>
 </head>
 <body>
@@ -426,6 +433,7 @@ function makeDb(){
   function pingOff(){var id=myId();if(!id)return;var body=JSON.stringify({op:"ping",id:id,off:true});try{if(navigator.sendBeacon&&navigator.sendBeacon("api.php",new Blob([body],{type:"text/plain"})))return}catch(e){}try{fetch("api.php",{method:"POST",headers:{"Content-Type":"application/json"},body:body,keepalive:true})}catch(e){}}
   function loadOnline(){return post({op:"online"}).then(function(j){var o=j.online||{},sg=JSON.stringify(o);if(sg!==S.onSig){S.onSig=sg;S.online=o;S.onNow=j.now;S.onDelta=Date.now()/1000-j.now;render()}}).catch(function(){})}
   function isOnline(id){var o=S.online[id];if(!o)return false;var now=Date.now()/1000-(S.onDelta||0);return !o.off&&now-o.t<13}
+  function ostat(id){if(!id)return "";var on=isOnline(id);return '<div class="ost'+(on?" on":"")+'">'+sdot(id)+"<span>"+(on?"online":"offline")+"</span></div>"}
   function sdot(id){var on=isOnline(id);return '<span class="sdot '+(on?"on":"off")+'" title="'+(on?"online":"offline")+'" aria-label="'+(on?"online":"offline")+'"></span>'}
   function onStat(id){
     var o=S.online[id];if(!o)return '<span class="pend">noch nie</span>';
@@ -866,12 +874,12 @@ function makeDb(){
     var h='<table class="ovt">';
     ins.forEach(function(p){
       var nn=tipOf(p.id).numbers;
-      if(all||(me&&p.id===me.id))h+='<tr class="'+pc(hits(nn,dr))+'"><td class="nm">'+sdot(p.id)+'<span class="nmt">'+esc(p.name)+"</span>"+"</td><td>"+nums(nn.slice().sort(function(a,b){return a-b}),dr)+"</td></tr>";
-      else h+='<tr><td class="nm">'+sdot(p.id)+'<span class="nmt">'+esc(p.name)+"</span>"+'</td><td><span class="msg">✓ dabei · Zahlen noch verdeckt</span></td></tr>';
+      if(all||(me&&p.id===me.id))h+='<tr class="'+pc(hits(nn,dr))+'"><td class="nm">'+ostat(p.id)+'<span class="nmt">'+esc(p.name)+"</span>"+"</td><td>"+nums(nn.slice().sort(function(a,b){return a-b}),dr)+"</td></tr>";
+      else h+='<tr><td class="nm">'+ostat(p.id)+'<span class="nmt">'+esc(p.name)+"</span>"+'</td><td><span class="msg">✓ dabei · Zahlen noch verdeckt</span></td></tr>';
     });
     rest.forEach(function(p){
       var t=tipOf(p.id);
-      h+='<tr class="notin"><td class="nm">'+sdot(p.id)+'<span class="nmt">'+esc(p.name)+"</span>"+'</td><td><span class="msg">'+(sitting(t)?"setzt aus":"noch keine Zahlen")+"</span></td></tr>";
+      h+='<tr class="notin"><td class="nm">'+ostat(p.id)+'<span class="nmt">'+esc(p.name)+"</span>"+'</td><td><span class="msg">'+(sitting(t)?"setzt aus":"noch keine Zahlen")+"</span></td></tr>";
     });
     return h+"</table>";
   }
@@ -881,7 +889,7 @@ function makeDb(){
     var r=vd.results.slice().sort(function(a,b){return hits(b.numbers,vd.numbers)-hits(a.numbers,vd.numbers)||String(a.name).localeCompare(String(b.name),"de")});
     var pc=placeCls(r.map(function(x){return hits(x.numbers,dr)}));
     var h='<table class="ovt">';
-    r.forEach(function(x){h+='<tr class="'+pc(hits(x.numbers,dr))+'"><td class="nm">'+(x.id?sdot(x.id):"")+'<span class="nmt">'+esc(x.name)+"</span>"+"</td><td>"+nums(x.numbers.slice().sort(function(a,b){return a-b}),dr)+"</td></tr>"});
+    r.forEach(function(x){h+='<tr class="'+pc(hits(x.numbers,dr))+'"><td class="nm">'+ostat(x.id)+'<span class="nmt">'+esc(x.name)+"</span>"+"</td><td>"+nums(x.numbers.slice().sort(function(a,b){return a-b}),dr)+"</td></tr>"});
     return h+"</table>";
   }
   // ---------- Archiv: alle abgeschlossenen Runden auf einen Blick ----------
