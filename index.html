@@ -632,7 +632,7 @@ function makeDb(){
     }else if(joined(me.id)){
       h+='<p><span class="in">Du bist dabei.</span></p><p>'+nums(t.numbers,S.drawn)+'</p><p class="msg">Wenn du nichts machst, spielst du mit diesen Zahlen mit – auch in den nächsten Runden.</p><div class="row"><button data-act="pickcur">Zahlen ändern</button><button class="sec" data-act="picknew">Neue Zahlen</button><button class="del" data-act="clearmine">Aussetzen</button></div>';
     }else{
-      h+='<p class="out">'+(sitting(t)?"Du setzt aus – auch in den nächsten Runden, bis du wieder Zahlen abgibst.":"Du bist in dieser Runde nicht dabei.")+'</p>';
+      h+=sitting(t)?'<div class="sitbadge" style="margin:0 0 12px">Du setzt aus – auch in den nächsten Runden, bis du wieder Zahlen abgibst.</div>':'<p class="out">Du bist in dieser Runde nicht dabei.</p>';
       if(on)h+='<p class="msg">Deine alten Zahlen:</p><p>'+nums(on)+'</p><div class="row"><button data-act="joinold">Mit alten Zahlen mitspielen</button><button class="sec" data-act="pickold">Alte Zahlen ändern</button><button class="sec" data-act="picknew">Neue Zahlen</button></div>';
       else h+='<div class="row"><button data-act="picknew">Zahlen wählen</button></div>';
     }
