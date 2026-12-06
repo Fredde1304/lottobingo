@@ -185,6 +185,8 @@ button.admbtn{border-color:#d6a756;color:#8a5a00;font-weight:700}
 .card.adminonly h2::before{background:linear-gradient(180deg,#d99a2b,#b7791f)}
 .aotag{display:inline-block;font-size:.74rem;font-weight:800;color:#8a5a00;background:rgba(245,158,11,.18);border:1px solid rgba(180,120,20,.35);border-radius:999px;padding:3px 10px;margin:-4px 0 12px}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .aotag{color:#f2c46d}:root:not([data-theme="light"]) .card.adminonly{border-color:#a8792a}}
+.nextinfo{margin-top:8px;padding:8px 12px;border-radius:12px;background:#fff8ec;color:#7a4300;border:1px solid #f0c27a;font-weight:650;font-size:.92rem}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .nextinfo{background:#2e2312;color:#ffd08a;border-color:#a8792a}}
 .drow{display:grid;grid-template-columns:2.2rem auto minmax(0,1fr) auto;align-items:center;column-gap:0;padding:9px 2px;border-top:1px solid var(--line)}.drow:first-of-type{border-top:0}
 .dn{font-size:1.6rem;font-weight:800;line-height:1;text-align:right;color:var(--acc)}.dd{font-weight:700;font-size:.95rem;text-align:left;padding-left:30px;box-sizing:content-box;width:3.2rem;white-space:nowrap}.drow .nums{margin-left:30px}
 .drow .nums{max-width:none;gap:4px;justify-content:flex-start}.drow .nums b{flex:0 0 1.8rem;width:1.8rem;min-width:0;max-width:none;background:#0b63ce;color:#fff;border-color:#08408a;font-size:.92rem;padding:3px 0}
@@ -607,7 +609,7 @@ function makeDb(){
     var lk=locked(),t=tipOf(me.id),on=oldNums(me.id),h='<div class="card"><h2>Meine Zahlen</h2>';
     if(S.ended)h+='<p class="msg">Die Runde ist beendet, Änderungen sind nicht mehr möglich.</p>';else if(S.deadline)h+='<p class="msg">'+(lk?"Spielbeginn war "+fmt(S.deadline)+", Tipps sind gesperrt.":"Tippen und Ändern möglich bis "+fmt(S.deadline))+"</p>";
     if(lk){
-      h+=joined(me.id)?'<p><span class="in">Du bist dabei.</span></p><p>'+nums(t.numbers,S.drawn)+"</p>":'<p class="out">Du bist in dieser Runde nicht dabei.</p>';
+      h+=joined(me.id)?'<p><span class="in">Du bist dabei.</span></p><p>'+nums(t.numbers,S.drawn)+"</p>"+(t.sitnext?'<div class="nextinfo">Ab der nächsten Runde setzt du aus.</div><div class="row" style="margin-top:8px"><button class="sec" data-act="unsitnext">Doch weiter mitspielen</button></div>':'<p class="msg" style="margin-bottom:6px">In dieser Runde bist du fest dabei. Möchtest du bei der nächsten Runde nicht mehr mitspielen?</p><div class="row"><button class="del" data-act="sitnext">Ab nächster Runde aussetzen</button></div>'):'<p class="out">Du bist in dieser Runde nicht dabei.</p>';
     }else if(S.picking){
       h+='<div class="row" style="justify-content:space-between;align-items:center"><p class="msg" style="margin:0">Wähle '+PICK+" Zahlen ("+S.sel.length+"/"+PICK+')</p><button class="sec rndbtn" data-act="rnd">🎲 Zufällig</button></div><div class="grid">';
       for(var i=1;i<=MAX;i++)h+='<button data-act="num" data-n="'+i+'" class="'+(S.sel.indexOf(i)>-1?"on":"")+'">'+i+"</button>";
@@ -870,9 +872,9 @@ function makeDb(){
         +'<div class="dsep"></div><button class="ditem" data-act="logout">↪ Abmelden</button></nav>'})():"");
     document.body.classList.toggle("drawopen",!!S.menuOpen);
     var gm=profMe(),gt=gm?tipOf(gm.id):null,gs="";
-    if(gm&&S.active&&joined(gm.id))gs=' <span class="hsub">– schön, dass du dabei bist!</span>';
+    if(gm&&S.active&&joined(gm.id))gs=' <span class="hsub">– schön, dass du dabei bist!</span>'+(gt&&gt.sitnext?'<div class="nextinfo">Ab der nächsten Runde setzt du aus. Ändern kannst du das unter ☰ → Meine Zahlen.</div>':"");
     else if(gm&&sitting(gt))gs='<div class="sitbadge">Du setzt aktuell aus – du spielst nicht mit, bis du wieder einsteigst.</div>';
-    var h0='<div class="top" style="display:block"><span class="hello">Hallo <b>'+(me?esc(me.name):realAdmin()?esc(ADMINP.name):"…")+'</b> 👋'+gs.replace(/<div.*$/,"")+"</span>"+(gs.indexOf("<div")===0?gs:"")+"</div>",h=h0;
+    var h0='<div class="top" style="display:block"><span class="hello">Hallo <b>'+(me?esc(me.name):realAdmin()?esc(ADMINP.name):"…")+'</b> 👋'+gs.replace(/<div.*$/,"")+"</span>"+(gs.indexOf("<div")>-1?gs.slice(gs.indexOf("<div")):"")+"</div>",h=h0;
     if(vd){
       var r=vd.results.slice().sort(function(a,b){return hits(b.numbers,vd.numbers)-hits(a.numbers,vd.numbers)||String(a.name).localeCompare(String(b.name),"de")});
       var VT=S.vtab==="pott"?"pott":"ueb";
@@ -1080,6 +1082,12 @@ function makeDb(){
       return;
     }
     if(a==="lottonow"){importLotto(true);return}
+    if(a==="sitnext"||a==="unsitnext"){
+      if(!me||!joined(me))return;
+      var go4=a==="sitnext"?dlg({msg:"Ab der nächsten Runde aussetzen? In der laufenden Runde bleibst du mit deinen Zahlen dabei.",cancel:true,ok:"Ab nächster Runde aussetzen"}):Promise.resolve(true);
+      go4.then(function(ok){if(!ok)return;return db.doc("tips/"+me).update({sitnext:a==="sitnext"}).then(function(){render(true)})}).catch(fail);
+      return;
+    }
     if(a==="rejoin"||a==="sitagain"){
       if(!me)return;var tr=tipOf(me),onr=oldNums(me);if(!onr)return;
       var doc=a==="rejoin"?{numbers:onr,round:0,prev:onr}:{numbers:onr,round:0,prev:onr,out:S.round,sitout:true};
@@ -1260,11 +1268,13 @@ function makeDb(){
       go.then(function(ok){
       if(!ok||S.busy)return;S.busy=true;
       var nn2=(S.nrTxt||"").trim();
-      var carry=allP().map(function(p){var t0=tipOf(p.id);if(!joined(p.id)&&sitting(t0))return null;var n=joined(p.id)?t0.numbers:oldNums(p.id);return n&&n.length===PICK?{id:p.id,n:n.slice()}:null}).filter(Boolean);
+      var sitn=allP().filter(function(p){return joined(p.id)&&tipOf(p.id).sitnext}).map(function(p){return{id:p.id,n:tipOf(p.id).numbers.slice()}});
+      var carry=allP().map(function(p){var t0=tipOf(p.id);if(!joined(p.id)&&sitting(t0))return null;if(joined(p.id)&&t0.sitnext)return null;var n=joined(p.id)?t0.numbers:oldNums(p.id);return n&&n.length===PICK?{id:p.id,n:n.slice()}:null}).filter(Boolean);
       var nr=Math.max.apply(null,[S.round].concat(S.draws.map(function(d){return d.round})))+1,res=allP().filter(function(p){return joined(p.id)}).map(function(p){var q=tipOf(p.id).numbers;return{id:p.id,name:p.name,numbers:q,hits:hits(q,S.drawn)}});
       var pre=(S.active&&(S.drawn.length||res.length))?db.doc("draws/r"+S.round).set({round:S.round,numbers:S.drawn,draws:S.rdraws,results:res,at:Date.now(),deadline:S.deadline}):Promise.resolve();
       return pre.then(function(){return saveRound({n:nr,active:true,ended:false,deadline:(S.nrDate?new Date(S.nrDate).getTime():nextSunday19()),draws:[]})}).then(function(){
-        return carry.reduce(function(q,c){return q.then(function(){return db.doc("tips/"+c.id).set({numbers:c.n,round:nr,prev:c.n})})},Promise.resolve());
+        return carry.reduce(function(q,c){return q.then(function(){return db.doc("tips/"+c.id).set({numbers:c.n,round:nr,prev:c.n})})},Promise.resolve())
+          .then(function(){return sitn.reduce(function(q,c){return q.then(function(){return db.doc("tips/"+c.id).set({numbers:c.n,round:0,prev:c.n,out:nr,sitout:true})})},Promise.resolve())});
       }).then(function(){S.rnTxt=null;S.nrTxt="";S.newOpen=false;if(nn2)return setNames(nr,nn2)}).catch(fail).then(function(){S.busy=false});
       });
     }else if(a==="reactivate"){
