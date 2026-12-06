@@ -576,7 +576,7 @@ function makeDb(){
   }
 
   function playerHtml(me){
-    var lk=locked(),t=tipOf(me.id),on=oldNums(me.id),h='<div class="card"><h2>Mein Tipp</h2>';
+    var lk=locked(),t=tipOf(me.id),on=oldNums(me.id),h='<div class="card"><h2>Meine Zahlen</h2>';
     if(S.ended)h+='<p class="msg">Die Runde ist beendet, Änderungen sind nicht mehr möglich.</p>';else if(S.deadline)h+='<p class="msg">'+(lk?"Spielbeginn war "+fmt(S.deadline)+", Tipps sind gesperrt.":"Tippen und Ändern möglich bis "+fmt(S.deadline))+"</p>";
     if(lk){
       h+=joined(me.id)?'<p><span class="in">Du bist dabei.</span></p><p>'+nums(t.numbers,S.drawn)+"</p>":'<p class="out">Du bist in dieser Runde nicht dabei.</p>';
@@ -742,7 +742,7 @@ function makeDb(){
     if(!me)return "";var t=tipOf(me.id),on=oldNums(me.id);
     if(joined(me.id)||!on)return "";
     var running=S.active&&!S.ended&&!locked();
-    if(running)return ""; // vor Spielbeginn geht das direkt unter „Mein Tipp“
+    if(running)return ""; // vor Spielbeginn geht das direkt unter „Meine Zahlen“
     if(sitting(t))return '<div class="card rejoin"><b>Du setzt aus.</b><p class="msg" style="margin:4px 0 10px">Du kannst jederzeit wieder einsteigen – du spielst dann ab der nächsten Runde mit deinen Zahlen '+nums(on)+' mit.</p><div class="row"><button data-act="rejoin">Ab nächster Runde wieder mitspielen</button></div></div>';
     return '<div class="card rejoin"><b class="in">✓ Du bist ab der nächsten Runde wieder dabei.</b><p class="msg" style="margin:4px 0 10px">Mit deinen Zahlen '+nums(on)+'</p><div class="row"><button class="sec" data-act="sitagain">Doch weiter aussetzen</button></div></div>';
   }
@@ -889,7 +889,7 @@ function makeDb(){
       if(isAdmin()){
         var ad=adminHtml(),T=(S.tab==="tipp"&&S.active&&locked())?"start":S.tab,adm=(T==="spieler"||T==="runden"),av=me||ADMINP;
         function btn(k,l,on){return '<button class="'+(on?"":"sec")+'" data-act="tab" data-t="'+k+'">'+l+"</button>"}
-        h+='<div class="tabs">'+btn("start","Übersicht",T==="start")+(S.active&&locked()?"":btn("tipp","Mein Tipp",T==="tipp"))+btn("pott","Pott",T==="pott")+"</div>";
+        h+='<div class="tabs">'+btn("start","Übersicht",T==="start")+(S.active&&locked()?"":btn("tipp","Meine Zahlen",T==="tipp"))+btn("pott","Pott",T==="pott")+"</div>";
         h+='<div class="admbar">'+btn("runde","Ziehung",T==="runde")+btn("spieler","Spieler",T==="spieler")+btn("runden","Runden",T==="runden")+btn("abr","Abrechnung",T==="abr")+"</div>";
         if(adm){
           h+=T==="spieler"?ad[1]:(S.active?newCard:startCard)+roundsListHtml();
@@ -901,7 +901,7 @@ function makeDb(){
         else h+=T==="tipp"?playerHtml(av):ov;
       }else if(me){
         var tl=S.active&&locked(),PT=(S.ptab==="tipp"&&!tl)||S.ptab==="pott"?S.ptab:"ueb";
-        h+='<div class="tabs">'+[["ueb","Übersicht"]].concat(tl?[]:[["tipp","Mein Tipp"]]).concat([["pott","Pott"]]).map(function(t){return '<button class="'+(PT===t[0]?"":"sec")+'" data-act="ptab" data-t="'+t[0]+'">'+t[1]+"</button>"}).join("")+"</div>";
+        h+='<div class="tabs">'+[["ueb","Übersicht"]].concat(tl?[]:[["tipp","Meine Zahlen"]]).concat([["pott","Pott"]]).map(function(t){return '<button class="'+(PT===t[0]?"":"sec")+'" data-act="ptab" data-t="'+t[0]+'">'+t[1]+"</button>"}).join("")+"</div>";
         h+=PT==="einst"?settingsHtml():!S.active?rejoinHtml(me)+none:PT==="pott"?curPotHtml():PT==="tipp"?playerHtml(me):ov;
       }else{h+=none}
     }
