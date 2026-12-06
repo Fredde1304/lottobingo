@@ -195,6 +195,10 @@ button.archcard:active{transform:scale(.99)}
 .medal{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;font-size:.75rem;font-weight:800;flex:0 0 auto}
 .medal.g{background:#f3d56b;color:#3b2a00}.medal.s{background:#d5dbe1;color:#1f2937}
 .rtitle{font-size:1.1rem}
+.tr.done{opacity:1 !important;background:#e6f6ea;border:1.5px solid #7cc893;border-radius:12px;padding:10px 10px !important;margin:6px 0}
+.tr.done .amt{text-decoration:none !important;color:#166534}
+.paidchip{display:inline-block;background:#16a34a;color:#fff;font-weight:800;font-size:.78rem;border-radius:999px;padding:2px 9px;letter-spacing:.02em}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tr.done{background:#12331f;border-color:#2f8a50}:root:not([data-theme="light"]) .tr.done .amt{color:#86efac}}
 .drow{display:grid;grid-template-columns:2.2rem auto minmax(0,1fr) auto;align-items:center;column-gap:0;padding:9px 2px;border-top:1px solid var(--line)}.drow:first-of-type{border-top:0}
 .dn{font-size:1.6rem;font-weight:800;line-height:1;text-align:right;color:var(--acc)}.dd{font-weight:700;font-size:.95rem;text-align:left;padding-left:30px;box-sizing:content-box;width:3.2rem;white-space:nowrap}.drow .nums{margin-left:30px}
 .drow .nums{max-width:none;gap:4px;justify-content:flex-start}.drow .nums b{flex:0 0 1.8rem;width:1.8rem;min-width:0;max-width:none;background:#0b63ce;color:#fff;border-color:#08408a;font-size:.92rem;padding:3px 0}
@@ -712,7 +716,7 @@ function makeDb(){
       var k=t.f+">"+t.t+":"+t.a,v=pd[k]||pd[k+"|f"],done=!!v,mine=(t.f===mid||t.t===mid);if(done)paidN++;
       var who=typeof v==="string"&&v!=="1"?(v===mid?"dir":pname(v)):"";
       var txt=t.f===mid?"<b>Du</b> → <b>"+esc(t.tn)+"</b>":t.t===mid?"<b>"+esc(t.fn)+"</b> → <b>dich</b>":"<b>"+esc(t.fn)+"</b> → <b>"+esc(t.tn)+"</b>";
-      var st='<span class="pst">'+(done?'<span class="in">✓ bezahlt</span>'+(who?' <span class="msg">– bestätigt von '+esc(who)+"</span>":""):'<span class="pend">offen</span>')+"</span>";
+      var st='<span class="pst">'+(done?'<span class="paidchip">✓ Bezahlt</span>'+(who?' <span class="msg">– bestätigt von '+esc(who)+"</span>":""):'<span class="pend">offen</span>')+"</span>";
       var cb='<label><input type="checkbox" data-paid="'+esc(k)+'" data-r="'+round+'"'+(ctl?"":' data-to="'+esc(mid)+'"')+(done?" checked":"")+"> bezahlt</label>";
       var r='<div class="tr'+(done?" done":"")+(mine?" mine":"")+'"><span>'+txt+"<br>"+st+'</span><span class="row" style="flex-wrap:nowrap;gap:10px"><b class="amt">'+eur(t.a)+"</b>";
       if(ctl)r+=cb+(man?'<button class="trash" data-act="pldel" data-r="'+round+'" data-i="'+t.i+'" title="Zahlung entfernen" aria-label="Zahlung entfernen">✕</button>':"");
