@@ -150,12 +150,13 @@ button.rndbtn{border-radius:999px;padding:7px 14px;font-weight:600}
 button.hamb{width:42px;height:42px;padding:0;border-radius:12px;background:var(--card);border:1px solid var(--line);display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-shadow:var(--sh) !important}
 button.hamb span{display:block;width:18px;height:2px;border-radius:2px;background:var(--tx);transition:transform .2s,opacity .2s}
 button.hamb.on span:nth-child(1){transform:translateY(6px) rotate(45deg)}button.hamb.on span:nth-child(2){opacity:0}button.hamb.on span:nth-child(3){transform:translateY(-6px) rotate(-45deg)}
-.menu{position:absolute;right:0;top:50px;z-index:45;min-width:190px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 34px rgba(16,24,40,.18);padding:6px;display:flex;flex-direction:column;gap:2px;animation:mpop .15s ease-out}
+.menu{position:absolute;left:0;top:50px;z-index:45;min-width:190px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 34px rgba(16,24,40,.18);padding:6px;display:flex;flex-direction:column;gap:2px;animation:mpop .15s ease-out}
 .menu button{background:transparent !important;color:var(--tx);text-align:left;border-radius:10px;padding:11px 12px;box-shadow:none !important;font-weight:600}
 .menu button:hover{background:var(--bg) !important}
 .hsub{color:var(--mut);font-weight:500}
 .sitbadge{margin-top:8px;padding:10px 12px;border-radius:12px;background:#fff4e0;color:#7a4300;border:2px solid #f0a33a;font-weight:700}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .sitbadge{background:#3a2a10;color:#ffd08a;border-color:#d98a1e}}
+.pghead{display:flex;align-items:center;gap:12px;margin:4px 0 16px}.pghead h1{font-size:1.4rem;margin:0}
 .drow{display:grid;grid-template-columns:2.2rem auto minmax(0,1fr) auto;align-items:center;column-gap:0;padding:9px 2px;border-top:1px solid var(--line)}.drow:first-of-type{border-top:0}
 .dn{font-size:1.6rem;font-weight:800;line-height:1;text-align:right;color:var(--acc)}.dd{font-weight:700;font-size:.95rem;text-align:left;padding-left:30px;box-sizing:content-box;width:3.2rem;white-space:nowrap}.drow .nums{margin-left:30px}
 .drow .nums{max-width:none;gap:4px;justify-content:flex-start}.drow .nums b{flex:0 0 1.8rem;width:1.8rem;min-width:0;max-width:none;background:#0b63ce;color:#fff;border-color:#08408a;font-size:.92rem;padding:3px 0}
@@ -233,7 +234,7 @@ select:focus,input[type=text]:focus,input[type=password]:focus{outline:none;bord
 </head>
 <body>
 <main>
-  <div class="brand"><img src="logo.svg" alt="" width="52" height="52"><h1>Lotto-Bingo <span style="font-size:.7em;font-weight:600;color:var(--mut);white-space:nowrap">10 aus 49</span></h1><span id="hdrR" style="margin-left:auto"></span></div>
+  <div class="brand"><span id="hdrR"></span><img src="logo.svg" alt="" width="52" height="52"><h1>Lotto-Bingo <span style="font-size:.7em;font-weight:600;color:var(--mut);white-space:nowrap">10 aus 49</span></h1></div>
   <p class="sub" id="sub">Lade …</p>
   <div id="app"></div>
   <div id="ptr"><span class="ic">↓</span><span class="tx">Zum Aktualisieren ziehen</span></div>
@@ -602,7 +603,7 @@ function makeDb(){
   function profMe(){return meP()||(S.sess&&S.sess.role==="admin"?ADMINP:null)}
   function profileHtml(){
     var me=profMe();if(!me)return "";
-    var h='<div class="card"><h2>Mein Profil</h2><p class="msg" style="margin-top:0">Name</p><div class="row" style="flex-wrap:nowrap"><input type="text" id="prName" maxlength="40" value="'+esc(S.prName)+'" style="flex:1;min-width:0"><button data-act="prname">Speichern</button></div></div>';
+    var h='<div class="card"><h2>Name</h2><div class="row" style="flex-wrap:nowrap"><input type="text" id="prName" maxlength="40" value="'+esc(S.prName)+'" style="flex:1;min-width:0"><button data-act="prname">Speichern</button></div></div>';
     h+=settingsHtml();
     if(S.active)h+=playerHtml(me);
     else h+='<div class="card"><h2>Meine Zahlen</h2><p class="msg">Zurzeit läuft keine Runde.</p></div>';
@@ -836,7 +837,7 @@ function makeDb(){
     var gm=profMe(),gt=gm?tipOf(gm.id):null,gs="";
     if(gm&&S.active&&joined(gm.id))gs=' <span class="hsub">– schön, dass du dabei bist!</span>';
     else if(gm&&sitting(gt))gs='<div class="sitbadge">⏸ Du setzt aktuell aus – du spielst nicht mit, bis du wieder einsteigst.</div>';
-    var h='<div class="top" style="display:block"><span class="hello">Hallo <b>'+(me?esc(me.name):realAdmin()?esc(ADMINP.name):"…")+'</b> 👋'+gs.replace(/<div.*$/,"")+"</span>"+(gs.indexOf("<div")===0?gs:"")+"</div>";
+    var h0='<div class="top" style="display:block"><span class="hello">Hallo <b>'+(me?esc(me.name):realAdmin()?esc(ADMINP.name):"…")+'</b> 👋'+gs.replace(/<div.*$/,"")+"</span>"+(gs.indexOf("<div")===0?gs:"")+"</div>",h=h0;
     if(vd){
       var r=vd.results.slice().sort(function(a,b){return hits(b.numbers,vd.numbers)-hits(a.numbers,vd.numbers)||String(a.name).localeCompare(String(b.name),"de")});
       var VT=S.vtab==="pott"?"pott":"ueb";
@@ -904,7 +905,7 @@ function makeDb(){
         h+=PT==="einst"?settingsHtml():!S.active?rejoinHtml(me)+none:PT==="pott"?curPotHtml():PT==="tipp"?playerHtml(me):ov;
       }else{h+=none}
     }
-    if(S.profileOpen&&S.sess)h+='<div class="modal'+(S.profAnim?(S.profAnim=false," anim"):"")+'" data-modal="prof"><div class="mbox"><button class="mclose" data-act="profclose" aria-label="Schließen">✕</button>'+profileHtml()+"</div></div>";
+    if(S.profileOpen&&S.sess)h='<div class="pghead"><button class="sec" data-act="profclose">← Zurück</button><h1>Mein Profil</h1></div>'+profileHtml();
     // Eingabefelder nicht überschreiben, während jemand tippt (Server-Abgleich alle paar Sekunden)
     var mOld=app.querySelector(".modal"),mTop=mOld?mOld.scrollTop:0;
     var ae=document.activeElement;
@@ -965,8 +966,8 @@ function makeDb(){
     var a=b.dataset.act,id=b.dataset.id,me=S.sess?(S.sess.role==="player"?S.sess.id:"admin"):null;
     if(a==="reload"){location.reload();return}
     if(a==="menu"){S.menuOpen=!S.menuOpen;render(true);return}
-    if(a==="profile"){var pm=profMe();S.menuOpen=false;S.profileOpen=true;S.profAnim=true;S.prName=pm?pm.name:"";S.cpNew=S.cpNew2="";render(true);return}
-    if(a==="profclose"){S.profileOpen=false;S.picking=false;S.choosing=false;S.sel=[];render(true);return}
+    if(a==="profile"){var pm=profMe();S.menuOpen=false;S.profileOpen=true;try{window.scrollTo(0,0)}catch(x){}S.prName=pm?pm.name:"";S.cpNew=S.cpNew2="";render(true);return}
+    if(a==="profclose"){S.profileOpen=false;S.picking=false;S.choosing=false;S.sel=[];render(true);try{window.scrollTo(0,0)}catch(x){}return}
     if(a==="prname"){
       var pme=profMe();if(!pme||!db)return;
       var nn=(S.prName||"").trim(),low=nn.toLowerCase(),oldLow=pme.name.trim().toLowerCase(),pid=pme.id;
@@ -1044,7 +1045,7 @@ function makeDb(){
     if(a==="manopen"){S.manOpen=!S.manOpen;S.manAnim=S.manOpen;if(!S.manOpen)S.dsel=[];render();return}
     if(a==="lottosug"){if(isAdmin())takeSug(b.dataset.d,b.dataset.k);return}
     if(a==="gopot"){if(isAdmin())S.tab="pott";else S.ptab="pott";render();return}
-    if(a==="tab"){S.tab=b.dataset.t;S.manOpen=false;if(S.tab==="spieler"){loadOnline();loadPw()}S.pedit=null;S.aedit=null;S.redit=null;S.asel=[];render();return}
+    if(a==="tab"){S.tab=b.dataset.t;S.manOpen=false;S.profileOpen=false;if(S.tab==="spieler"){loadOnline();loadPw()}S.pedit=null;S.aedit=null;S.redit=null;S.asel=[];render();return}
     if(a==="vtab"){S.vtab=b.dataset.t;render(true);return}
     if(a==="vback"){S.view=null;S.vtab="ueb";render(true);return}
     if(a==="ptab"){S.ptab=b.dataset.t;S.cpOld=S.cpNew=S.cpNew2="";render();return}
