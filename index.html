@@ -954,7 +954,7 @@ function makeDb(){
       if(isAdmin()){
         var ad=adminHtml(),T=(S.tab==="tipp"||S.tab==="runde")?"start":S.tab,adm=(T==="spieler"||T==="runden"),av=me||ADMINP;
         function btn(k,l,on){return '<button class="'+(on?"":"sec")+'" data-act="tab" data-t="'+k+'">'+l+"</button>"}
-        if(T!=="arch")h+='<div class="tabs">'+btn("start","Aktuelle Runde",T==="start")+btn("pott","Pott",T==="pott")+"</div>";
+        if(["arch","spieler","runden","abr","runde"].indexOf(T)<0)h+='<div class="tabs">'+btn("start","Aktuelle Runde",T==="start")+btn("pott","Pott",T==="pott")+"</div>";
         var admT={runde:"Ziehung",spieler:"Spieler",runden:"Runden",abr:"Abrechnung"}[T];
         if(admT)h+='<div class="admhead">⚙︎ Admin · '+admT+"</div>";
         if(adm){
