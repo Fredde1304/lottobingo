@@ -207,6 +207,10 @@ button.copybtn{padding:7px 12px;border-radius:999px;font-size:.85rem}
 .ppl{font-size:.78rem;color:var(--mut);margin-top:2px;overflow:hidden;text-overflow:ellipsis}
 .ppchip{display:inline-block;vertical-align:1px;font-size:.66rem;font-weight:800;font-style:italic;letter-spacing:.01em;color:#fff;background:#0070ba;border-radius:6px;padding:2px 6px}
 .paysteps{margin:8px 0 0;padding-left:20px;font-size:.84rem;color:var(--mut);line-height:1.5}.paysteps b{color:var(--tx)}
+.hist{padding:10px 0;border-top:1px solid var(--line)}.hist:first-of-type{border-top:0}
+.hh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.hcnt{font-weight:800;font-size:.9rem;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:2px 10px;white-space:nowrap}
+.hcnt.g{background:#f3d56b;color:#3b2a00;border-color:transparent}.hcnt.s{background:#d5dbe1;color:#1f2937;border-color:transparent}
 .drow{display:grid;grid-template-columns:2.2rem auto minmax(0,1fr) auto;align-items:center;column-gap:0;padding:9px 2px;border-top:1px solid var(--line)}.drow:first-of-type{border-top:0}
 .dn{font-size:1.6rem;font-weight:800;line-height:1;text-align:right;color:var(--acc)}.dd{font-weight:700;font-size:.95rem;text-align:left;padding-left:30px;box-sizing:content-box;width:3.2rem;white-space:nowrap}.drow .nums{margin-left:30px}
 .drow .nums{max-width:none;gap:4px;justify-content:flex-start}.drow .nums b{flex:0 0 1.8rem;width:1.8rem;min-width:0;max-width:none;background:#0b63ce;color:#fff;border-color:#08408a;font-size:.92rem;padding:3px 0}
@@ -910,6 +914,25 @@ function makeDb(){
     });
     return h;
   }
+  // Meine Zahlen: Ergebnisse aus früheren Runden
+  function myHistoryHtml(me){
+    if(!me)return "";var low=me.name.trim().toLowerCase();
+    var list=S.draws.filter(function(d){return !(S.active&&d.round===S.round)}).sort(function(a,b){return b.round-a.round});
+    var rows=[];
+    list.forEach(function(d){
+      var x=d.results.filter(function(r){return r.id===me.id||(!r.id&&r.name&&r.name.trim().toLowerCase()===low)})[0];if(!x)return;
+      var nD=d.draws&&d.draws.length?d.draws.length:(d.numbers.length?1:0),P=potCalc(d.results,nD,d.numbers),mr=P.rows.filter(function(r){return r.id===x.id&&r.name===x.name})[0];
+      rows.push({d:d,x:x,h:hits(x.numbers,d.numbers),pl:mr?mr.place:0,net:mr?mr.net:0});
+    });
+    var h='<div class="card"><h2>Meine früheren Runden</h2>';
+    if(!rows.length)return h+'<p class="msg">Du hast bisher in keiner abgeschlossenen Runde mitgespielt.</p></div>';
+    rows.forEach(function(o){
+      h+='<div class="hist"><div class="hh"><b>'+esc(rname(o.d.round))+'</b><span class="hcnt'+(o.pl===1?" g":o.pl===2?" s":"")+'">'+(o.pl===1?"🥇 ":o.pl===2?"🥈 ":"")+o.h+" Treffer</span></div>"
+        +nums(o.x.numbers.slice().sort(function(a,b){return a-b}),o.d.numbers)
+        +'<div class="msg" style="margin-top:4px">Bilanz: <span class="'+(o.net>0?"pos":o.net<0?"neg":"")+'">'+(o.net>0?"+":"")+eur(o.net)+"</span></div></div>";
+    });
+    return h+"</div>";
+  }
   function sdShort(x){var q=x.split("-");return q[2]+"."+q[1]+"."+q[0].slice(2)}
   function overviewHtml(me){
     var all=locked(),ins=allP().filter(function(p){return joined(p.id)});
@@ -1061,7 +1084,7 @@ function makeDb(){
       }else{h+=none}
     }
     if(S.manOpen&&isAdmin()&&S.active&&!S.ended)h+='<div class="modal'+(S.manAnim?(S.manAnim=false," anim"):"")+'" data-modal="man"><div class="mbox"><button class="mclose" data-act="manopen" aria-label="Schließen">✕</button>'+adminHtml()[3]+'</div></div>';
-    if(S.numsOpen&&S.sess){var nme=profMe();h='<div class="pghead">'+HB+'<button class="sec" data-act="profclose">← Zurück</button><h1>Meine Zahlen</h1></div>'+(nme?rejoinHtml(nme)+(S.active?playerHtml(nme):'<div class="card"><p class="msg">Zurzeit läuft keine Runde.</p></div>'):"")}
+    if(S.numsOpen&&S.sess){var nme=profMe();h='<div class="pghead">'+HB+'<button class="sec" data-act="profclose">← Zurück</button><h1>Meine Zahlen</h1></div>'+(nme?rejoinHtml(nme)+(S.active?playerHtml(nme):'<div class="card"><p class="msg">Zurzeit läuft keine Runde.</p></div>')+myHistoryHtml(nme):"")}
     if(S.profileOpen&&S.sess)h='<div class="pghead">'+HB+'<button class="sec" data-act="profclose">← Zurück</button><h1>Mein Profil</h1></div>'+profileHtml();
     // Eingabefelder nicht überschreiben, während jemand tippt (Server-Abgleich alle paar Sekunden)
     var mOld=app.querySelector(".modal"),mTop=mOld?mOld.scrollTop:0;
