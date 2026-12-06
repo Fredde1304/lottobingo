@@ -684,7 +684,8 @@ function makeDb(){
   function curTable(k){
     var me=S.ovMe,all=isAdmin()||locked(),dr=k==null?S.drawn:drawnUpTo(S.rdraws,k);
     var ins=allP().filter(function(p){return joined(p.id)});
-    ins.sort(function(a,b){return hits(tipOf(b.id).numbers,dr)-hits(tipOf(a.id).numbers,dr)||a.name.localeCompare(b.name,"de")});
+    // Reihenfolge immer nach dem aktuellen Stand – beim Schieben bleiben alle an ihrem Platz
+    ins.sort(function(a,b){return hits(tipOf(b.id).numbers,S.drawn)-hits(tipOf(a.id).numbers,S.drawn)||a.name.localeCompare(b.name,"de")});
     var pc=all&&dr.length?placeCls(ins.map(function(p){return hits(tipOf(p.id).numbers,dr)})):function(){return ""};
     var h='<table class="ovt">';
     ins.forEach(function(p){
@@ -697,7 +698,7 @@ function makeDb(){
   // Spielertabelle einer abgeschlossenen Runde bis Ziehung k
   function arcTable(vd,k){
     var vlist=vd.draws&&vd.draws.length?vd.draws:[],dr=k==null||!vlist.length?vd.numbers:drawnUpTo(vlist,k);
-    var r=vd.results.slice().sort(function(a,b){return hits(b.numbers,dr)-hits(a.numbers,dr)||String(a.name).localeCompare(String(b.name),"de")});
+    var r=vd.results.slice().sort(function(a,b){return hits(b.numbers,vd.numbers)-hits(a.numbers,vd.numbers)||String(a.name).localeCompare(String(b.name),"de")});
     var pc=placeCls(r.map(function(x){return hits(x.numbers,dr)}));
     var h='<table class="ovt">';
     r.forEach(function(x){h+='<tr class="'+pc(hits(x.numbers,dr))+'"><td class="nm">'+(x.id?sdot(x.id):"")+esc(x.name)+"</td><td>"+nums(x.numbers.slice().sort(function(a,b){return a-b}),dr)+"</td></tr>"});
