@@ -76,31 +76,20 @@ if ($in->op === 'lotto') {
     $force = !empty($in->force);
 
     $SOURCES = [
-        // 1) WestLotto – offizieller Infodienst, liefert die jeweils letzte Ziehung als Text
-        ['id' => 'westlotto', 'name' => 'WestLotto (offiziell)', 'ttl' => 600, 'fn' => function () use ($get, $okNums, $text, $utf8) {
-            // mehrere Adressen und Verbindungsarten nacheinander probieren
+        // 1) LOTTO Bayern – offizielle Gewinnzahlen-Seite (Zahlen stehen direkt im Seiteninhalt)
+        ['id' => 'lottobayern', 'name' => 'LOTTO Bayern (offiziell)', 'ttl' => 600, 'fn' => function () use ($get, $okNums, $text, $utf8) {
             $html = false; $tries = [];
-            foreach ([
-                ['https://www.westlotto.com/wlinfo/WL_InfoService?client=rn&gruppe=Gewinnzahlen&spielart=LOTTO&tpx=teaser', false],
-                ['https://www.westlotto.com/wlinfo/WL_InfoService?client=rn&gruppe=Gewinnzahlen&spielart=LOTTO&tpx=teaser', true],
-                ['https://www.westlotto.de/lotto-6aus49/gewinnzahlen/gewinnzahlen.html', true],
-                ['https://m.westlotto.de/spielgemeinschaft/gewinnzahlen/gewinnzahlen.html', true],
-            ] as $u) {
-                $html = $get($u[0], ['Accept: text/html,application/xhtml+xml'], $u[1]);
+            foreach ([false, true] as $alt) {
+                $html = $get('https://www.lotto-bayern.de/lotto6aus49/gewinnzahlen', ['Accept: text/html,application/xhtml+xml'], $alt);
                 $tries[] = $GLOBALS['lastHttp'] ? explode(' · ', $GLOBALS['lastHttp'])[0] : '?';
                 if ($html !== false) break;
             }
-            if ($html === false) { $GLOBALS['srcDbg'] = 'WestLotto blockiert die Verbindung: ' . implode(' | ', $tries); return null; }
-            $rx = '/(\d{2})\.(\d{2})\.(\d{4}).*?6\s?aus\s?49((?:\s*[•·,\-]?\s*\d{1,2}){6})/iu';
-            $rx2 = '/Ergebnisse vom \w+,? (?:den|dem) (\d{2})\.(\d{2})\.(\d{4})\D{0,60}?((?:\s*\d{1,2}){6})/u';
+            if ($html === false) { $GLOBALS['srcDbg'] = 'LOTTO Bayern nicht erreichbar: ' . implode(' | ', $tries); return null; }
+            $rx = '/Ziehung vom \w+,? (?:den |dem )?(\d{1,2})\.(\d{1,2})\.(\d{4}).{0,150}?(?<!\d)((?:\s*[•·,\-]?\s*\b\d{1,2}\b){6})(?!\s*[\.\d]{2,})/u';
             $t = $text($html);
-            if (!preg_match($rx, $t, $m) && !preg_match($rx2, $t, $m)) {
-                $t = $text($html, true); // falls die Zahlen per Skript eingebettet sind
-                $t = str_replace(['\\n', '\\t', '\\"', "\\'"], ' ', $t);
-                if (!preg_match($rx, $t, $m) && !preg_match($rx2, $t, $m)) {
-                    $GLOBALS['srcDbg'] = 'Antwort nicht auswertbar (' . strlen($html) . ' Byte): ' . substr($t !== '' ? $t : preg_replace('/\s+/', ' ', $utf8($html)), 0, 300);
-                    return [];
-                }
+            if (!preg_match($rx, $t, $m)) {
+                $t = $text($html, true);
+                if (!preg_match($rx, $t, $m)) { $GLOBALS['srcDbg'] = 'Antwort nicht auswertbar (' . strlen($html) . ' Byte): ' . substr($t, 0, 300); return []; }
             }
             preg_match_all('/\d{1,2}/', $m[4], $nn);
             $v = $okNums($nn[0]);

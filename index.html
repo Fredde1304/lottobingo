@@ -654,7 +654,7 @@ function makeDb(){
     var pp=payOf(t.t);if(!pp)return "";
     var amt=(t.a/100).toFixed(2).replace(".",",");
     if(pp.indexOf("@")>-1)return '<div class="paybox"><a class="paybtn" href="https://www.paypal.com/myaccount/transfer/homepage/pay" target="_blank" rel="noopener">💸 PayPal öffnen</a><button class="sec copybtn" data-act="copypay" data-v="'+esc(pp)+'">E-Mail kopieren</button><div class="msg">An '+esc(pp)+" · "+amt+" € · „Freunde und Familie“ wählen</div></div>";
-    return '<div class="paybox"><a class="paybtn" href="https://www.paypal.com/paypalme/'+encodeURIComponent(pp)+"/"+amt+'" target="_blank" rel="noopener">💸 '+amt+' € mit PayPal zahlen</a><div class="msg">In PayPal „Freunde und Familie“ wählen</div></div>';
+    return '<div class="paybox"><a class="paybtn" href="https://paypal.me/'+encodeURIComponent(pp)+"/"+(t.a/100).toFixed(2)+'EUR" target="_blank" rel="noopener">💸 '+amt+' € mit PayPal zahlen</a><div class="msg">In PayPal „Freunde und Familie“ wählen. Falls der Betrag fehlt: '+amt+' € eintragen.</div></div>';
   }
   function profMe(){return meP()||(S.sess&&S.sess.role==="admin"?ADMINP:null)}
   function profileHtml(){
