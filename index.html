@@ -587,7 +587,7 @@ function makeDb(){
     return h+'<button class="sec" data-act="aedit" data-id="'+esc(id)+'">Schließen</button></div></div>';
   }
   function curPwHtml(id){return '<p class="msg" style="margin-top:0">Aktuelles Passwort: '+(!S.pwl?(S.pwErr?"konnte nicht geladen werden ("+esc(S.pwErr)+")":"wird geladen …"):(S.pwl[id]!=null?'<b style="font-family:ui-monospace,monospace;color:var(--tx)">'+esc(S.pwl[id])+'</b>':"unbekannt – unten neu setzen"))+"</p>"}
-  function peditHtml(id){return '<div class="card" style="margin:0 0 8px;background:var(--bg)">'+curPwHtml(id)+'<p class="msg">PayPal.me-Name:</p><div class="row"><input type="text" id="pePay" maxlength="60" autocapitalize="off" spellcheck="false" value="'+esc(S.pePay)+'"></div><p class="msg" style="margin-top:10px">PayPal-E-Mail:</p><div class="row"><input type="text" id="peMail" maxlength="80" autocapitalize="off" spellcheck="false" value="'+esc(S.peMail)+'"></div><p class="msg" style="margin-top:12px">Name:</p><div class="row"><input type="text" id="peName" maxlength="40" value="'+esc(S.peName)+'"></div><p class="msg" style="margin-top:12px">Neues Passwort (leer lassen = bisheriges Passwort bleibt):</p><div class="row"><input type="text" id="pePw" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" value="'+esc(S.pePw)+'"></div><label style="display:'+(id==="admin"?"none":"flex")+';gap:8px;align-items:center;margin-top:12px;cursor:pointer"><input type="checkbox" id="peDraw"'+(S.peDraw?" checked":"")+' style="width:20px;height:20px"> Admin-Rechte (sieht und darf alles wie der Admin)</label><div class="row" style="margin-top:12px"><button data-act="psave" data-id="'+esc(id)+'">Speichern</button><button class="sec" data-act="pedit" data-id="'+esc(id)+'">Abbrechen</button>'+(id==="admin"?"":'<button class="del" data-act="rm" data-id="'+esc(id)+'" style="margin-left:auto">Spieler entfernen</button>')+'</div></div>'}
+  function peditHtml(id){return '<div class="card" style="margin:0 0 8px;background:var(--bg)">'+curPwHtml(id)+'<p class="msg">PayPal.me-Name:</p><div class="row"><input type="text" id="pePay" maxlength="60" autocapitalize="off" spellcheck="false" value="'+esc(S.pePay)+'"></div><p class="msg" style="margin-top:12px">Name:</p><div class="row"><input type="text" id="peName" maxlength="40" value="'+esc(S.peName)+'"></div><p class="msg" style="margin-top:12px">Neues Passwort (leer lassen = bisheriges Passwort bleibt):</p><div class="row"><input type="text" id="pePw" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" value="'+esc(S.pePw)+'"></div><label style="display:'+(id==="admin"?"none":"flex")+';gap:8px;align-items:center;margin-top:12px;cursor:pointer"><input type="checkbox" id="peDraw"'+(S.peDraw?" checked":"")+' style="width:20px;height:20px"> Admin-Rechte (sieht und darf alles wie der Admin)</label><div class="row" style="margin-top:12px"><button data-act="psave" data-id="'+esc(id)+'">Speichern</button><button class="sec" data-act="pedit" data-id="'+esc(id)+'">Abbrechen</button>'+(id==="admin"?"":'<button class="del" data-act="rm" data-id="'+esc(id)+'" style="margin-left:auto">Spieler entfernen</button>')+'</div></div>'}
   function ymd(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
   function freeSaturdays(){
     var used={};S.rdraws.forEach(function(d){if(d.date)used[d.date]=1});
@@ -696,7 +696,7 @@ function makeDb(){
   // PayPal: PayPal.me-Name (Feld paypal) und/oder PayPal-E-Mail (Feld ppmail)
   function pPers(id){return allP().filter(function(x){return x.id===id})[0]||null}
   function payMe(p){var v=p&&p.paypal?String(p.paypal).trim():"";return v.indexOf("@")>-1?"":v}
-  function payMail(p){var m=p&&p.ppmail?String(p.ppmail).trim():"";if(!m&&p&&p.paypal&&String(p.paypal).indexOf("@")>-1)m=String(p.paypal).trim();return m}
+  function payMail(p){return ""} // PayPal nur noch über PayPal.me-Links
   function payOf(id){var p=pPers(id);return payMe(p)||payMail(p)}
   function payClean(v){v=String(v||"").trim();var m=v.match(/paypal(?:\.com\/paypalme|\.me)\/([^\/?#\s]+)/i);if(m)return m[1];return v.replace(/^@/,"")}
   function payHtml(t){
@@ -715,7 +715,7 @@ function makeDb(){
   function profileHtml(){
     var me=profMe();if(!me)return "";
     var h='<div class="card"><h2>Name</h2><div class="row" style="flex-wrap:nowrap"><input type="text" id="prName" maxlength="40" value="'+esc(S.prName)+'" style="flex:1;min-width:0"><button data-act="prname">Speichern</button></div></div>';
-    h+='<div class="card"><h2>PayPal</h2><p class="msg" style="margin-top:0">Damit andere dir Gewinne direkt per PayPal schicken können. Du kannst eins von beiden oder beides eintragen.</p><p class="msg">PayPal.me-Name (z. B. „MaxMuster“ aus paypal.me/MaxMuster)</p><input type="text" id="prPay" maxlength="60" autocapitalize="off" spellcheck="false" placeholder="PayPal.me-Name" value="'+esc(S.prPay)+'" style="width:100%"><p class="msg" style="margin-top:10px">PayPal-E-Mail-Adresse</p><input type="text" id="prMail" inputmode="email" maxlength="80" autocapitalize="off" spellcheck="false" placeholder="name@beispiel.de" value="'+esc(S.prMail)+'" style="width:100%"><div class="row" style="margin-top:10px"><button data-act="prpay">Speichern</button></div><p class="msg" style="margin:8px 0 0;font-size:.8rem">Hinweis: Was du hier einträgst, können alle Mitspieler sehen.</p></div>';
+    h+='<div class="card"><h2>PayPal</h2><p class="msg" style="margin-top:0">Damit andere dir Gewinne direkt per PayPal schicken können. Trag dazu deinen PayPal.me-Namen ein (z. B. „MaxMuster“ aus paypal.me/MaxMuster).</p><input type="text" id="prPay" maxlength="60" autocapitalize="off" spellcheck="false" placeholder="PayPal.me-Name" value="'+esc(S.prPay)+'" style="width:100%"><div class="row" style="margin-top:10px"><button data-act="prpay">Speichern</button></div><p class="msg" style="margin:8px 0 0;font-size:.8rem">Hinweis: Was du hier einträgst, können alle Mitspieler sehen.</p></div>';
     if(me.id!=="admin")h+='<div class="card"><h2>Benachrichtigungen</h2><label class="dsw" style="padding:0 0 8px"><input type="checkbox" id="prNotify"'+(S.prNotify?" checked":"")+'> E-Mail bei neuer Runde, wenn ich nicht dabei bin</label><input type="text" id="prNmail" inputmode="email" maxlength="80" autocapitalize="off" spellcheck="false" placeholder="name@beispiel.de" value="'+esc(S.prNmail)+'" style="width:100%"><div class="row" style="margin-top:10px"><button data-act="prnotify">Speichern</button></div><p class="msg" style="margin:8px 0 0;font-size:.8rem">Startet eine neue Runde und du spielst gerade nicht mit, bekommst du eine kurze Mail mit dem Link zum Mitmachen.</p></div>';
     h+=settingsHtml();
     return h;
@@ -1157,9 +1157,9 @@ function makeDb(){
     if(a==="profclose"){S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.picking=false;S.choosing=false;S.sel=[];render(true);try{window.scrollTo(0,0)}catch(x){}return}
     if(a==="prpay"){
       var pp0=profMe();if(!pp0||!db)return;var pv=payClean(S.prPay),pm2=String(S.prMail||"").trim();
-      if(pv.indexOf("@")>-1&&!pm2){pm2=pv;pv=""}
+      if(pv.indexOf("@")>-1){note("Bitte keine E-Mail-Adresse, sondern deinen PayPal.me-Namen eintragen (z. B. MaxMuster). Den findest du in PayPal unter Profil → PayPal.me.");return}
+      pm2="";
       if(pv&&!/^[A-Za-z0-9._-]{2,40}$/.test(pv)){note("Das sieht nicht nach einem PayPal.me-Namen aus. Bitte nur den Namen eintragen, z. B. MaxMuster.");return}
-      if(pm2&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(pm2)){note("Bitte eine gültige E-Mail-Adresse eintragen.");return}
       S.prPay=pv;S.prMail=pm2;
       (pp0.id==="admin"?db.doc("config/admin").set({name:ADMINP.name,ph:HASH,paypal:pv,ppmail:pm2}):db.doc("players/"+pp0.id).update({paypal:pv,ppmail:pm2})).then(function(){render(true);return note(pv||pm2?"PayPal-Angaben gespeichert.":"PayPal-Angaben entfernt.")}).catch(fail);
       return;
@@ -1370,7 +1370,7 @@ function makeDb(){
       if((!isA&&low===ADMIN)||S.players.some(function(x){return x.id!==id&&x.name.trim().toLowerCase()===low})){note("Diesen Namen gibt es schon.");return}
       var ren=nn!==pr.name;
       var permCh=!isA&&((pr.isAdmin===true)!==!!S.peDraw);
-      var prs=isA?ADMINP:pr,payNew=payClean(S.pePay),mailNew=String(S.peMail||"").trim(),payCh=payNew!==payMe(prs)||mailNew!==payMail(prs);
+      var prs=isA?ADMINP:pr,payNew=payClean(S.pePay),mailNew="",payCh=payNew!==payMe(prs)||mailNew!==payMail(prs);
       if(!ren&&!pw&&!permCh&&!payCh){S.pedit=null;render();return}
       var pre=(pw||permCh)?getAuth():Promise.resolve();
       pre.then(function(){if(!ren)return;return isA?db.doc("config/admin").set({name:nn,ph:HASH,paypal:ADMINP.paypal||"",ppmail:ADMINP.ppmail||""}):db.doc("players/"+id).update({name:nn,hn:pr.hn||pr.name})}).then(function(){if(payCh)return isA?db.doc("config/admin").set({name:ren?nn:ADMINP.name,ph:HASH,paypal:payNew,ppmail:mailNew}):db.doc("players/"+id).update({paypal:payNew,ppmail:mailNew})}).then(function(){if(permCh)return adminPost({op:"setadmin",id:id,val:!!S.peDraw}).then(function(){return db.reload()})}).then(function(){if(pw)return setPwAdmin(id,pw)}).then(function(){
