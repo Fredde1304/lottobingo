@@ -954,7 +954,7 @@ function makeDb(){
       if(isAdmin()){
         var ad=adminHtml(),T=(S.tab==="tipp"||S.tab==="runde")?"start":S.tab,adm=(T==="spieler"||T==="runden"),av=me||ADMINP;
         function btn(k,l,on){return '<button class="'+(on?"":"sec")+'" data-act="tab" data-t="'+k+'">'+l+"</button>"}
-        h+='<div class="tabs">'+btn("start","Aktuelle Runde",T==="start")+btn("pott","Pott",T==="pott")+btn("arch","Archiv",T==="arch")+"</div>";
+        if(T!=="arch")h+='<div class="tabs">'+btn("start","Aktuelle Runde",T==="start")+btn("pott","Pott",T==="pott")+"</div>";
         var admT={runde:"Ziehung",spieler:"Spieler",runden:"Runden",abr:"Abrechnung"}[T];
         if(admT)h+='<div class="admhead">⚙︎ Admin · '+admT+"</div>";
         if(adm){
@@ -977,7 +977,7 @@ function makeDb(){
         else h+=T==="tipp"?playerHtml(av):ov;
       }else if(me){
         var tl=S.active&&locked(),PT=S.ptab==="pott"||S.ptab==="arch"?S.ptab:"ueb";
-        h+='<div class="tabs">'+[["ueb","Aktuelle Runde"],["pott","Pott"],["arch","Archiv"]].map(function(t){return '<button class="'+(PT===t[0]?"":"sec")+'" data-act="ptab" data-t="'+t[0]+'">'+t[1]+"</button>"}).join("")+"</div>";
+        if(PT!=="arch")h+='<div class="tabs">'+[["ueb","Aktuelle Runde"],["pott","Pott"]].map(function(t){return '<button class="'+(PT===t[0]?"":"sec")+'" data-act="ptab" data-t="'+t[0]+'">'+t[1]+"</button>"}).join("")+"</div>";
         h+=PT==="arch"?archiveHtml():PT==="einst"?settingsHtml():!S.active?rejoinHtml(me)+none:PT==="pott"?curPotHtml():PT==="tipp"?playerHtml(me):ov;
       }else{h+=none}
     }
