@@ -166,6 +166,59 @@ button.trash{background:transparent;border:0;color:#d32f2f;padding:6px;margin-le
 #ptr .ic{display:inline-block;margin-right:6px;transition:transform .15s}#ptr.go .ic{transform:rotate(180deg)}#ptr.load .ic{animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 #cpOld,#cpNew,#cpNew2{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px}
+
+/* =================== Feinschliff-Design (überschreibt Grundstil) =================== */
+:root{--bg:#f2f4fa;--card:#ffffff;--tx:#151a2d;--mut:#667085;--line:#e3e7f0;--acc:#4338ca;--acc-tx:#fff;--acc2:#0891b2;--ok:#1d4ed8;--bad:#b45309;
+  --sh:0 1px 2px rgba(16,24,40,.05),0 6px 20px rgba(16,24,40,.06)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1220;--card:#181c2e;--tx:#e8eaf3;--mut:#9aa3b8;--line:#2a3048;--acc:#8b8fff;--acc-tx:#0d1030;--acc2:#22d3ee;--ok:#93c5fd;--bad:#fbbf24;--sh:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35)}}
+:root[data-theme="dark"]{--bg:#0f1220;--card:#181c2e;--tx:#e8eaf3;--mut:#9aa3b8;--line:#2a3048;--acc:#8b8fff;--acc-tx:#0d1030;--acc2:#22d3ee;--ok:#93c5fd;--bad:#fbbf24;--sh:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35)}
+body{background:var(--bg)}
+/* Karten */
+.card{border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:16px;box-shadow:var(--sh)}
+.card h2{display:flex;align-items:center;gap:9px;font-size:1.06rem;font-weight:750;letter-spacing:-.01em;margin:0 0 12px}
+.card h2::before{content:"";flex:0 0 auto;width:5px;height:18px;border-radius:99px;background:linear-gradient(180deg,var(--acc),var(--acc2))}
+.mbox .card h2::before,.login h2::before{display:none}
+/* Kopfbereich */
+.brand h1{font-weight:800;letter-spacing:-.02em}
+.hello{display:inline-block;margin:2px 0 4px;font-size:1.08rem}
+/* Buttons */
+button{border-radius:12px;padding:10px 16px;font-weight:600;transition:transform .05s ease,filter .15s ease}
+button:active{transform:scale(.97)}
+button:not(.sec):not(.del):not(.trash):not(.pen):not(.mclose):not(.rbtn){box-shadow:0 2px 8px rgba(67,56,202,.22)}
+button.sec{background:var(--card);border:1px solid var(--line);color:var(--tx)}
+button.del{border-radius:12px}
+/* Reiter */
+.tabs{background:var(--bg);padding:8px 2px}
+.tabs button{background:var(--card);color:var(--tx);border:1px solid var(--line);box-shadow:none !important}
+.tabs button:not(.sec){background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;border-color:transparent;box-shadow:0 4px 12px rgba(67,56,202,.28) !important}
+.admbar{border-style:solid;border-width:1px;border-color:rgba(180,120,20,.35);background:rgba(245,158,11,.09);border-radius:16px;padding:6px 8px}
+.admbar button{box-shadow:none !important}
+/* Zahlenfeld zum Tippen */
+.grid{gap:6px}
+.grid button{border-radius:12px;padding:10px 0;font-weight:650;box-shadow:none !important;background:var(--card)}
+.grid button.on{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;border-color:transparent}
+/* Spieler-Übersicht: ruhige Zebra-Zeilen */
+.ovt td{padding:9px 0;border-top:1px solid var(--line)}
+.ovt tr:nth-child(even):not(.g1):not(.g2) td{background:rgba(67,56,202,.035)}
+.ovt td.nm{padding-left:6px}
+/* Ziehungen */
+.drow{border-top:1px solid var(--line);border-radius:0}
+.drow:nth-of-type(even):not(.pend){background:rgba(67,56,202,.035)}
+.dn{background:linear-gradient(135deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+/* Pott */
+.big{background:linear-gradient(135deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:800}
+.pt th{text-transform:uppercase;font-size:.72rem;letter-spacing:.04em}
+.pt tr:nth-child(even):not(.g1):not(.g2) td{background:rgba(67,56,202,.035)}
+.seg{border-radius:14px}.seg button{box-shadow:none !important}.seg button.on{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff}
+.tr{padding:10px 4px}
+/* Eingabefelder */
+select,input[type=text],input[type=password],input[type=datetime-local],input[type=date]{border-radius:12px;background:var(--card);border:1px solid var(--line)}
+select:focus,input[type=text]:focus,input[type=password]:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px rgba(67,56,202,.15)}
+/* Spielerverwaltung */
+.prow{padding:12px 2px}
+.badge{background:linear-gradient(135deg,var(--acc),var(--acc2))}
+/* Statuspunkte bleiben rot/grün wie gewünscht, zusätzlich mit klarer Kontur */
+.sdot{box-shadow:0 0 0 2px var(--card) !important;outline:1px solid rgba(0,0,0,.08)}
 </style>
 </head>
 <body>

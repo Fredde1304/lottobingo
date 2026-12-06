@@ -43,11 +43,12 @@ if (!is_object($in) || !isset($in->op)) fail(400, 'Ungültige Anfrage.');
 if ($in->op === 'lotto') {
     fclose($fp);
     $GLOBALS['lastHttp'] = '';
-    $get = function ($url, $extra = []) {
+    $get = function ($url, $extra = [], $alt = false) {
         $ua = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15';
         if (function_exists('curl_init')) {
             $ch = curl_init($url);
             curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_TIMEOUT => 20, CURLOPT_USERAGENT => $ua, CURLOPT_ENCODING => '', CURLOPT_HTTPHEADER => array_merge(['Accept-Language: de-DE,de;q=0.9,en;q=0.8'], $extra)]);
+            if ($alt) curl_setopt_array($ch, [CURLOPT_IPRESOLVE => CURL_IPRESOLVE_V4, CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1]);
             $r = curl_exec($ch); $code = curl_getinfo($ch, CURLINFO_HTTP_CODE); $cerr = curl_error($ch); curl_close($ch);
             $GLOBALS['lastHttp'] = 'HTTP ' . $code . ($cerr ? ' (' . $cerr . ')' : '') . ($r !== false ? ' · ' . substr(preg_replace('/\s+/', ' ', (string)$r), 0, 300) : '');
             return ($r !== false && $code === 200) ? $r : false;
@@ -76,15 +77,27 @@ if ($in->op === 'lotto') {
 
     $SOURCES = [
         // 1) WestLotto – offizieller Infodienst, liefert die jeweils letzte Ziehung als Text
-        ['id' => 'westlotto', 'name' => 'WestLotto (offiziell)', 'ttl' => 600, 'fn' => function () use ($get, $okNums, $text) {
-            $html = $get('https://www.westlotto.com/wlinfo/WL_InfoService?client=rn&gruppe=Gewinnzahlen&spielart=LOTTO&tpx=teaser');
-            if ($html === false) return null;
+        ['id' => 'westlotto', 'name' => 'WestLotto (offiziell)', 'ttl' => 600, 'fn' => function () use ($get, $okNums, $text, $utf8) {
+            // mehrere Adressen und Verbindungsarten nacheinander probieren
+            $html = false; $tries = [];
+            foreach ([
+                ['https://www.westlotto.com/wlinfo/WL_InfoService?client=rn&gruppe=Gewinnzahlen&spielart=LOTTO&tpx=teaser', false],
+                ['https://www.westlotto.com/wlinfo/WL_InfoService?client=rn&gruppe=Gewinnzahlen&spielart=LOTTO&tpx=teaser', true],
+                ['https://www.westlotto.de/lotto-6aus49/gewinnzahlen/gewinnzahlen.html', true],
+                ['https://m.westlotto.de/spielgemeinschaft/gewinnzahlen/gewinnzahlen.html', true],
+            ] as $u) {
+                $html = $get($u[0], ['Accept: text/html,application/xhtml+xml'], $u[1]);
+                $tries[] = $GLOBALS['lastHttp'] ? explode(' · ', $GLOBALS['lastHttp'])[0] : '?';
+                if ($html !== false) break;
+            }
+            if ($html === false) { $GLOBALS['srcDbg'] = 'WestLotto blockiert die Verbindung: ' . implode(' | ', $tries); return null; }
             $rx = '/(\d{2})\.(\d{2})\.(\d{4}).*?6\s?aus\s?49((?:\s*[•·,\-]?\s*\d{1,2}){6})/iu';
+            $rx2 = '/Ergebnisse vom \w+,? (?:den|dem) (\d{2})\.(\d{2})\.(\d{4})\D{0,60}?((?:\s*\d{1,2}){6})/u';
             $t = $text($html);
-            if (!preg_match($rx, $t, $m)) {
+            if (!preg_match($rx, $t, $m) && !preg_match($rx2, $t, $m)) {
                 $t = $text($html, true); // falls die Zahlen per Skript eingebettet sind
                 $t = str_replace(['\\n', '\\t', '\\"', "\\'"], ' ', $t);
-                if (!preg_match($rx, $t, $m)) {
+                if (!preg_match($rx, $t, $m) && !preg_match($rx2, $t, $m)) {
                     $GLOBALS['srcDbg'] = 'Antwort nicht auswertbar (' . strlen($html) . ' Byte): ' . substr($t !== '' ? $t : preg_replace('/\s+/', ' ', $utf8($html)), 0, 300);
                     return [];
                 }
