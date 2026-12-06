@@ -836,7 +836,7 @@ function makeDb(){
     var hr=document.getElementById("hdrR");if(hr)hr.innerHTML='<button class="hamb'+(S.menuOpen?" on":"")+'" data-act="menu" aria-label="Menü" aria-expanded="'+(S.menuOpen?"true":"false")+'"><span></span><span></span><span></span></button>'+(S.menuOpen?'<div class="menu"><button data-act="profile">👤 Mein Profil</button><button data-act="logout">↪ Abmelden</button></div>':"");
     var gm=profMe(),gt=gm?tipOf(gm.id):null,gs="";
     if(gm&&S.active&&joined(gm.id))gs=' <span class="hsub">– schön, dass du dabei bist!</span>';
-    else if(gm&&sitting(gt))gs='<div class="sitbadge">⏸ Du setzt aktuell aus – du spielst nicht mit, bis du wieder einsteigst.</div>';
+    else if(gm&&sitting(gt))gs='<div class="sitbadge">Du setzt aktuell aus – du spielst nicht mit, bis du wieder einsteigst.</div>';
     var h0='<div class="top" style="display:block"><span class="hello">Hallo <b>'+(me?esc(me.name):realAdmin()?esc(ADMINP.name):"…")+'</b> 👋'+gs.replace(/<div.*$/,"")+"</span>"+(gs.indexOf("<div")===0?gs:"")+"</div>",h=h0;
     if(vd){
       var r=vd.results.slice().sort(function(a,b){return hits(b.numbers,vd.numbers)-hits(a.numbers,vd.numbers)||String(a.name).localeCompare(String(b.name),"de")});
