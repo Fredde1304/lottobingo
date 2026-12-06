@@ -201,6 +201,9 @@ button.archcard:active{transform:scale(.99)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tr.done{background:#12331f;border-color:#2f8a50}:root:not([data-theme="light"]) .tr.done .amt{color:#86efac}}
 .ovt tr.notin td{opacity:.6}
 .hrow{display:flex;align-items:center;gap:12px}
+.paybox{margin-top:8px}.paybox .msg{font-size:.78rem;margin-top:4px}
+a.paybtn{display:inline-block;background:#0070ba;color:#fff;font-weight:800;text-decoration:none;border-radius:999px;padding:8px 14px;margin-right:6px;box-shadow:0 3px 10px rgba(0,112,186,.3)}
+button.copybtn{padding:7px 12px;border-radius:999px;font-size:.85rem}
 .drow{display:grid;grid-template-columns:2.2rem auto minmax(0,1fr) auto;align-items:center;column-gap:0;padding:9px 2px;border-top:1px solid var(--line)}.drow:first-of-type{border-top:0}
 .dn{font-size:1.6rem;font-weight:800;line-height:1;text-align:right;color:var(--acc)}.dd{font-weight:700;font-size:.95rem;text-align:left;padding-left:30px;box-sizing:content-box;width:3.2rem;white-space:nowrap}.drow .nums{margin-left:30px}
 .drow .nums{max-width:none;gap:4px;justify-content:flex-start}.drow .nums b{flex:0 0 1.8rem;width:1.8rem;min-width:0;max-width:none;background:#0b63ce;color:#fff;border-color:#08408a;font-size:.92rem;padding:3px 0}
@@ -644,10 +647,20 @@ function makeDb(){
     }
     return h+"</div>";
   }
+  // PayPal: PayPal.me-Name oder E-Mail eines Spielers
+  function payOf(id){var p=allP().filter(function(x){return x.id===id})[0];return p&&p.paypal?String(p.paypal).trim():""}
+  function payClean(v){v=String(v||"").trim();var m=v.match(/paypal(?:\.com\/paypalme|\.me)\/([^\/?#\s]+)/i);if(m)return m[1];return v.replace(/^@/,"")}
+  function payHtml(t){
+    var pp=payOf(t.t);if(!pp)return "";
+    var amt=(t.a/100).toFixed(2).replace(".",",");
+    if(pp.indexOf("@")>-1)return '<div class="paybox"><a class="paybtn" href="https://www.paypal.com/myaccount/transfer/homepage/pay" target="_blank" rel="noopener">💸 PayPal öffnen</a><button class="sec copybtn" data-act="copypay" data-v="'+esc(pp)+'">E-Mail kopieren</button><div class="msg">An '+esc(pp)+" · "+amt+" € · „Freunde und Familie“ wählen</div></div>";
+    return '<div class="paybox"><a class="paybtn" href="https://www.paypal.com/paypalme/'+encodeURIComponent(pp)+"/"+amt+'" target="_blank" rel="noopener">💸 '+amt+' € mit PayPal zahlen</a><div class="msg">In PayPal „Freunde und Familie“ wählen</div></div>';
+  }
   function profMe(){return meP()||(S.sess&&S.sess.role==="admin"?ADMINP:null)}
   function profileHtml(){
     var me=profMe();if(!me)return "";
     var h='<div class="card"><h2>Name</h2><div class="row" style="flex-wrap:nowrap"><input type="text" id="prName" maxlength="40" value="'+esc(S.prName)+'" style="flex:1;min-width:0"><button data-act="prname">Speichern</button></div></div>';
+    h+='<div class="card"><h2>PayPal</h2><p class="msg" style="margin-top:0">Damit andere dir Gewinne direkt per PayPal schicken können. Am besten deinen <b>PayPal.me-Namen</b> eintragen (z. B. „MaxMuster“ aus paypal.me/MaxMuster) – dann ist der Betrag gleich vorausgefüllt. Eine E-Mail-Adresse geht auch.</p><div class="row" style="flex-wrap:nowrap"><input type="text" id="prPay" maxlength="80" autocapitalize="off" spellcheck="false" placeholder="PayPal.me-Name oder E-Mail" value="'+esc(S.prPay)+'" style="flex:1;min-width:0"><button data-act="prpay">Speichern</button></div><p class="msg" style="margin:8px 0 0;font-size:.8rem">Hinweis: Was du hier einträgst, können alle Mitspieler sehen.</p></div>';
     h+=settingsHtml();
     return h;
   }
@@ -720,7 +733,7 @@ function makeDb(){
       var txt=t.f===mid?"<b>Du</b> → <b>"+esc(t.tn)+"</b>":t.t===mid?"<b>"+esc(t.fn)+"</b> → <b>dich</b>":"<b>"+esc(t.fn)+"</b> → <b>"+esc(t.tn)+"</b>";
       var st='<span class="pst">'+(done?'<span class="paidchip">✓ Bezahlt</span>'+(who?' <span class="msg">– bestätigt von '+esc(who)+"</span>":""):'<span class="pend">offen</span>')+"</span>";
       var cb='<label><input type="checkbox" data-paid="'+esc(k)+'" data-r="'+round+'"'+(ctl?"":' data-to="'+esc(mid)+'"')+(done?" checked":"")+"> bezahlt</label>";
-      var r='<div class="tr'+(done?" done":"")+(mine?" mine":"")+'"><span>'+txt+"<br>"+st+'</span><span class="row" style="flex-wrap:nowrap;gap:10px"><b class="amt">'+eur(t.a)+"</b>";
+      var r='<div class="tr'+(done?" done":"")+(mine?" mine":"")+'"><span>'+txt+"<br>"+st+(t.f===mid&&!done?payHtml(t):"")+'</span><span class="row" style="flex-wrap:nowrap;gap:10px"><b class="amt">'+eur(t.a)+"</b>";
       if(ctl)r+=cb+(man?'<button class="trash" data-act="pldel" data-r="'+round+'" data-i="'+t.i+'" title="Zahlung entfernen" aria-label="Zahlung entfernen">✕</button>':"");
       else if(mine)r+=cb;
       return r+"</span></div>";
@@ -1027,7 +1040,7 @@ function makeDb(){
     if(i==="tlr"||i==="tlra")e.target.style.setProperty("--p",Math.round((+e.target.value)/(+e.target.max||1)*100)+"%");
     if(i==="tlr"){var k=+e.target.value,N=S.rdraws.length;S.tlCur=k>=N?null:k;var t=document.getElementById("ovtbl");if(t)t.innerHTML=curTable(S.tlCur==null?null:k);var l=document.getElementById("tlrL");if(l)l.textContent=tlLabel(S.rdraws,k);return}
     if(i==="tlra"&&S.arcVd){var vl=S.arcVd.draws||[],k2=+e.target.value;S.tlArc=k2>=vl.length?null:k2;var t2=document.getElementById("arctbl");if(t2)t2.innerHTML=arcTable(S.arcVd,S.tlArc==null?null:k2);var l2=document.getElementById("tlraL");if(l2)l2.textContent=tlLabel(vl,k2);return}
-    if(i==="prName")S.prName=e.target.value;else if(i==="plA")S.plA=e.target.value;else if(i==="cpOld")S.cpOld=e.target.value;else if(i==="cpNew")S.cpNew=e.target.value;else if(i==="cpNew2")S.cpNew2=e.target.value;else if(i==="peName")S.peName=e.target.value;else if(i==="pePw")S.pePw=e.target.value;else if(i==="newName")S.nameTxt=e.target.value;else if(i==="newPw")S.pwTxt=e.target.value;
+    if(i==="prPay")S.prPay=e.target.value;else if(i==="prName")S.prName=e.target.value;else if(i==="plA")S.plA=e.target.value;else if(i==="cpOld")S.cpOld=e.target.value;else if(i==="cpNew")S.cpNew=e.target.value;else if(i==="cpNew2")S.cpNew2=e.target.value;else if(i==="peName")S.peName=e.target.value;else if(i==="pePw")S.pePw=e.target.value;else if(i==="newName")S.nameTxt=e.target.value;else if(i==="newPw")S.pwTxt=e.target.value;
     else if(i==="ln")S.ln=e.target.value;else if(i==="lpw")S.lpw=e.target.value;else if(i==="rn")S.rnTxt=e.target.value;else if(i==="nrn")S.nrTxt=e.target.value;else if(i==="nrd")S.nrDate=e.target.value;else if(i==="er")S.erTxt=e.target.value;else if(i==="dl")S.dlTxt=e.target.value;else if(i==="ddate"){S.ddate=e.target.value;var cb=document.querySelector('[data-act="dconfirm"]');if(cb)cb.disabled=!(S.dsel.length===DRAW&&S.ddate)}
   });
   document.addEventListener("keydown",function(e){
@@ -1063,8 +1076,16 @@ function makeDb(){
     if(a==="gonums"){S.menuOpen=false;S.profileOpen=false;S.numsOpen=true;S.picking=false;S.choosing=false;S.sel=[];render(true);try{window.scrollTo(0,0)}catch(x){}return}
     if(a==="gohome"){S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.picking=false;S.choosing=false;S.tab="start";S.ptab="ueb";S.view=null;render(true);try{window.scrollTo(0,0)}catch(x){}return}
     if(a==="menu"){S.menuOpen=!S.menuOpen;S.menuAnim=S.menuOpen;render(true);return}
-    if(a==="profile"){var pm=profMe();S.menuOpen=false;S.numsOpen=false;document.body.classList.remove("drawopen");S.profileOpen=true;try{window.scrollTo(0,0)}catch(x){}S.prName=pm?pm.name:"";S.cpNew=S.cpNew2="";render(true);return}
+    if(a==="profile"){var pm=profMe();S.menuOpen=false;S.numsOpen=false;S.prPay=pm&&pm.paypal?pm.paypal:"";document.body.classList.remove("drawopen");S.profileOpen=true;try{window.scrollTo(0,0)}catch(x){}S.prName=pm?pm.name:"";S.cpNew=S.cpNew2="";render(true);return}
     if(a==="profclose"){S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.picking=false;S.choosing=false;S.sel=[];render(true);try{window.scrollTo(0,0)}catch(x){}return}
+    if(a==="prpay"){
+      var pp0=profMe();if(!pp0||!db)return;var pv=payClean(S.prPay);
+      if(pv&&pv.indexOf("@")<0&&!/^[A-Za-z0-9._-]{2,40}$/.test(pv)){note("Das sieht nicht nach einem PayPal.me-Namen aus. Bitte nur den Namen eintragen (z. B. MaxMuster) oder eine E-Mail-Adresse.");return}
+      S.prPay=pv;
+      (pp0.id==="admin"?db.doc("config/admin").set({name:ADMINP.name,ph:HASH,paypal:pv}):db.doc("players/"+pp0.id).update({paypal:pv})).then(function(){render(true);return note(pv?"PayPal gespeichert. Andere können dir jetzt direkt per PayPal zahlen.":"PayPal-Angabe entfernt.")}).catch(fail);
+      return;
+    }
+    if(a==="copypay"){var cv=b.dataset.v;try{navigator.clipboard.writeText(cv).then(function(){note("E-Mail-Adresse kopiert: "+cv)},function(){note(cv)})}catch(x){note(cv)}return}
     if(a==="prname"){
       var pme=profMe();if(!pme||!db)return;
       var nn=(S.prName||"").trim(),low=nn.toLowerCase(),oldLow=pme.name.trim().toLowerCase(),pid=pme.id;
@@ -1451,7 +1472,7 @@ function makeDb(){
     db.collection("tips").onSnapshot(function(s){var m={};s.docs.forEach(function(d){m[d.id]=d.data()});S.tips=m;S.tipsLoaded=true;render()});
     db.collection("draws").onSnapshot(function(s){S.draws=s.docs.map(function(d){return d.data()}).filter(function(d){return d&&d.results});render()});
     db.doc("config/round").onSnapshot(function(s){var o=s.exists?s.data():{};S.roundLoaded=true;S.round=o.n||1;S.active=o.active!==false;S.ended=o.ended===true;S.deadline=o.deadline||null;S.rdraws=o.draws||(o.drawn&&o.drawn.length?[{date:null,numbers:o.drawn}]:[]);S.drawn=union(S.rdraws);render()});
-    db.doc("config/admin").onSnapshot(function(s){var o=s.exists?s.data():{};if(o.name){ADMINP.name=o.name;ADMIN=o.name.trim().toLowerCase()}if(o.ph)HASH=o.ph;render()});
+    db.doc("config/admin").onSnapshot(function(s){var o=s.exists?s.data():{};if(o.name){ADMINP.name=o.name;ADMIN=o.name.trim().toLowerCase()}if(o.ph)HASH=o.ph;ADMINP.paypal=o.paypal||"";render()});
     db.doc("config/pot").onSnapshot(function(s){S.pot=(s.exists&&s.data())||{};render()});
     db.doc("config/potrel").onSnapshot(function(s){S.rel=(s.exists&&s.data().m)||{};render()});
     db.doc("config/plan").onSnapshot(function(s){S.plan=(s.exists&&s.data().m)||{};render()});
