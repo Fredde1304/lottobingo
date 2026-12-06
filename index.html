@@ -211,6 +211,8 @@ button.copybtn{padding:7px 12px;border-radius:999px;font-size:.85rem}
 .hh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
 .hcnt{font-weight:800;font-size:.9rem;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:2px 10px;white-space:nowrap}
 .hcnt.g{background:#f3d56b;color:#3b2a00;border-color:transparent}.hcnt.s{background:#d5dbe1;color:#1f2937;border-color:transparent}
+.fl{margin:12px 0 5px;font-weight:650;font-size:.9rem}.req{font-size:.7rem;font-weight:800;color:#fff;background:var(--acc);border-radius:999px;padding:1px 7px;margin-left:4px;vertical-align:1px}
+.optsep{margin:18px 0 2px;padding-top:10px;border-top:1px dashed var(--line);font-size:.75rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
 .drow{display:grid;grid-template-columns:2.2rem auto minmax(0,1fr) auto;align-items:center;column-gap:0;padding:9px 2px;border-top:1px solid var(--line)}.drow:first-of-type{border-top:0}
 .dn{font-size:1.6rem;font-weight:800;line-height:1;text-align:right;color:var(--acc)}.dd{font-weight:700;font-size:.95rem;text-align:left;padding-left:30px;box-sizing:content-box;width:3.2rem;white-space:nowrap}.drow .nums{margin-left:30px}
 .drow .nums{max-width:none;gap:4px;justify-content:flex-start}.drow .nums b{flex:0 0 1.8rem;width:1.8rem;min-width:0;max-width:none;background:#0b63ce;color:#fff;border-color:#08408a;font-size:.92rem;padding:3px 0}
@@ -646,7 +648,7 @@ function makeDb(){
   function adminHtml(){
     var h="";
     h+="<!--SPLIT-->";
-    h+='<div class="card"><h2>Mitspieler verwalten</h2><div class="row"><input type="text" id="newName" placeholder="Name" maxlength="40" value="'+esc(S.nameTxt)+'"><input type="text" id="newPw" placeholder="Passwort" maxlength="40" value="'+esc(S.pwTxt)+'"><button data-act="add">Anlegen</button></div><p class="msg">Nur angelegte Spieler können sich anmelden und mitspielen.</p>';
+    h+='<div class="card"><h2>Mitspieler verwalten</h2><div class="row" style="justify-content:space-between;align-items:center"><p class="msg" style="margin:0">Nur angelegte Spieler können sich anmelden und mitspielen.</p><button data-act="newp">➕ Neuer Spieler</button></div>';
     var prow=function(id,name,badge){return '<div class="prow"><div class="pn"><b>'+esc(name)+'</b>'+(payOf(id)?' <span class="ppchip" title="PayPal hinterlegt">PayPal</span>':"")+(badge?' <span class="badge">Admin</span>':"")+'<div class="ppl">'+(payOf(id)?[payMe(pPers(id)),payMail(pPers(id))].filter(Boolean).map(esc).join(" · "):'<span style="opacity:.7">kein PayPal hinterlegt</span>')+'</div></div><div class="ps">'+onStat(id)+'</div><button class="pen" data-act="pedit" data-id="'+esc(id)+'" title="Bearbeiten" aria-label="'+esc(name)+' bearbeiten">✎</button></div>'+(S.pedit===id?peditHtml(id):"")};
     h+=prow("admin",ADMINP.name,true);
     var onT=function(p){var o=S.online[p.id];if(!o)return -1;var now=Date.now()/1000-(S.onDelta||0);return (!o.off&&now-o.t<13)?1e12+o.t:o.t};
@@ -711,6 +713,17 @@ function makeDb(){
       +'<ol class="paysteps"><li>„E-Mail kopieren“ antippen</li><li>„PayPal öffnen“ → <b>Senden</b></li><li>Als Empfänger einfügen: <b>'+esc(mail)+'</b></li><li>Betrag: <b>'+amt+' €</b></li><li>„<b>Freunde und Familie</b>“ wählen und senden</li><li>Hier „bezahlt“ abhaken</li></ol></div>';
   }
   function notifyMsg(j){var s1=j.sent||[],f1=j.failed||[];return (s1.length?"E-Mail verschickt an: "+s1.join(", ")+".":"Niemand zu benachrichtigen (alle dabei oder keine Benachrichtigung eingeschaltet).")+(f1.length?" Nicht verschickt an: "+f1.join(", ")+" – der Webspace konnte die Mail nicht senden.":"")}
+  function newPlayerHtml(){
+    return '<div class="card"><h2>Neuer Spieler</h2>'
+      +'<p class="fl">Name <span class="req">Pflicht</span></p><input type="text" id="newName" maxlength="40" autocapitalize="words" placeholder="z. B. Maximilian" value="'+esc(S.nameTxt)+'" style="width:100%">'
+      +'<p class="fl">Passwort <span class="req">Pflicht</span></p><div class="row" style="flex-wrap:nowrap"><input type="text" id="newPw" maxlength="40" autocapitalize="off" spellcheck="false" placeholder="Passwort" value="'+esc(S.pwTxt)+'" style="flex:1;min-width:0"><button class="sec" data-act="genpw">🎲 Vorschlag</button></div>'
+      +'<div class="optsep">Optional</div>'
+      +'<p class="fl">PayPal.me-Name</p><input type="text" id="newPay" maxlength="60" autocapitalize="off" spellcheck="false" placeholder="z. B. MaxMuster" value="'+esc(S.npPay)+'" style="width:100%">'
+      +'<p class="fl">E-Mail für Benachrichtigungen</p><input type="text" id="newMail" inputmode="email" maxlength="80" autocapitalize="off" spellcheck="false" placeholder="name@beispiel.de" value="'+esc(S.npMail)+'" style="width:100%">'
+      +'<label class="dsw" style="padding:8px 0 0"><input type="checkbox" id="newNotify"'+(S.npNotify?" checked":"")+'> E-Mail bei neuer Runde, wenn nicht dabei</label>'
+      +'<label class="dsw" style="padding:6px 0 0"><input type="checkbox" id="newAdm"'+(S.npAdm?" checked":"")+'> Admin-Rechte</label>'
+      +'<div class="row" style="margin-top:16px"><button data-act="add">Spieler anlegen</button><button class="sec" data-act="newpclose">Abbrechen</button></div></div>';
+  }
   function profMe(){return meP()||(S.sess&&S.sess.role==="admin"?ADMINP:null)}
   function profileHtml(){
     var me=profMe();if(!me)return "";
@@ -1083,6 +1096,7 @@ function makeDb(){
         h+=PT==="arch"?archiveHtml():PT==="einst"?settingsHtml():!S.active?rejoinHtml(me)+none:PT==="pott"?curPotHtml():PT==="tipp"?playerHtml(me):ov;
       }else{h+=none}
     }
+    if(S.newpOpen&&isAdmin())h+='<div class="modal'+(S.npAnim?(S.npAnim=false," anim"):"")+'" data-modal="newp"><div class="mbox"><button class="mclose" data-act="newpclose" aria-label="Schließen">✕</button>'+newPlayerHtml()+"</div></div>";
     if(S.manOpen&&isAdmin()&&S.active&&!S.ended)h+='<div class="modal'+(S.manAnim?(S.manAnim=false," anim"):"")+'" data-modal="man"><div class="mbox"><button class="mclose" data-act="manopen" aria-label="Schließen">✕</button>'+adminHtml()[3]+'</div></div>';
     if(S.numsOpen&&S.sess){var nme=profMe();h='<div class="pghead">'+HB+'<button class="sec" data-act="profclose">← Zurück</button><h1>Meine Zahlen</h1></div>'+(nme?rejoinHtml(nme)+(S.active?playerHtml(nme):'<div class="card"><p class="msg">Zurzeit läuft keine Runde.</p></div>')+myHistoryHtml(nme):"")}
     if(S.profileOpen&&S.sess)h='<div class="pghead">'+HB+'<button class="sec" data-act="profclose">← Zurück</button><h1>Mein Profil</h1></div>'+profileHtml();
@@ -1116,7 +1130,7 @@ function makeDb(){
     if(i==="tlr"||i==="tlra")e.target.style.setProperty("--p",Math.round((+e.target.value)/(+e.target.max||1)*100)+"%");
     if(i==="tlr"){var k=+e.target.value,N=S.rdraws.length;S.tlCur=k>=N?null:k;var t=document.getElementById("ovtbl");if(t)t.innerHTML=curTable(S.tlCur==null?null:k);var l=document.getElementById("tlrL");if(l)l.textContent=tlLabel(S.rdraws,k);return}
     if(i==="tlra"&&S.arcVd){var vl=S.arcVd.draws||[],k2=+e.target.value;S.tlArc=k2>=vl.length?null:k2;var t2=document.getElementById("arctbl");if(t2)t2.innerHTML=arcTable(S.arcVd,S.tlArc==null?null:k2);var l2=document.getElementById("tlraL");if(l2)l2.textContent=tlLabel(vl,k2);return}
-    if(i==="peMail")S.peMail=e.target.value;else if(i==="pePay")S.pePay=e.target.value;else if(i==="prNmail")S.prNmail=e.target.value;else if(i==="prMail")S.prMail=e.target.value;else if(i==="prPay")S.prPay=e.target.value;else if(i==="prName")S.prName=e.target.value;else if(i==="plA")S.plA=e.target.value;else if(i==="cpOld")S.cpOld=e.target.value;else if(i==="cpNew")S.cpNew=e.target.value;else if(i==="cpNew2")S.cpNew2=e.target.value;else if(i==="peName")S.peName=e.target.value;else if(i==="pePw")S.pePw=e.target.value;else if(i==="newName")S.nameTxt=e.target.value;else if(i==="newPw")S.pwTxt=e.target.value;
+    if(i==="peMail")S.peMail=e.target.value;else if(i==="pePay")S.pePay=e.target.value;else if(i==="prNmail")S.prNmail=e.target.value;else if(i==="prMail")S.prMail=e.target.value;else if(i==="prPay")S.prPay=e.target.value;else if(i==="prName")S.prName=e.target.value;else if(i==="plA")S.plA=e.target.value;else if(i==="cpOld")S.cpOld=e.target.value;else if(i==="cpNew")S.cpNew=e.target.value;else if(i==="cpNew2")S.cpNew2=e.target.value;else if(i==="newPay")S.npPay=e.target.value;else if(i==="newMail")S.npMail=e.target.value;else if(i==="peName")S.peName=e.target.value;else if(i==="pePw")S.pePw=e.target.value;else if(i==="newName")S.nameTxt=e.target.value;else if(i==="newPw")S.pwTxt=e.target.value;
     else if(i==="ln")S.ln=e.target.value;else if(i==="lpw")S.lpw=e.target.value;else if(i==="rn")S.rnTxt=e.target.value;else if(i==="nrn")S.nrTxt=e.target.value;else if(i==="nrd")S.nrDate=e.target.value;else if(i==="er")S.erTxt=e.target.value;else if(i==="dl")S.dlTxt=e.target.value;else if(i==="ddate"){S.ddate=e.target.value;var cb=document.querySelector('[data-act="dconfirm"]');if(cb)cb.disabled=!(S.dsel.length===DRAW&&S.ddate)}
   });
   document.addEventListener("keydown",function(e){
@@ -1134,6 +1148,8 @@ function makeDb(){
     if(e.target.id==="potE"&&isAdmin()){var v=Math.round(parseFloat(String(e.target.value).replace(",","."))*100);if(!(v>0)){note("Bitte einen gültigen Betrag eingeben, z. B. 2,00.");render();return}S.pot.e=v;render();savePot({e:v}).catch(fail);return}
     if(e.target.id==="peDraw"){S.peDraw=e.target.checked;return}
     if(e.target.id==="prNotify"){S.prNotify=e.target.checked;return}
+    if(e.target.id==="newNotify"){S.npNotify=e.target.checked;return}
+    if(e.target.id==="newAdm"){S.npAdm=e.target.checked;return}
     if(e.target.id==="abrSel"){S.abrRound=e.target.value==="cur"?null:+e.target.value;try{e.target.blur()}catch(x){}render(true);return}
     if(e.target.id==="admMode2"){S.asPlayer=!e.target.checked;try{sessionStorage.setItem("asPlayer",S.asPlayer?"1":"")}catch(x){}if(S.asPlayer&&["runde","spieler","runden","abr"].indexOf(S.tab)>-1)S.tab="start";render(true);return}
     if(e.target.id==="admMode"){S.asPlayer=!e.target.checked;try{sessionStorage.setItem("asPlayer",S.asPlayer?"1":"")}catch(x){}S.pedit=null;S.aedit=null;S.redit=null;render();return}
@@ -1142,6 +1158,7 @@ function makeDb(){
   });
   document.addEventListener("click",function(e){
     if(e.target&&e.target.dataset&&e.target.dataset.modal==="man"){S.manOpen=false;S.dsel=[];render(true);return}
+    if(e.target&&e.target.dataset&&e.target.dataset.modal==="newp"){S.newpOpen=false;render(true);return}
     if(e.target&&e.target.dataset&&e.target.dataset.modal==="prof"){S.profileOpen=false;S.picking=false;S.choosing=false;S.sel=[];render(true);return}
     if(S.menuOpen&&!e.target.closest(".drawer")&&!e.target.closest(".hamb")){S.menuOpen=false;render(true)}
     var b=e.target.closest("button[data-act]");if(!b)return;
@@ -1348,11 +1365,19 @@ function makeDb(){
       }
       return;
     }
+    if(a==="newp"){S.newpOpen=true;S.npAnim=true;S.nameTxt="";S.pwTxt="";S.npPay="";S.npMail="";S.npNotify=false;S.npAdm=false;render(true);return}
+    if(a==="newpclose"){S.newpOpen=false;render(true);return}
+    if(a==="genpw"){var wd=["Sonne","Mond","Stern","Glueck","Kugel","Bingo","Lotto","Kleeblatt","Wolke","Blitz"];S.pwTxt=wd[Math.floor(Math.random()*wd.length)]+(10+Math.floor(Math.random()*90));render(true);return}
     if(a==="add"){
       var n=S.nameTxt.trim();if(!n||!S.pwTxt){note("Bitte Name und Passwort eingeben.");return}
+      var npay=payClean(S.npPay),nmail=String(S.npMail||"").trim();
+      if(npay&&(npay.indexOf("@")>-1||!/^[A-Za-z0-9._-]{2,40}$/.test(npay))){note("Bitte beim PayPal.me-Namen nur den Namen eintragen, z. B. MaxMuster.");return}
+      if(nmail&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(nmail)){note("Bitte eine gültige E-Mail-Adresse eintragen.");return}
+      if(S.npNotify&&!nmail){note("Für Benachrichtigungen bitte eine E-Mail-Adresse eintragen.");return}
       if(n.toLowerCase()===ADMIN||S.players.some(function(p){return p.name.trim().toLowerCase()===n.toLowerCase()})){note("Diesen Namen gibt es schon.");return}
       var npw=S.pwTxt;
-      getAuth().then(function(){return phash(n,npw)}).then(function(h){return db.collection("players").add({name:n,ph:h,created:Date.now()})}).then(function(r){return setPwAdmin(r.id,npw)}).then(function(){S.nameTxt="";S.pwTxt="";render()}).catch(function(e){if(e&&e.message==="abgebrochen")return;fail(e)});
+      var newId=null;
+      getAuth().then(function(){return phash(n,npw)}).then(function(h){return db.collection("players").add({name:n,ph:h,created:Date.now(),paypal:npay,nmail:nmail,notify:!!S.npNotify})}).then(function(r){newId=r.id;return setPwAdmin(r.id,npw)}).then(function(){if(S.npAdm&&newId)return adminPost({op:"setadmin",id:newId,val:true})}).then(function(){S.nameTxt="";S.pwTxt="";S.newpOpen=false;render(true);return note(n+" wurde angelegt. Passwort: "+npw)}).catch(function(e){if(e&&e.message==="abgebrochen")return;fail(e)});
     }else if(a==="pw"){
       var p=S.players.filter(function(x){return x.id===id})[0];if(!p)return;
       dlg({msg:"Neues Passwort für "+p.name+":",input:true,cancel:true,ok:"Speichern"}).then(function(np){

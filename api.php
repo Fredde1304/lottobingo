@@ -293,7 +293,7 @@ if ($in->op === 'ping' || $in->op === 'online') {
 }
 
 // ---- Passwörter: werden getrennt in data/passwords.json gespeichert und nur an den Admin herausgegeben ----
-if ($in->op === 'setpw' || $in->op === 'pwlist' || $in->op === 'login' || $in->op === 'setadmin') {
+if ($in->op === 'setpw' || $in->op === 'pwlist' || $in->op === 'login' || $in->op === 'setadmin' || $in->op === 'notify') {
     $tokfile = $dir . '/tokens.json';
     $pwfile = $dir . '/passwords.json';
     $ADMIN_DEFAULT = '9e94eecac93dbbd7dff7af2ccc539c4dfa6b4678d4387917e2be18aa52e6328c';
@@ -343,6 +343,42 @@ if ($in->op === 'setpw' || $in->op === 'pwlist' || $in->op === 'login' || $in->o
     if (!$isAdmin && $arole === 'player' && isset($auth->id)) {
         $aid = (string)$auth->id;
         if (isset($db->players->$aid->isAdmin) && $db->players->$aid->isAdmin === true && ($tokOk($aid) || $playerOk($db, $aid, $apw))) $isAdmin = true;
+    }
+
+    // ---- E-Mail an Spieler, die nicht dabei sind, aber Benachrichtigungen wünschen ----
+    if ($in->op === 'notify') {
+        flock($fp, LOCK_UN); fclose($fp);
+        if (!$isAdmin) fail(403, 'Keine Admin-Berechtigung.');
+        $r = isset($db->config->round) ? $db->config->round : null;
+        if (!$r || (isset($r->active) && $r->active === false)) fail(400, 'Zurzeit läuft keine Runde.');
+        $n = (int)$r->n;
+        $rname = (isset($db->config->names->m) && isset($db->config->names->m->$n)) ? $db->config->names->m->$n : ('Runde ' . $n);
+        $tz = new DateTimeZone('Europe/Berlin');
+        $dl = '';
+        if (!empty($r->deadline)) { $d = new DateTime('@' . intdiv((int)$r->deadline, 1000)); $d->setTimezone($tz); $dl = $d->format('d.m.Y') . ' um ' . $d->format('H:i') . ' Uhr'; }
+        $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https');
+        $host = isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : 'localhost';
+        $link = ($https ? 'https' : 'http') . '://' . $host . rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])), '/') . '/';
+        $from = 'noreply@' . preg_replace('/^www\./', '', preg_replace('/:\d+$/', '', $host));
+        $adminName = isset($db->config->admin->name) ? $db->config->admin->name : 'Fredde';
+        $sent = []; $failed = [];
+        if (isset($db->players) && is_object($db->players)) foreach ($db->players as $id => $p) {
+            if (!is_object($p) || empty($p->notify) || empty($p->nmail) || !filter_var($p->nmail, FILTER_VALIDATE_EMAIL)) continue;
+            $t = isset($db->tips->$id) ? $db->tips->$id : null;
+            if ($t && isset($t->round, $t->numbers) && (int)$t->round === $n && count($t->numbers) === 10) continue; // ist schon dabei
+            $subject = '=?UTF-8?B?' . base64_encode('Lotto-Bingo: Neue Runde – du kannst wieder mitmachen') . '?=';
+            $body = "Hallo " . $p->name . ",\n\n"
+                  . "bei Lotto-Bingo startet eine neue Runde: " . $rname . ".\n"
+                  . ($dl ? "Tippabgabe ist möglich bis " . $dl . ".\n" : "")
+                  . "\nDu bist aktuell nicht dabei. Wenn du wieder mitmachen möchtest, wähle einfach deine Zahlen:\n"
+                  . $link . "\n\n(Anmelden, dann im Menü ☰ → Meine Zahlen.)\n\n"
+                  . "Viele Grüße\n" . $adminName . "\n\n"
+                  . "--\nDu bekommst diese Mail, weil du in deinem Lotto-Bingo-Profil Benachrichtigungen eingeschaltet hast. Abschalten kannst du sie dort jederzeit.";
+            $headers = "From: Lotto-Bingo <" . $from . ">\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\nMIME-Version: 1.0";
+            if (function_exists('mail') && @mail($p->nmail, $subject, $body, $headers)) $sent[] = $p->name; else $failed[] = $p->name;
+        }
+        echo json_encode(['ok' => true, 'sent' => $sent, 'failed' => $failed], JSON_UNESCAPED_UNICODE);
+        exit;
     }
 
     if ($in->op === 'setadmin') {
