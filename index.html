@@ -204,6 +204,7 @@ button.archcard:active{transform:scale(.99)}
 .paybox{margin-top:8px}.paybox .msg{font-size:.78rem;margin-top:4px}
 a.paybtn{display:inline-block;background:#0070ba;color:#fff;font-weight:800;text-decoration:none;border-radius:999px;padding:8px 14px;margin-right:6px;box-shadow:0 3px 10px rgba(0,112,186,.3)}
 button.copybtn{padding:7px 12px;border-radius:999px;font-size:.85rem}
+.ppl{font-size:.78rem;color:var(--mut);margin-top:2px;overflow:hidden;text-overflow:ellipsis}
 .drow{display:grid;grid-template-columns:2.2rem auto minmax(0,1fr) auto;align-items:center;column-gap:0;padding:9px 2px;border-top:1px solid var(--line)}.drow:first-of-type{border-top:0}
 .dn{font-size:1.6rem;font-weight:800;line-height:1;text-align:right;color:var(--acc)}.dd{font-weight:700;font-size:.95rem;text-align:left;padding-left:30px;box-sizing:content-box;width:3.2rem;white-space:nowrap}.drow .nums{margin-left:30px}
 .drow .nums{max-width:none;gap:4px;justify-content:flex-start}.drow .nums b{flex:0 0 1.8rem;width:1.8rem;min-width:0;max-width:none;background:#0b63ce;color:#fff;border-color:#08408a;font-size:.92rem;padding:3px 0}
@@ -542,7 +543,7 @@ function makeDb(){
     return h+'<button class="sec" data-act="aedit" data-id="'+esc(id)+'">Schließen</button></div></div>';
   }
   function curPwHtml(id){return '<p class="msg" style="margin-top:0">Aktuelles Passwort: '+(!S.pwl?(S.pwErr?"konnte nicht geladen werden ("+esc(S.pwErr)+")":"wird geladen …"):(S.pwl[id]!=null?'<b style="font-family:ui-monospace,monospace;color:var(--tx)">'+esc(S.pwl[id])+'</b>':"unbekannt – unten neu setzen"))+"</p>"}
-  function peditHtml(id){return '<div class="card" style="margin:0 0 8px;background:var(--bg)">'+curPwHtml(id)+'<p class="msg">Name:</p><div class="row"><input type="text" id="peName" maxlength="40" value="'+esc(S.peName)+'"></div><p class="msg" style="margin-top:12px">Neues Passwort (leer lassen = bisheriges Passwort bleibt):</p><div class="row"><input type="text" id="pePw" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" value="'+esc(S.pePw)+'"></div><label style="display:'+(id==="admin"?"none":"flex")+';gap:8px;align-items:center;margin-top:12px;cursor:pointer"><input type="checkbox" id="peDraw"'+(S.peDraw?" checked":"")+' style="width:20px;height:20px"> Admin-Rechte (sieht und darf alles wie der Admin)</label><div class="row" style="margin-top:12px"><button data-act="psave" data-id="'+esc(id)+'">Speichern</button><button class="sec" data-act="pedit" data-id="'+esc(id)+'">Abbrechen</button>'+(id==="admin"?"":'<button class="del" data-act="rm" data-id="'+esc(id)+'" style="margin-left:auto">Spieler entfernen</button>')+'</div></div>'}
+  function peditHtml(id){return '<div class="card" style="margin:0 0 8px;background:var(--bg)">'+curPwHtml(id)+'<p class="msg">PayPal (PayPal.me-Name oder E-Mail):</p><div class="row"><input type="text" id="pePay" maxlength="80" autocapitalize="off" spellcheck="false" value="'+esc(S.pePay)+'"></div><p class="msg" style="margin-top:12px">Name:</p><div class="row"><input type="text" id="peName" maxlength="40" value="'+esc(S.peName)+'"></div><p class="msg" style="margin-top:12px">Neues Passwort (leer lassen = bisheriges Passwort bleibt):</p><div class="row"><input type="text" id="pePw" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" value="'+esc(S.pePw)+'"></div><label style="display:'+(id==="admin"?"none":"flex")+';gap:8px;align-items:center;margin-top:12px;cursor:pointer"><input type="checkbox" id="peDraw"'+(S.peDraw?" checked":"")+' style="width:20px;height:20px"> Admin-Rechte (sieht und darf alles wie der Admin)</label><div class="row" style="margin-top:12px"><button data-act="psave" data-id="'+esc(id)+'">Speichern</button><button class="sec" data-act="pedit" data-id="'+esc(id)+'">Abbrechen</button>'+(id==="admin"?"":'<button class="del" data-act="rm" data-id="'+esc(id)+'" style="margin-left:auto">Spieler entfernen</button>')+'</div></div>'}
   function ymd(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
   function freeSaturdays(){
     var used={};S.rdraws.forEach(function(d){if(d.date)used[d.date]=1});
@@ -602,7 +603,7 @@ function makeDb(){
     var h="";
     h+="<!--SPLIT-->";
     h+='<div class="card"><h2>Mitspieler verwalten</h2><div class="row"><input type="text" id="newName" placeholder="Name" maxlength="40" value="'+esc(S.nameTxt)+'"><input type="text" id="newPw" placeholder="Passwort" maxlength="40" value="'+esc(S.pwTxt)+'"><button data-act="add">Anlegen</button></div><p class="msg">Nur angelegte Spieler können sich anmelden und mitspielen.</p>';
-    var prow=function(id,name,badge){return '<div class="prow"><div class="pn"><b>'+esc(name)+'</b>'+(badge?' <span class="badge">Admin</span>':"")+'</div><div class="ps">'+onStat(id)+'</div><button class="pen" data-act="pedit" data-id="'+esc(id)+'" title="Bearbeiten" aria-label="'+esc(name)+' bearbeiten">✎</button></div>'+(S.pedit===id?peditHtml(id):"")};
+    var prow=function(id,name,badge){return '<div class="prow"><div class="pn"><b>'+esc(name)+'</b>'+(badge?' <span class="badge">Admin</span>':"")+'<div class="ppl">'+(payOf(id)?"💸 PayPal: "+esc(payOf(id)):'<span style="opacity:.7">kein PayPal hinterlegt</span>')+'</div></div><div class="ps">'+onStat(id)+'</div><button class="pen" data-act="pedit" data-id="'+esc(id)+'" title="Bearbeiten" aria-label="'+esc(name)+' bearbeiten">✎</button></div>'+(S.pedit===id?peditHtml(id):"")};
     h+=prow("admin",ADMINP.name,true);
     var onT=function(p){var o=S.online[p.id];if(!o)return -1;var now=Date.now()/1000-(S.onDelta||0);return (!o.off&&now-o.t<13)?1e12+o.t:o.t};
     S.players.slice().sort(function(a,b){return onT(b)-onT(a)||a.name.localeCompare(b.name,"de")}).forEach(function(p){
@@ -1040,7 +1041,7 @@ function makeDb(){
     if(i==="tlr"||i==="tlra")e.target.style.setProperty("--p",Math.round((+e.target.value)/(+e.target.max||1)*100)+"%");
     if(i==="tlr"){var k=+e.target.value,N=S.rdraws.length;S.tlCur=k>=N?null:k;var t=document.getElementById("ovtbl");if(t)t.innerHTML=curTable(S.tlCur==null?null:k);var l=document.getElementById("tlrL");if(l)l.textContent=tlLabel(S.rdraws,k);return}
     if(i==="tlra"&&S.arcVd){var vl=S.arcVd.draws||[],k2=+e.target.value;S.tlArc=k2>=vl.length?null:k2;var t2=document.getElementById("arctbl");if(t2)t2.innerHTML=arcTable(S.arcVd,S.tlArc==null?null:k2);var l2=document.getElementById("tlraL");if(l2)l2.textContent=tlLabel(vl,k2);return}
-    if(i==="prPay")S.prPay=e.target.value;else if(i==="prName")S.prName=e.target.value;else if(i==="plA")S.plA=e.target.value;else if(i==="cpOld")S.cpOld=e.target.value;else if(i==="cpNew")S.cpNew=e.target.value;else if(i==="cpNew2")S.cpNew2=e.target.value;else if(i==="peName")S.peName=e.target.value;else if(i==="pePw")S.pePw=e.target.value;else if(i==="newName")S.nameTxt=e.target.value;else if(i==="newPw")S.pwTxt=e.target.value;
+    if(i==="pePay")S.pePay=e.target.value;else if(i==="prPay")S.prPay=e.target.value;else if(i==="prName")S.prName=e.target.value;else if(i==="plA")S.plA=e.target.value;else if(i==="cpOld")S.cpOld=e.target.value;else if(i==="cpNew")S.cpNew=e.target.value;else if(i==="cpNew2")S.cpNew2=e.target.value;else if(i==="peName")S.peName=e.target.value;else if(i==="pePw")S.pePw=e.target.value;else if(i==="newName")S.nameTxt=e.target.value;else if(i==="newPw")S.pwTxt=e.target.value;
     else if(i==="ln")S.ln=e.target.value;else if(i==="lpw")S.lpw=e.target.value;else if(i==="rn")S.rnTxt=e.target.value;else if(i==="nrn")S.nrTxt=e.target.value;else if(i==="nrd")S.nrDate=e.target.value;else if(i==="er")S.erTxt=e.target.value;else if(i==="dl")S.dlTxt=e.target.value;else if(i==="ddate"){S.ddate=e.target.value;var cb=document.querySelector('[data-act="dconfirm"]');if(cb)cb.disabled=!(S.dsel.length===DRAW&&S.ddate)}
   });
   document.addEventListener("keydown",function(e){
@@ -1269,7 +1270,7 @@ function makeDb(){
       }).catch(fail);
     }else if(a==="pedit"){
       var pe=id==="admin"?ADMINP:S.players.filter(function(x){return x.id===id})[0];if(!pe)return;
-      if(S.pedit===id){S.pedit=null}else{S.pedit=id;S.peName=pe.name;S.pePw="";S.peDraw=pe.isAdmin===true}
+      if(S.pedit===id){S.pedit=null}else{S.pedit=id;S.peName=pe.name;S.pePw="";S.pePay=pe.paypal||"";S.peDraw=pe.isAdmin===true}
       render();
     }else if(a==="psave"){
       var isA=id==="admin",pr=isA?{name:ADMINP.name}:S.players.filter(function(x){return x.id===id})[0];if(!pr)return;
@@ -1278,9 +1279,10 @@ function makeDb(){
       if((!isA&&low===ADMIN)||S.players.some(function(x){return x.id!==id&&x.name.trim().toLowerCase()===low})){note("Diesen Namen gibt es schon.");return}
       var ren=nn!==pr.name;
       var permCh=!isA&&((pr.isAdmin===true)!==!!S.peDraw);
-      if(!ren&&!pw&&!permCh){S.pedit=null;render();return}
+      var payNew=payClean(S.pePay),payOld=(isA?ADMINP.paypal:pr.paypal)||"",payCh=payNew!==payOld;
+      if(!ren&&!pw&&!permCh&&!payCh){S.pedit=null;render();return}
       var pre=(pw||permCh)?getAuth():Promise.resolve();
-      pre.then(function(){if(!ren)return;return isA?db.doc("config/admin").set({name:nn,ph:HASH}):db.doc("players/"+id).update({name:nn,hn:pr.hn||pr.name})}).then(function(){if(permCh)return adminPost({op:"setadmin",id:id,val:!!S.peDraw}).then(function(){return db.reload()})}).then(function(){if(pw)return setPwAdmin(id,pw)}).then(function(){
+      pre.then(function(){if(!ren)return;return isA?db.doc("config/admin").set({name:nn,ph:HASH}):db.doc("players/"+id).update({name:nn,hn:pr.hn||pr.name})}).then(function(){if(payCh)return isA?db.doc("config/admin").set({name:ren?nn:ADMINP.name,ph:HASH,paypal:payNew}):db.doc("players/"+id).update({paypal:payNew})}).then(function(){if(permCh)return adminPost({op:"setadmin",id:id,val:!!S.peDraw}).then(function(){return db.reload()})}).then(function(){if(pw)return setPwAdmin(id,pw)}).then(function(){
         if(!ren)return;
         // Namen auch in abgeschlossenen Runden aktualisieren
         var m0=function(x){return x.id===id||(!x.id&&x.name&&x.name.trim().toLowerCase()===oldLow)};
@@ -1290,7 +1292,7 @@ function makeDb(){
         },Promise.resolve());
       }).then(function(){
         S.pedit=null;S.pePw="";render();
-        return note((ren?pr.name+" heißt jetzt "+nn+". ":"")+(permCh?(S.peDraw?nn+" hat jetzt Admin-Rechte. ":nn+" hat keine Admin-Rechte mehr. "):"")+(pw?"Das neue Passwort ist gespeichert.":"Das Passwort bleibt unverändert."));
+        return note((ren?pr.name+" heißt jetzt "+nn+". ":"")+(permCh?(S.peDraw?nn+" hat jetzt Admin-Rechte. ":nn+" hat keine Admin-Rechte mehr. "):"")+(payCh?"PayPal-Angabe gespeichert. ":"")+(pw?"Das neue Passwort ist gespeichert.":"Das Passwort bleibt unverändert."));
       }).catch(function(e){if(e&&e.message==="abgebrochen")return;fail(e)});
     }else if(a==="rm"){
       var p2=S.players.filter(function(x){return x.id===id})[0];
