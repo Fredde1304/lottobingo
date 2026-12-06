@@ -101,30 +101,39 @@ if ($in->op === 'lotto') {
             if (!$m) { $GLOBALS['srcDbg'] = 'Antwort nicht auswertbar: ' . substr(preg_replace('/\s+/', ' ', (string)$raw), 0, 300); return []; }
             return $m;
         }],
-        // 3) LOTTO.de – offizielle Seite, liefert die jeweils letzte Ziehung
+        // 3) LOTTO.de – Schnittstelle (hängt oft hinterher) + eingebettete Daten der Webseite (sofort aktuell)
         ['id' => 'lottode', 'name' => 'LOTTO.de (offiziell)', 'ttl' => 600, 'fn' => function () use ($get, $okNums) {
-            $raw = $get('https://www.lotto.de/api/stats/entities.lotto/last', ['Accept: application/json, text/plain, */*', 'Referer: https://www.lotto.de/lotto-6aus49/lottozahlen', 'X-Requested-With: XMLHttpRequest']);
-            $j = $raw !== false ? json_decode($raw, true) : null;
-            if (!is_array($j)) { $GLOBALS['srcDbg'] = $GLOBALS['lastHttp']; return null; }
-            $coll = isset($j['drawNumbersCollection']) && is_array($j['drawNumbersCollection']) ? $j['drawNumbersCollection'] : [];
-            usort($coll, function ($a, $b) { return (isset($a['index']) ? (int)$a['index'] : 0) - (isset($b['index']) ? (int)$b['index'] : 0); });
-            $main = []; $all = [];
-            foreach ($coll as $x) {
-                if (!isset($x['drawNumber'])) continue;
-                $n = (int)$x['drawNumber'];
-                if (!isset($x['drawNumberType']) || (int)$x['drawNumberType'] === 0) $main[] = $n;
-                if ($n >= 1 && $n <= 49) $all[] = $n;
-            }
-            $v = $okNums($main);
-            if (!$v && count($all) >= 6) $v = $okNums(array_slice($all, 0, 6));
-            // Datum: Millisekunden, Sekunden oder Text
-            $dd = isset($j['drawDate']) ? $j['drawDate'] : (isset($j['date']) ? $j['date'] : null);
             $tz = new DateTimeZone('Europe/Berlin');
-            if (is_numeric($dd)) { $ts = (float)$dd; if ($ts > 1e11) $ts = $ts / 1000; $d = new DateTime('@' . (int)$ts); $d->setTimezone($tz); $d->modify('+2 hours'); }
-            elseif (is_string($dd) && strtotime($dd)) { $d = new DateTime($dd, $tz); }
-            else $d = null;
-            if (!$v || !$d) { $GLOBALS['srcDbg'] = 'Antwort nicht auswertbar: ' . substr(preg_replace('/\s+/', ' ', (string)$raw), 0, 300); return []; }
-            return [$d->format('Y-m-d') => $v];
+            $toDate = function ($dd) use ($tz) {
+                if (is_numeric($dd)) { $ts = (float)$dd; if ($ts > 1e11) $ts = $ts / 1000; $d = new DateTime('@' . (int)$ts); $d->setTimezone($tz); $d->modify('+2 hours'); return $d->format('Y-m-d'); }
+                if (is_string($dd) && strtotime($dd)) { $d = new DateTime($dd, $tz); return $d->format('Y-m-d'); }
+                return null;
+            };
+            $pick = function ($coll) use ($okNums) {
+                if (!is_array($coll)) return null;
+                usort($coll, function ($a, $b) { return (isset($a['index']) ? (int)$a['index'] : 0) - (isset($b['index']) ? (int)$b['index'] : 0); });
+                $main = [];
+                foreach ($coll as $x) if (isset($x['drawNumber']) && (!isset($x['drawNumberType']) || (int)$x['drawNumberType'] === 0)) $main[] = (int)$x['drawNumber'];
+                return $okNums($main);
+            };
+            $m = []; $dbg = [];
+            // a) Schnittstelle
+            $raw = $get('https://www.lotto.de/api/stats/entities.lotto/last', ['Accept: application/json, text/plain, */*', 'Referer: https://www.lotto.de/lotto-6aus49/lottozahlen']);
+            $j = $raw !== false ? json_decode($raw, true) : null;
+            if (is_array($j)) { $v = $pick(isset($j['drawNumbersCollection']) ? $j['drawNumbersCollection'] : null); $d = isset($j['drawDate']) ? $toDate($j['drawDate']) : null; if ($v && $d) $m[$d] = $v; }
+            else $dbg[] = 'Schnittstelle: ' . $GLOBALS['lastHttp'];
+            // b) Webseite mit eingebetteten Daten
+            $html = $get('https://www.lotto.de/lotto-6aus49/lottozahlen', ['Accept: text/html,application/xhtml+xml']);
+            if ($html !== false) {
+                if (preg_match_all('/"drawDate"\s*:\s*"?(\d{10,13})"?(.{0,4000}?)"drawNumbersCollection"\s*:\s*(\[[^\]]*\])/s', $html, $mm, PREG_SET_ORDER)) {
+                    foreach ($mm as $x) { $v = $pick(json_decode($x[3], true)); $d = $toDate($x[1]); if ($v && $d && !isset($m[$d])) $m[$d] = $v; }
+                }
+                if (preg_match_all('/"drawNumbersCollection"\s*:\s*(\[[^\]]*\])(.{0,4000}?)"drawDate"\s*:\s*"?(\d{10,13})"?/s', $html, $mm, PREG_SET_ORDER)) {
+                    foreach ($mm as $x) { $v = $pick(json_decode($x[1], true)); $d = $toDate($x[3]); if ($v && $d && !isset($m[$d])) $m[$d] = $v; }
+                }
+            } else $dbg[] = 'Webseite: ' . $GLOBALS['lastHttp'];
+            if (!$m) { $GLOBALS['srcDbg'] = $dbg ? implode(' | ', $dbg) : 'keine passenden Daten gefunden'; return $raw === false && $html === false ? null : []; }
+            return $m;
         }],
     ];
 
