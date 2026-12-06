@@ -187,6 +187,13 @@ button.admbtn{border-color:#d6a756;color:#8a5a00;font-weight:700}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .aotag{color:#f2c46d}:root:not([data-theme="light"]) .card.adminonly{border-color:#a8792a}}
 .nextinfo{margin-top:8px;padding:8px 12px;border-radius:12px;background:#fff8ec;color:#7a4300;border:1px solid #f0c27a;font-weight:650;font-size:.92rem}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .nextinfo{background:#2e2312;color:#ffd08a;border-color:#a8792a}}
+button.archcard{display:block;width:100%;text-align:left;background:var(--card) !important;color:var(--tx);border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin-bottom:12px;box-shadow:var(--sh) !important;font-weight:400}
+button.archcard:active{transform:scale(.99)}
+.ach{display:flex;justify-content:space-between;align-items:center;font-size:1.05rem}.achev{font-size:1.6rem;line-height:1;color:var(--mut)}
+.acm{color:var(--mut);font-size:.86rem;margin:4px 0 8px}
+.acw{display:flex;align-items:center;gap:8px;font-size:.95rem;margin-top:4px}
+.medal{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;font-size:.75rem;font-weight:800;flex:0 0 auto}
+.medal.g{background:#f3d56b;color:#3b2a00}.medal.s{background:#d5dbe1;color:#1f2937}
 .drow{display:grid;grid-template-columns:2.2rem auto minmax(0,1fr) auto;align-items:center;column-gap:0;padding:9px 2px;border-top:1px solid var(--line)}.drow:first-of-type{border-top:0}
 .dn{font-size:1.6rem;font-weight:800;line-height:1;text-align:right;color:var(--acc)}.dd{font-weight:700;font-size:.95rem;text-align:left;padding-left:30px;box-sizing:content-box;width:3.2rem;white-space:nowrap}.drow .nums{margin-left:30px}
 .drow .nums{max-width:none;gap:4px;justify-content:flex-start}.drow .nums b{flex:0 0 1.8rem;width:1.8rem;min-width:0;max-width:none;background:#0b63ce;color:#fff;border-color:#08408a;font-size:.92rem;padding:3px 0}
@@ -806,6 +813,25 @@ function makeDb(){
     r.forEach(function(x){h+='<tr class="'+pc(hits(x.numbers,dr))+'"><td class="nm">'+(x.id?sdot(x.id):"")+esc(x.name)+"</td><td>"+nums(x.numbers.slice().sort(function(a,b){return a-b}),dr)+"</td></tr>"});
     return h+"</table>";
   }
+  // ---------- Archiv: alle abgeschlossenen Runden auf einen Blick ----------
+  function archiveHtml(){
+    var list=S.draws.filter(function(d){return !(S.active&&d.round===S.round)}).sort(function(a,b){return b.round-a.round});
+    if(!list.length)return '<div class="card"><h2>Archiv</h2><p class="msg">Noch keine abgeschlossenen Runden.</p></div>';
+    var h='<div class="card" style="padding:12px 16px"><h2 style="margin:0">Archiv</h2><p class="msg" style="margin:6px 0 0">'+list.length+" abgeschlossene Runde"+(list.length===1?"":"n")+" · zum Ansehen antippen</p></div>";
+    list.forEach(function(d){
+      var dl=d.draws&&d.draws.length?chrono(d.draws):[],nD=dl.length||(d.numbers.length?1:0);
+      var first=dl.length&&dl[0].date?sdShort(dl[0].date):"",last=dl.length&&dl[dl.length-1].date?sdShort(dl[dl.length-1].date):"";
+      var P=potCalc(d.results,nD,d.numbers),g1=P.rows.filter(function(r){return r.place===1}),g2=P.rows.filter(function(r){return r.place===2});
+      var nm=function(rs){return rs.map(function(r){return esc(r.name)+' <span class="msg">('+r.hits+")</span>"}).join(", ")};
+      h+='<button class="archcard" data-act="viewarch" data-r="'+d.round+'"><div class="ach"><b>'+esc(rname(d.round))+'</b><span class="achev">›</span></div>'
+        +'<div class="acm">'+(first?first+(last&&last!==first?" – "+last:"")+" · ":"")+nD+" Ziehung"+(nD===1?"":"en")+" · "+d.results.length+" Spieler · Pott "+eur(P.pot)+"</div>"
+        +(g1.length&&g1[0].hits>0?'<div class="acw"><span class="medal g">1</span>'+nm(g1)+"</div>":"")
+        +(g2.length&&g2[0].hits>0?'<div class="acw"><span class="medal s">2</span>'+nm(g2)+"</div>":"")
+        +"</button>";
+    });
+    return h;
+  }
+  function sdShort(x){var q=x.split("-");return q[2]+"."+q[1]+"."+q[0].slice(2)}
   function overviewHtml(me){
     var all=isAdmin()||locked(),ins=allP().filter(function(p){return joined(p.id)});
     ins.sort(function(a,b){return hits(tipOf(b.id).numbers,S.drawn)-hits(tipOf(a.id).numbers,S.drawn)||a.name.localeCompare(b.name,"de")});
@@ -863,7 +889,8 @@ function makeDb(){
     sub.innerHTML='<label class="rselw"><span class="rsell">Runde</span><select id="rsel" aria-label="Runde auswählen">'+opts+'</select></label>';
     var hr=document.getElementById("hdrR");if(hr)hr.innerHTML='<button class="hamb'+(S.menuOpen?" on":"")+'" data-act="menu" aria-label="Menü" aria-expanded="'+(S.menuOpen?"true":"false")+'"><span></span><span></span><span></span></button>'+(S.menuOpen?(function(){var an=S.menuAnim?(S.menuAnim=false," anim"):"",pm=profMe();
       return '<div class="drawer-bg'+an+'"></div><nav class="drawer'+an+'" aria-label="Menü"><div class="dhead"><img src="logo.svg" alt="" width="44" height="44"><div><b>Lotto-Bingo</b><br><span class="msg">'+(pm?"Hallo "+esc(pm.name):"")+'</span></div><button class="dclose" data-act="menu" aria-label="Menü schließen">✕</button></div>'
-        +'<button class="ditem'+(!S.profileOpen&&!S.numsOpen&&!(isAdmin()&&["runde","spieler","runden","abr"].indexOf(S.tab)>-1)?" on":"")+'" data-act="gohome">🏠 Übersicht</button>'
+        +'<button class="ditem'+(!S.profileOpen&&!S.numsOpen&&!(isAdmin()&&["runde","spieler","runden","abr"].indexOf(S.tab)>-1)&&!(isAdmin()?S.tab==="arch":S.ptab==="arch")?" on":"")+'" data-act="gohome">🏠 Aktuelle Runde</button>'
+        +'<button class="ditem'+(!S.profileOpen&&!S.numsOpen&&(S.tab==="arch"||S.ptab==="arch")?" on":"")+'" data-act="goarch">🗂 Archiv</button>'
         +'<button class="ditem'+(S.numsOpen?" on":"")+'" data-act="gonums">🔢 Meine Zahlen</button>'
         +'<button class="ditem'+(S.profileOpen?" on":"")+'" data-act="profile">👤 Mein Profil</button>'
         +(realAdmin()?'<div class="dadmin"><div class="dadmh">⚙︎ Admin</div>'
@@ -878,7 +905,7 @@ function makeDb(){
     if(vd){
       var r=vd.results.slice().sort(function(a,b){return hits(b.numbers,vd.numbers)-hits(a.numbers,vd.numbers)||String(a.name).localeCompare(String(b.name),"de")});
       var VT=S.vtab==="pott"?"pott":"ueb";
-      h+='<div class="archbar"><div class="ai">🔒</div><div class="at"><b>Beendete Runde</b></div><button data-act="vback">Zur aktuellen Runde</button></div>';
+      h+='<div class="archbar"><div class="ai">🔒</div><div class="at"><b>Beendete Runde</b></div><button data-act="vback">'+(S.fromArch?"← Archiv":"Zur aktuellen Runde")+'</button></div>';
       h+='<div class="tabs">'+[["ueb","Übersicht"],["pott","Pott"]].map(function(t){return '<button class="'+(VT===t[0]?"":"sec")+'" data-act="vtab" data-t="'+t[0]+'">'+t[1]+"</button>"}).join("")+'</div>';
       var vdraws=vd.draws&&vd.draws.length?vd.draws:(vd.numbers.length?[{date:null,numbers:vd.numbers}]:[]);
       if(VT==="pott"){h+=potHtml(vd.round,vd.results,vdraws.length,vd.numbers,true)}
@@ -926,13 +953,14 @@ function makeDb(){
       if(isAdmin()){
         var ad=adminHtml(),T=(S.tab==="tipp"||S.tab==="runde")?"start":S.tab,adm=(T==="spieler"||T==="runden"),av=me||ADMINP;
         function btn(k,l,on){return '<button class="'+(on?"":"sec")+'" data-act="tab" data-t="'+k+'">'+l+"</button>"}
-        h+='<div class="tabs">'+btn("start","Übersicht",T==="start")+btn("pott","Pott",T==="pott")+"</div>";
+        h+='<div class="tabs">'+btn("start","Aktuelle Runde",T==="start")+btn("pott","Pott",T==="pott")+btn("arch","Archiv",T==="arch")+"</div>";
         var admT={runde:"Ziehung",spieler:"Spieler",runden:"Runden",abr:"Abrechnung"}[T];
         if(admT)h+='<div class="admhead">⚙︎ Admin · '+admT+"</div>";
         if(adm){
           h+=T==="spieler"?ad[1]:(S.active?newCard:startCard)+roundsListHtml();
         }else if(T==="runde"){h+=drawPage()}
         else if(T==="pott"){h+=S.active?curPotHtml():none}
+        else if(T==="arch"){h+=archiveHtml()}
         else if(T==="einst"){h+=settingsHtml()}
         else if(T==="abr"){
           // Rundenauswahl für die Abrechnung: aktuelle oder abgeschlossene Runde
@@ -947,9 +975,9 @@ function makeDb(){
         else if(!S.active){h+=none}
         else h+=T==="tipp"?playerHtml(av):ov;
       }else if(me){
-        var tl=S.active&&locked(),PT=S.ptab==="pott"?"pott":"ueb";
-        h+='<div class="tabs">'+[["ueb","Übersicht"],["pott","Pott"]].map(function(t){return '<button class="'+(PT===t[0]?"":"sec")+'" data-act="ptab" data-t="'+t[0]+'">'+t[1]+"</button>"}).join("")+"</div>";
-        h+=PT==="einst"?settingsHtml():!S.active?rejoinHtml(me)+none:PT==="pott"?curPotHtml():PT==="tipp"?playerHtml(me):ov;
+        var tl=S.active&&locked(),PT=S.ptab==="pott"||S.ptab==="arch"?S.ptab:"ueb";
+        h+='<div class="tabs">'+[["ueb","Aktuelle Runde"],["pott","Pott"],["arch","Archiv"]].map(function(t){return '<button class="'+(PT===t[0]?"":"sec")+'" data-act="ptab" data-t="'+t[0]+'">'+t[1]+"</button>"}).join("")+"</div>";
+        h+=PT==="arch"?archiveHtml():PT==="einst"?settingsHtml():!S.active?rejoinHtml(me)+none:PT==="pott"?curPotHtml():PT==="tipp"?playerHtml(me):ov;
       }else{h+=none}
     }
     if(S.manOpen&&isAdmin()&&S.active&&!S.ended)h+='<div class="modal'+(S.manAnim?(S.manAnim=false," anim"):"")+'" data-modal="man"><div class="mbox"><button class="mclose" data-act="manopen" aria-label="Schließen">✕</button>'+adminHtml()[3]+'</div></div>';
@@ -1017,6 +1045,7 @@ function makeDb(){
     var a=b.dataset.act,id=b.dataset.id,me=S.sess?(S.sess.role==="player"?S.sess.id:"admin"):null;
     if(a==="reload"){location.reload();return}
     if(a==="admtab"){if(!realAdmin())return;S.asPlayer=false;try{sessionStorage.setItem("asPlayer","")}catch(x){}S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.view=null;S.tab=b.dataset.t;render(true);try{window.scrollTo(0,0)}catch(x){}return}
+    if(a==="goarch"){S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.view=null;S.tab="arch";S.ptab="arch";render(true);try{window.scrollTo(0,0)}catch(x){}return}
     if(a==="gonums"){S.menuOpen=false;S.profileOpen=false;S.numsOpen=true;S.picking=false;S.choosing=false;S.sel=[];render(true);try{window.scrollTo(0,0)}catch(x){}return}
     if(a==="gohome"){S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.picking=false;S.choosing=false;S.tab="start";S.ptab="ueb";S.view=null;render(true);try{window.scrollTo(0,0)}catch(x){}return}
     if(a==="menu"){S.menuOpen=!S.menuOpen;S.menuAnim=S.menuOpen;render(true);return}
@@ -1106,8 +1135,9 @@ function makeDb(){
     if(a==="lottosug"){if(isAdmin())takeSug(b.dataset.d,b.dataset.k);return}
     if(a==="gopot"){if(isAdmin())S.tab="pott";else S.ptab="pott";render();return}
     if(a==="tab"){S.tab=b.dataset.t;S.manOpen=false;S.profileOpen=false;S.numsOpen=false;if(S.tab==="spieler"){loadOnline();loadPw()}S.pedit=null;S.aedit=null;S.redit=null;S.asel=[];render();return}
+    if(a==="viewarch"){S.view=+b.dataset.r;S.vtab="ueb";S.fromArch=true;render(true);try{window.scrollTo(0,0)}catch(x){}return}
     if(a==="vtab"){S.vtab=b.dataset.t;render(true);return}
-    if(a==="vback"){S.view=null;S.vtab="ueb";render(true);return}
+    if(a==="vback"){S.view=null;S.vtab="ueb";if(S.fromArch){S.tab="arch";S.ptab="arch"}S.fromArch=false;render(true);return}
     if(a==="ptab"){S.numsOpen=false;S.profileOpen=false;S.ptab=b.dataset.t;S.cpOld=S.cpNew=S.cpNew2="";render();return}
     if(a==="viewround"){S.view=+b.dataset.r;S.tab="start";render();return}
     if(a==="login"){
