@@ -915,9 +915,9 @@ function makeDb(){
         return S.active&&!S.ended?ai+drawPage0():drawPage0()}
       function drawPage0(){return S.active?(S.ended?'<div class="card"><p class="msg">Die Runde ist beendet. Ziehungen können erst wieder eingetragen werden, wenn die Runde wieder gestartet ist.</p></div>':(S.manOpen?'<div class="modal'+(S.manAnim?(S.manAnim=false," anim"):"")+'" data-modal="man"><div class="mbox"><button class="mclose" data-act="manopen" aria-label="Schließen">✕</button>'+adminHtml()[3]+'</div></div>':"")+'<div class="card"><h2>Ziehungen</h2>'+(S.lottoSrc&&S.lottoSrc.length?'<p class="msg" style="margin-top:-6px;font-size:.8rem">Unter dem Datum: wie viele Quellen (LOTTO Bayern, LOTTO Hessen, LOTTO.de) dieselben Zahlen melden, z. B. ✓ 3/3.</p>':"")+drawsListHtml(S.rdraws,true)+"</div>"):none}
       if(isAdmin()){
-        var ad=adminHtml(),T=(S.tab==="tipp"&&S.active&&locked())?"start":S.tab,adm=(T==="spieler"||T==="runden"),av=me||ADMINP;
+        var ad=adminHtml(),T=S.tab==="tipp"?"start":S.tab,adm=(T==="spieler"||T==="runden"),av=me||ADMINP;
         function btn(k,l,on){return '<button class="'+(on?"":"sec")+'" data-act="tab" data-t="'+k+'">'+l+"</button>"}
-        h+='<div class="tabs">'+btn("start","Übersicht",T==="start")+(S.active&&locked()?"":btn("tipp","Meine Zahlen",T==="tipp"))+btn("pott","Pott",T==="pott")+"</div>";
+        h+='<div class="tabs">'+btn("start","Übersicht",T==="start")+btn("pott","Pott",T==="pott")+"</div>";
         var admT={runde:"Ziehung",spieler:"Spieler",runden:"Runden",abr:"Abrechnung"}[T];
         if(admT)h+='<div class="admhead">⚙︎ Admin · '+admT+"</div>";
         if(adm){
@@ -929,8 +929,8 @@ function makeDb(){
         else if(!S.active){h+=none}
         else h+=T==="tipp"?playerHtml(av):ov;
       }else if(me){
-        var tl=S.active&&locked(),PT=(S.ptab==="tipp"&&!tl)||S.ptab==="pott"?S.ptab:"ueb";
-        h+='<div class="tabs">'+[["ueb","Übersicht"]].concat(tl?[]:[["tipp","Meine Zahlen"]]).concat([["pott","Pott"]]).map(function(t){return '<button class="'+(PT===t[0]?"":"sec")+'" data-act="ptab" data-t="'+t[0]+'">'+t[1]+"</button>"}).join("")+"</div>";
+        var tl=S.active&&locked(),PT=S.ptab==="pott"?"pott":"ueb";
+        h+='<div class="tabs">'+[["ueb","Übersicht"],["pott","Pott"]].map(function(t){return '<button class="'+(PT===t[0]?"":"sec")+'" data-act="ptab" data-t="'+t[0]+'">'+t[1]+"</button>"}).join("")+"</div>";
         h+=PT==="einst"?settingsHtml():!S.active?rejoinHtml(me)+none:PT==="pott"?curPotHtml():PT==="tipp"?playerHtml(me):ov;
       }else{h+=none}
     }
