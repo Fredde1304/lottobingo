@@ -776,7 +776,7 @@ function makeDb(){
     h+="</table></div>";
     }
     var reld=!!S.rel["r"+round];
-    if(!adm&&!reld){return h+'<div class="card"><h2>Wer zahlt an wen</h2><p class="msg">Wird hier angezeigt, sobald der Admin festgelegt hat, wer an wen wie viel zahlt.</p></div>'}
+    if(!adm&&!reld)return h; // „Wer zahlt an wen“ erst nach Freigabe zeigen
     var T=potTransfers(P.rows,round),man=S.pot.mode==="manual",cash=S.pot.mode==="cash",pd=(S.paid["r"+round])||{},paidN=0;
     var row=function(t,ctl){
       var k=t.f+">"+t.t+":"+t.a,v=pd[k]||pd[k+"|f"],done=!!v,mine=(t.f===mid||t.t===mid);if(done)paidN++;
