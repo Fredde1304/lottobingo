@@ -199,6 +199,7 @@ button.archcard:active{transform:scale(.99)}
 .tr.done .amt{text-decoration:none !important;color:#166534}
 .paidchip{display:inline-block;background:#16a34a;color:#fff;font-weight:800;font-size:.78rem;border-radius:999px;padding:2px 9px;letter-spacing:.02em}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tr.done{background:#12331f;border-color:#2f8a50}:root:not([data-theme="light"]) .tr.done .amt{color:#86efac}}
+.ovt tr.notin td{opacity:.6}
 .drow{display:grid;grid-template-columns:2.2rem auto minmax(0,1fr) auto;align-items:center;column-gap:0;padding:9px 2px;border-top:1px solid var(--line)}.drow:first-of-type{border-top:0}
 .dn{font-size:1.6rem;font-weight:800;line-height:1;text-align:right;color:var(--acc)}.dd{font-weight:700;font-size:.95rem;text-align:left;padding-left:30px;box-sizing:content-box;width:3.2rem;white-space:nowrap}.drow .nums{margin-left:30px}
 .drow .nums{max-width:none;gap:4px;justify-content:flex-start}.drow .nums b{flex:0 0 1.8rem;width:1.8rem;min-width:0;max-width:none;background:#0b63ce;color:#fff;border-color:#08408a;font-size:.92rem;padding:3px 0}
@@ -797,7 +798,9 @@ function makeDb(){
   // Spielertabelle der laufenden Runde bis Ziehung k
   function curTable(k){
     var me=S.ovMe,all=isAdmin()||locked(),dr=k==null?S.drawn:drawnUpTo(S.rdraws,k);
+    var pre=S.active&&!locked();
     var ins=allP().filter(function(p){return joined(p.id)});
+    var rest=pre?allP().filter(function(p){return !joined(p.id)}).sort(function(a,b){return a.name.localeCompare(b.name,"de")}):[];
     // Reihenfolge immer nach dem aktuellen Stand – beim Schieben bleiben alle an ihrem Platz
     ins.sort(function(a,b){return hits(tipOf(b.id).numbers,S.drawn)-hits(tipOf(a.id).numbers,S.drawn)||a.name.localeCompare(b.name,"de")});
     var pc=all&&dr.length?placeCls(ins.map(function(p){return hits(tipOf(p.id).numbers,dr)})):function(){return ""};
@@ -805,7 +808,11 @@ function makeDb(){
     ins.forEach(function(p){
       var nn=tipOf(p.id).numbers;
       if(all||(me&&p.id===me.id))h+='<tr class="'+pc(hits(nn,dr))+'"><td class="nm">'+sdot(p.id)+esc(p.name)+"</td><td>"+nums(nn.slice().sort(function(a,b){return a-b}),dr)+"</td></tr>";
-      else h+='<tr><td class="nm">'+sdot(p.id)+esc(p.name)+'</td><td><span class="msg">Zahlen noch verdeckt</span></td></tr>';
+      else h+='<tr><td class="nm">'+sdot(p.id)+esc(p.name)+'</td><td><span class="msg">✓ dabei · Zahlen noch verdeckt</span></td></tr>';
+    });
+    rest.forEach(function(p){
+      var t=tipOf(p.id);
+      h+='<tr class="notin"><td class="nm">'+sdot(p.id)+esc(p.name)+'</td><td><span class="msg">'+(sitting(t)?"setzt aus":"noch keine Zahlen")+"</span></td></tr>";
     });
     return h+"</table>";
   }
@@ -843,10 +850,11 @@ function makeDb(){
     var h=rejoinHtml(me);
     if(S.ended)h+='<div class="card"><b class="rtitle">'+esc(rname(S.round))+'</b><p class="msg" style="margin:4px 0 0">Die Runde ist beendet, Änderungen sind nicht mehr möglich.</p></div>';
     else if(S.deadline)h+='<div class="card"><b class="rtitle">'+esc(rname(S.round))+'</b><p class="msg" style="margin:4px 0 0">'+(locked()?"Spielbeginn war "+fmt(S.deadline)+", Tipps sind gesperrt.":"Tippen und Ändern möglich bis "+fmt(S.deadline))+"</p></div>";
-    h+='<div class="card"><h2>Spieler in dieser Runde ('+ins.length+")</h2>";
+    var preS=S.active&&!locked(),allN=allP().length;
+    h+='<div class="card"><h2>'+(preS?"Spieler ("+ins.length+" von "+allN+" dabei)":"Spieler in dieser Runde ("+ins.length+")")+"</h2>";
     if(!all)h+='<p class="msg">Die Zahlen der anderen sind ab Spielbeginn sichtbar.</p>';
-    if(!ins.length)h+='<p class="msg">Noch niemand.</p>';
-    if(ins.length){
+    if(!ins.length&&!preS)h+='<p class="msg">Noch niemand.</p>';
+    if(ins.length||preS){
       S.ovMe=me;
       var N=S.rdraws.length;if(S.tlCur!=null&&S.tlCur>=N)S.tlCur=null;
       var kk=S.tlCur==null?N:S.tlCur;
