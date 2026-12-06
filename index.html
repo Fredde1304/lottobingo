@@ -879,7 +879,7 @@ function makeDb(){
     });
     rest.forEach(function(p){
       var t=tipOf(p.id);
-      h+='<tr class="notin"><td class="nm">'+ostat(p.id)+'<span class="nmt">'+esc(p.name)+"</span>"+'</td><td><span class="msg">'+(sitting(t)?"setzt aus":"noch keine Zahlen")+"</span></td></tr>";
+      h+='<tr class="notin"><td class="nm">'+ostat(p.id)+'<span class="nmt">'+esc(p.name)+"</span>"+'</td><td><span class="msg">'+"setzt aus"+"</span></td></tr>";
     });
     return h+"</table>";
   }
