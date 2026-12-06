@@ -206,6 +206,7 @@ a.paybtn{display:inline-block;background:#0070ba;color:#fff;font-weight:800;text
 button.copybtn{padding:7px 12px;border-radius:999px;font-size:.85rem}
 .ppl{font-size:.78rem;color:var(--mut);margin-top:2px;overflow:hidden;text-overflow:ellipsis}
 .ppchip{display:inline-block;vertical-align:1px;font-size:.66rem;font-weight:800;font-style:italic;letter-spacing:.01em;color:#fff;background:#0070ba;border-radius:6px;padding:2px 6px}
+.paysteps{margin:8px 0 0;padding-left:20px;font-size:.84rem;color:var(--mut);line-height:1.5}.paysteps b{color:var(--tx)}
 .drow{display:grid;grid-template-columns:2.2rem auto minmax(0,1fr) auto;align-items:center;column-gap:0;padding:9px 2px;border-top:1px solid var(--line)}.drow:first-of-type{border-top:0}
 .dn{font-size:1.6rem;font-weight:800;line-height:1;text-align:right;color:var(--acc)}.dd{font-weight:700;font-size:.95rem;text-align:left;padding-left:30px;box-sizing:content-box;width:3.2rem;white-space:nowrap}.drow .nums{margin-left:30px}
 .drow .nums{max-width:none;gap:4px;justify-content:flex-start}.drow .nums b{flex:0 0 1.8rem;width:1.8rem;min-width:0;max-width:none;background:#0b63ce;color:#fff;border-color:#08408a;font-size:.92rem;padding:3px 0}
@@ -658,12 +659,14 @@ function makeDb(){
   function payClean(v){v=String(v||"").trim();var m=v.match(/paypal(?:\.com\/paypalme|\.me)\/([^\/?#\s]+)/i);if(m)return m[1];return v.replace(/^@/,"")}
   function payHtml(t){
     var p=pPers(t.t),me=payMe(p),mail=payMail(p);if(!me&&!mail)return "";
-    var amt=(t.a/100).toFixed(2).replace(".",","),h='<div class="paybox">';
-    if(me)h+='<a class="paybtn" href="https://paypal.me/'+encodeURIComponent(me)+'" target="_blank" rel="noopener">💸 An '+esc(me)+' per PayPal zahlen</a>';
-    else h+='<a class="paybtn" href="https://www.paypal.com/myaccount/transfer/homepage/pay" target="_blank" rel="noopener">💸 PayPal öffnen</a>';
-    h+='<div class="row" style="gap:6px;margin-top:6px"><button class="sec copybtn" data-act="copypay" data-v="'+amt+'">Betrag kopieren</button>'+(me?'<button class="sec copybtn" data-act="copypay" data-v="'+esc(me)+'">Name kopieren</button>':"")+(mail?'<button class="sec copybtn" data-act="copypay" data-v="'+esc(mail)+'">E-Mail kopieren</button>':"")+"</div>";
-    h+='<div class="msg">'+(me?"PayPal.me: "+esc(me):"")+(me&&mail?" · ":"")+(mail?"E-Mail: "+esc(mail):"")+"<br>In PayPal <b>"+amt+" €</b> eintragen und „Freunde und Familie“ wählen.</div>";
-    return h+"</div>";
+    var amt=(t.a/100).toFixed(2).replace(".",",");
+    // 1) PayPal.me bevorzugt
+    if(me)return '<div class="paybox"><a class="paybtn" href="https://paypal.me/'+encodeURIComponent(me)+'" target="_blank" rel="noopener">💸 An '+esc(me)+' per PayPal zahlen</a>'
+      +'<div class="row" style="gap:6px;margin-top:6px"><button class="sec copybtn" data-act="copypay" data-v="'+amt+'">Betrag kopieren</button></div>'
+      +'<div class="msg">In PayPal <b>'+amt+' €</b> eintragen und „Freunde und Familie“ wählen.</div></div>';
+    // 2) nur E-Mail: Schritt für Schritt
+    return '<div class="paybox"><div class="row" style="gap:6px"><a class="paybtn" href="https://www.paypal.com/myaccount/transfer/homepage/pay" target="_blank" rel="noopener">💸 PayPal öffnen</a><button class="sec copybtn" data-act="copypay" data-v="'+esc(mail)+'">E-Mail kopieren</button><button class="sec copybtn" data-act="copypay" data-v="'+amt+'">Betrag kopieren</button></div>'
+      +'<ol class="paysteps"><li>„E-Mail kopieren“ antippen</li><li>„PayPal öffnen“ → <b>Senden</b></li><li>Als Empfänger einfügen: <b>'+esc(mail)+'</b></li><li>Betrag: <b>'+amt+' €</b></li><li>„<b>Freunde und Familie</b>“ wählen und senden</li><li>Hier „bezahlt“ abhaken</li></ol></div>';
   }
   function profMe(){return meP()||(S.sess&&S.sess.role==="admin"?ADMINP:null)}
   function profileHtml(){

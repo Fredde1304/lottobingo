@@ -2,6 +2,25 @@
 // Lotto-Bingo – einfache Datenablage auf dem eigenen Webspace.
 // Speichert alles in data/store.json (mit Sicherungskopie data/store.bak.json).
 
+// ---- PayPal-Weiterleitung: öffnet die PayPal-Webseite (statt der App, die Betrag/Empfänger ignoriert) ----
+if (isset($_GET['paypal'])) {
+    $n = (string)$_GET['paypal'];
+    $amt = isset($_GET['a']) ? (string)$_GET['a'] : '';
+    if (!preg_match('/^[A-Za-z0-9._-]{2,40}$/', $n) || !preg_match('/^\d{1,6}(\.\d{1,2})?$/', $amt)) { http_response_code(400); header('Content-Type: text/plain; charset=utf-8'); echo 'Ungültiger PayPal-Link.'; exit; }
+    $url = 'https://www.paypal.com/paypalme/' . rawurlencode($n) . '/' . number_format((float)$amt, 2, '.', '') . 'EUR';
+    header('Cache-Control: no-store');
+    header('Content-Type: text/html; charset=utf-8');
+    // kurze Zwischenseite mit automatischer Weiterleitung (Server-Weiterleitungen öffnen auf dem iPhone sonst teils doch die App)
+    echo '<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Weiter zu PayPal …</title>'
+       . '<meta http-equiv="refresh" content="0;url=' . htmlspecialchars($url, ENT_QUOTES) . '"></head>'
+       . '<body style="font-family:system-ui,-apple-system,sans-serif;text-align:center;padding:40px 20px;color:#1b1f24">'
+       . '<p style="font-size:1.1rem">Weiter zu PayPal …</p>'
+       . '<p><a href="' . htmlspecialchars($url, ENT_QUOTES) . '" style="display:inline-block;background:#0070ba;color:#fff;padding:12px 20px;border-radius:999px;text-decoration:none;font-weight:700">Falls nichts passiert: hier tippen</a></p>'
+       . '<p style="color:#667085;font-size:.9rem">Empfänger: ' . htmlspecialchars($n) . ' · Betrag: ' . number_format((float)$amt, 2, ',', '.') . ' €<br>In PayPal „Freunde und Familie“ wählen.</p>'
+       . '<script>setTimeout(function(){location.replace(' . json_encode($url) . ')},150)</script></body></html>';
+    exit;
+}
+
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 
