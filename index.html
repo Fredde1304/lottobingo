@@ -768,9 +768,11 @@ function makeDb(){
     var T=potTransfers(P.rows,round),man=S.pot.mode==="manual",cash=S.pot.mode==="cash",pd=(S.paid["r"+round])||{},paidN=0;
     var row=function(t,ctl){
       var k=t.f+">"+t.t+":"+t.a,v=pd[k]||pd[k+"|f"],done=!!v,mine=(t.f===mid||t.t===mid);if(done)paidN++;
-      var who=typeof v==="string"&&v!=="1"?(v===mid?"dir":pname(v)):"";
+      var vs=typeof v==="string"?v.split("|"):[],wid=vs[0]||"",wts=+vs[1]||0;
+      var who=wid&&wid!=="1"?(wid===mid?"dir":pname(wid)):"";
+      var when=wts?new Date(wts).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+" Uhr":"";
       var txt=t.f===mid?"<b>Du</b> → <b>"+esc(t.tn)+"</b>":t.t===mid?"<b>"+esc(t.fn)+"</b> → <b>dich</b>":"<b>"+esc(t.fn)+"</b> → <b>"+esc(t.tn)+"</b>";
-      var st='<span class="pst">'+(done?'<span class="paidchip">✓ Bezahlt</span>'+(who?' <span class="msg">– bestätigt von '+esc(who)+"</span>":""):'<span class="pend">offen</span>')+"</span>";
+      var st='<span class="pst">'+(done?'<span class="paidchip">✓ Bezahlt</span>'+(who||when?' <span class="msg">– Haken gesetzt'+(who?" von <b>"+esc(who)+"</b>":"")+(when?" am "+when:"")+"</span>":""):'<span class="pend">offen</span>')+"</span>";
       var cb='<label><input type="checkbox" data-paid="'+esc(k)+'" data-r="'+round+'"'+(ctl?"":' data-to="'+esc(mid)+'"')+(done?" checked":"")+"> bezahlt</label>";
       var r='<div class="tr'+(done?" done":"")+(mine?" mine":"")+'"><span>'+txt+"<br>"+st+(t.f===mid&&!done?payHtml(t):"")+'</span><span class="row" style="flex-wrap:nowrap;gap:10px"><b class="amt">'+eur(t.a)+"</b>";
       if(ctl)r+=cb+(man?'<button class="trash" data-act="pldel" data-r="'+round+'" data-i="'+t.i+'" title="Zahlung entfernen" aria-label="Zahlung entfernen">✕</button>':"");
@@ -1089,7 +1091,7 @@ function makeDb(){
     if(e.target.dataset&&e.target.dataset.paid!=null){
       if(!db||!(isAdmin()||(e.target.dataset.to&&e.target.dataset.to===myId()))){e.target.checked=!e.target.checked;return}
       var rk="r"+e.target.dataset.r,k=e.target.dataset.paid,m=JSON.parse(JSON.stringify(S.paid||{}));m[rk]=m[rk]||{};
-      if(e.target.checked)m[rk][k]=myId()||true;else{delete m[rk][k];delete m[rk][k+"|f"]}S.paid=m;render();db.doc("config/paid").set({m:m}).catch(fail);return}
+      if(e.target.checked)m[rk][k]=(myId()||"?")+"|"+Date.now();else{delete m[rk][k];delete m[rk][k+"|f"]}S.paid=m;render();db.doc("config/paid").set({m:m}).catch(fail);return}
     if(e.target.id==="plF"){S.plF=e.target.value;S.plA="";try{e.target.blur()}catch(x){}render(true);return}
     if(e.target.id==="plT"){S.plT=e.target.value;S.plA="";try{e.target.blur()}catch(x){}render(true);return}
     if(e.target.id==="potMode"&&isAdmin()){S.pot.mode=e.target.value;render();savePot({mode:e.target.value}).catch(fail);return}
