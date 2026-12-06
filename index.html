@@ -145,6 +145,7 @@ button.logout{padding:7px 12px;font-size:.88rem;border-radius:999px}.hello{font-
 .tl input[type=range]::-moz-range-progress{height:10px;border-radius:999px;background:var(--acc)}
 .tl input[type=range]::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:var(--acc);border:4px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.3)}
 .tlt{display:flex;justify-content:space-between;font-size:.75rem;color:var(--mut)}
+button.rndbtn{border-radius:999px;padding:7px 14px;font-weight:600}
 .drow{display:grid;grid-template-columns:2.2rem auto minmax(0,1fr) auto;align-items:center;column-gap:0;padding:9px 2px;border-top:1px solid var(--line)}.drow:first-of-type{border-top:0}
 .dn{font-size:1.6rem;font-weight:800;line-height:1;text-align:right;color:var(--acc)}.dd{font-weight:700;font-size:.95rem;text-align:left;padding-left:30px;box-sizing:content-box;width:3.2rem;white-space:nowrap}.drow .nums{margin-left:30px}
 .drow .nums{max-width:none;gap:4px;justify-content:flex-start}.drow .nums b{flex:0 0 1.8rem;width:1.8rem;min-width:0;max-width:none;background:#0b63ce;color:#fff;border-color:#08408a;font-size:.92rem;padding:3px 0}
@@ -516,7 +517,7 @@ function makeDb(){
     if(lk){
       h+=joined(me.id)?'<p><span class="in">Du bist dabei.</span></p><p>'+nums(t.numbers,S.drawn)+"</p>":'<p class="out">Du bist in dieser Runde nicht dabei.</p>';
     }else if(S.picking){
-      h+='<p class="msg">Wähle '+PICK+" Zahlen ("+S.sel.length+"/"+PICK+').</p><div class="grid">';
+      h+='<div class="row" style="justify-content:space-between;align-items:center"><p class="msg" style="margin:0">Wähle '+PICK+" Zahlen ("+S.sel.length+"/"+PICK+')</p><button class="sec rndbtn" data-act="rnd">🎲 Zufällig</button></div><div class="grid">';
       for(var i=1;i<=MAX;i++)h+='<button data-act="num" data-n="'+i+'" class="'+(S.sel.indexOf(i)>-1?"on":"")+'">'+i+"</button>";
       h+='</div><div class="row stickybar"><button data-act="save"'+(S.sel.length===PICK?"":" disabled")+'>'+(joined(me.id)?"Zahlen speichern":"Mitspielen")+' ('+S.sel.length+'/'+PICK+')</button><button class="sec" data-act="cancel">Abbrechen</button></div>';
     }else if(S.choosing){
@@ -1192,6 +1193,12 @@ function makeDb(){
     }else if(a==="pickold"){var o1=oldNums(me);S.choosing=false;S.picking=true;S.sel=o1?o1.slice():[];render()
     }else if(a==="pickcur"){var tc=tipOf(me);S.choosing=false;S.picking=true;S.sel=tc?tc.numbers.slice():[];render()
     }else if(a==="cancel"){S.choosing=false;S.picking=false;S.sel=[];render()}
+    else if(a==="rnd"){
+      if(locked())return;
+      var pool=[];for(var q=1;q<=MAX;q++)pool.push(q);
+      for(var z=pool.length-1;z>0;z--){var w=Math.floor(Math.random()*(z+1)),tmp=pool[z];pool[z]=pool[w];pool[w]=tmp}
+      S.sel=pool.slice(0,PICK).sort(function(x,y){return x-y});render(true);
+    }
     else if(a==="num"){
       var k=+b.dataset.n,i=S.sel.indexOf(k);
       if(i>-1)S.sel.splice(i,1);else if(S.sel.length<PICK)S.sel.push(k);
