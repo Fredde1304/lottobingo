@@ -179,7 +179,10 @@ button.ditem.adm.on{background:#b7791f !important;color:#fff}
 .dsw{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 10px 4px;font-weight:650;font-size:.92rem;cursor:pointer}.dsw input{width:20px;height:20px;margin:0}.dsw .msg{flex-basis:100%;margin-left:28px;font-size:.78rem;font-weight:500}
 .admhead{margin:-4px 0 12px;padding:8px 12px;border-radius:12px;background:rgba(245,158,11,.14);border:1px solid rgba(180,120,20,.35);color:#8a5a00;font-weight:800;font-size:.9rem}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .dadmh{color:#f2c46d}:root:not([data-theme="light"]) .admhead{color:#f2c46d}}
-.drawadm{margin-top:10px}
+.admbox{margin-top:12px;border:2px dashed #d6a756;border-radius:12px;padding:12px;background:linear-gradient(180deg,rgba(245,158,11,.07),rgba(245,158,11,.02))}
+.admbox .aotag{margin:0 0 10px}.admbox button[data-act="lottosug"]{border:1px solid #d6a756}
+button.admtrash{color:#b7791f !important}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .admbox{border-color:#a8792a}:root:not([data-theme="light"]) button.admtrash{color:#f2c46d !important}}
 .abrhead{position:sticky;top:0;z-index:15;padding:10px 12px;box-shadow:0 6px 16px rgba(0,0,0,.12)}
 .abrnav{display:flex;align-items:center;gap:10px}.abrarr{flex:0 0 auto;width:42px;height:42px;padding:0;font-size:1.5rem;line-height:1;border-radius:12px}
 .abrt{flex:1;min-width:0;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px}.abrt b{font-size:1.12rem;line-height:1.25}
@@ -526,7 +529,7 @@ function makeDb(){
     var sd=function(x){if(!x)return "–";var q=x.split("-");return q[2]+"."+q[1]+"."};
     var bin='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M9 3h6l1 2h4v2H4V5h4l1-2zm-3 6h12l-1 12H7L6 9zm4 2v8h2v-8h-2zm4 0v8h2v-8h-2z"/></svg>';
     h+=ph;
-    r.forEach(function(o,pos){h+='<div class="drow"><div class="dn">'+(r.length-pos)+'.</div><div class="dd">'+sd(o.x.date)+srcBadge(o.x)+"</div>"+nums(o.x.numbers)+(adm?'<button class="trash" data-act="ddel" data-i="'+o.i+'" title="Ziehung löschen" aria-label="Ziehung vom '+fdate(o.x.date)+' löschen">'+bin+"</button>":"")+"</div>"});
+    r.forEach(function(o,pos){h+='<div class="drow"><div class="dn">'+(r.length-pos)+'.</div><div class="dd">'+sd(o.x.date)+srcBadge(o.x)+"</div>"+nums(o.x.numbers)+(adm?'<button class="trash admtrash" data-act="ddel" data-i="'+o.i+'" title="Ziehung löschen" aria-label="Ziehung vom '+fdate(o.x.date)+' löschen">'+bin+"</button>":"")+"</div>"});
     return h;
   }
   function drawSugHtml(){
@@ -1080,7 +1083,7 @@ function makeDb(){
         return h+'<p class="msg">Name der neuen Runde:</p><div class="row"><input type="text" id="nrn" maxlength="50" placeholder="z. B. Dezember" value="'+esc(S.nrTxt)+'"></div><p class="msg" style="margin-top:12px">Startdatum (Spielbeginn / Tippabgabe bis):</p><div class="row"><select id="nrd" style="max-width:300px">'+(function(){var o="",d=new Date(nextSunday19()),nx=ymd(d);d.setDate(d.getDate()+7*8);for(var i=0;i<8+1+26;i++){var k=ymd(d),v=k+"T19:25";o+='<option value="'+v+'"'+(v===S.nrDate?" selected":"")+">"+fdate(k)+", 19:25 Uhr"+(k===nx?" (nächster Samstag)":k<nx?" (vergangen)":"")+"</option>";d.setDate(d.getDate()-7)}return o})()+'</select></div>'+(S.active?'<p class="msg">Die aktuelle Runde wird archiviert.</p>':"")+'<div class="row" style="margin-top:12px"><button data-act="newround">Runde starten</button><button class="sec" data-act="newcancel">Abbrechen</button></div></div>';
       }
       var newCard=newForm(),startCard=newCard;
-      var ov=overviewHtml(me)+'<div class="card"><h2>Ziehungen</h2>'+(S.lottoSrc&&S.lottoSrc.length?'<p class="msg" style="margin-top:-6px;font-size:.8rem">Unter dem Datum: wie viele Quellen (LOTTO Bayern, LOTTO Hessen, LOTTO.de) dieselben Zahlen melden, z. B. ✓ 3/3.</p>':"")+(isAdmin()&&S.active&&!S.ended?drawSugHtml()+drawsListHtml(S.rdraws,true)+'<div class="row drawadm"><button class="sec" data-act="lottonow"'+(S.importing?" disabled":"")+'>'+(S.importing?"Rufe ab …":"↻ Jetzt abrufen")+'</button>'+(freeSaturdays().length?'<button class="sec" data-act="manopen">✎ Manuell eintragen</button>':"")+'</div><p class="msg" style="margin:6px 0 0;font-size:.8rem">Nur für Admins: Falls der automatische Abruf nicht klappt, kannst du eine Ziehung hier selbst eintragen oder löschen.</p>':drawsListHtml(S.rdraws,false))+"</div>"+gridHtml(false);
+      var ov=overviewHtml(me)+'<div class="card"><h2>Ziehungen</h2>'+(S.lottoSrc&&S.lottoSrc.length?'<p class="msg" style="margin-top:-6px;font-size:.8rem">Unter dem Datum: wie viele Quellen (LOTTO Bayern, LOTTO Hessen, LOTTO.de) dieselben Zahlen melden, z. B. ✓ 3/3.</p>':"")+(isAdmin()&&S.active&&!S.ended?drawsListHtml(S.rdraws,true)+'<div class="admbox"><div class="aotag">🔒 Nur für Admins sichtbar</div>'+drawSugHtml()+'<div class="row"><button class="sec admbtn" data-act="lottonow"'+(S.importing?" disabled":"")+'>'+(S.importing?"Rufe ab …":"↻ Jetzt abrufen")+'</button>'+(freeSaturdays().length?'<button class="sec admbtn" data-act="manopen">✎ Manuell eintragen</button>':"")+'</div><p class="msg" style="margin:8px 0 0;font-size:.8rem">Falls der automatische Abruf nicht klappt, kannst du eine Ziehung hier selbst eintragen. Mit dem Papierkorb löschst du eine falsch übernommene Ziehung.</p></div>':drawsListHtml(S.rdraws,false))+"</div>"+gridHtml(false);
       function drawPage(){
         var tm=function(t){return t?new Date(t*1000).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+" Uhr":"–"};
         var ai='<div class="card"><h2>Automatischer Abruf</h2>';
