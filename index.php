@@ -771,8 +771,6 @@ function makeDb(){
       +'<p class="fl">Passwort <span class="req">Pflicht</span></p><div class="row" style="flex-wrap:nowrap"><input type="text" id="newPw" maxlength="40" autocapitalize="off" spellcheck="false" placeholder="Passwort" value="'+esc(S.pwTxt)+'" style="flex:1;min-width:0"><button class="sec" data-act="genpw">🎲 Vorschlag</button></div>'
       +'<div class="optsep">Optional</div>'
       +'<p class="fl">PayPal.me-Name</p><input type="text" id="newPay" maxlength="60" autocapitalize="off" spellcheck="false" placeholder="z. B. MaxMuster" value="'+esc(S.npPay)+'" style="width:100%">'
-      +'<p class="fl">E-Mail für Benachrichtigungen</p><input type="text" id="newMail" inputmode="email" maxlength="80" autocapitalize="off" spellcheck="false" placeholder="name@beispiel.de" value="'+esc(S.npMail)+'" style="width:100%">'
-      +'<label class="dsw" style="padding:8px 0 0"><input type="checkbox" id="newNotify"'+(S.npNotify?" checked":"")+'> E-Mail bei neuer Runde, wenn nicht dabei</label>'
       +'<label class="dsw" style="padding:6px 0 0"><input type="checkbox" id="newAdm"'+(S.npAdm?" checked":"")+'> Admin-Rechte</label>'
       +'<div class="row" style="margin-top:16px"><button data-act="add">Spieler anlegen</button><button class="sec" data-act="newpclose">Abbrechen</button></div></div>';
   }
@@ -781,7 +779,6 @@ function makeDb(){
     var me=profMe();if(!me)return "";
     var h='<div class="card"><h2>Name</h2><div class="row" style="flex-wrap:nowrap"><input type="text" id="prName" maxlength="40" value="'+esc(S.prName)+'" style="flex:1;min-width:0"><button data-act="prname">Speichern</button></div></div>';
     h+='<div class="card"><h2>PayPal</h2><p class="msg" style="margin-top:0">Damit andere dir Gewinne direkt per PayPal schicken können. Trag dazu deinen PayPal.me-Namen ein (z. B. „MaxMuster“ aus paypal.me/MaxMuster).</p><input type="text" id="prPay" maxlength="60" autocapitalize="off" spellcheck="false" placeholder="PayPal.me-Name" value="'+esc(S.prPay)+'" style="width:100%"><div class="row" style="margin-top:10px"><button data-act="prpay">Speichern</button></div><p class="msg" style="margin:8px 0 0;font-size:.8rem">Hinweis: Was du hier einträgst, können alle Mitspieler sehen.</p></div>';
-    if(me.id!=="admin")h+='<div class="card"><h2>Benachrichtigungen</h2><label class="dsw" style="padding:0 0 8px"><input type="checkbox" id="prNotify"'+(S.prNotify?" checked":"")+'> E-Mail bei neuer Runde, wenn ich nicht dabei bin</label><input type="text" id="prNmail" inputmode="email" maxlength="80" autocapitalize="off" spellcheck="false" placeholder="name@beispiel.de" value="'+esc(S.prNmail)+'" style="width:100%"><div class="row" style="margin-top:10px"><button data-act="prnotify">Speichern</button></div><p class="msg" style="margin:8px 0 0;font-size:.8rem">Startet eine neue Runde und du spielst gerade nicht mit, bekommst du eine kurze Mail mit dem Link zum Mitmachen.</p></div>';
     h+=settingsHtml();
     return h;
   }
@@ -1148,7 +1145,7 @@ function makeDb(){
         var admT={runde:"Ziehung",spieler:"Spieler",runden:"Runden",abr:"Abrechnung"}[T];
         if(admT)h+='<div class="admhead">'+admT+"</div>";
         if(adm){
-          h+=T==="spieler"?ad[1]:(S.active?newCard:startCard)+roundsListHtml()+(S.active?'<div class="card adminonly"><h2>Benachrichtigen</h2><p class="msg" style="margin-top:0">Schickt allen Spielern, die bei der aktuellen Runde nicht dabei sind und im Profil Benachrichtigungen eingeschaltet haben, eine E-Mail mit dem Link zum Mitmachen. Passiert beim Start einer neuen Runde automatisch.</p><div class="row"><button class="sec admbtn" data-act="notifynow">📧 Jetzt benachrichtigen</button></div></div>':"");
+          h+=T==="spieler"?ad[1]:(S.active?newCard:startCard)+roundsListHtml();
         }else if(T==="runde"){h+=drawPage()}
         else if(T==="pott"){h+=S.active?curPotHtml("view"):none}
         else if(T==="arch"){h+=archiveHtml()}
@@ -1548,7 +1545,7 @@ function makeDb(){
       return pre.then(function(){return saveRound({n:nr,active:true,ended:false,deadline:(S.nrDate?new Date(S.nrDate).getTime():nextSunday19()),draws:[]})}).then(function(){
         return carry.reduce(function(q,c){return q.then(function(){return db.doc("tips/"+c.id).set({numbers:c.n,round:nr,prev:c.n})})},Promise.resolve())
           .then(function(){return sitn.reduce(function(q,c){return q.then(function(){return db.doc("tips/"+c.id).set({numbers:c.n,round:0,prev:c.n,out:nr,sitout:true})})},Promise.resolve())})
-          .then(function(){return db.reload()}).then(function(){return adminPost({op:"notify"}).then(function(j){if((j.sent||[]).length||(j.failed||[]).length)note(notifyMsg(j))}).catch(function(){})});
+          .then(function(){return db.reload()});
       }).then(function(){S.rnTxt=null;S.nrTxt="";S.newOpen=false;if(nn2)return setNames(nr,nn2)}).catch(fail).then(function(){S.busy=false});
       });
     }else if(a==="reactivate"){
