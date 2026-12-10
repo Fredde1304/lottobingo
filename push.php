@@ -82,12 +82,13 @@ function lbp_send($dir, $msg, $filter = null) {
     if (!function_exists('curl_multi_init')) return ['sent' => 0, 'failed' => 0];
     $vapid = lbp_vapid($dir); if (!$vapid) return ['sent' => 0, 'failed' => 0];
     $subs = lbp_load($dir);
-    $body = json_encode($msg, JSON_UNESCAPED_UNICODE);
+    $fixed = is_callable($msg) ? null : json_encode($msg, JSON_UNESCAPED_UNICODE);
     $mh = curl_multi_init(); $hs = [];
     foreach ($subs as $k => $s) {
         if ($filter && !$filter($s)) continue;
         $u = parse_url($s['endpoint']); if (empty($u['scheme']) || empty($u['host'])) continue;
         $jwt = lbp_jwt($u['scheme'] . '://' . $u['host'], $vapid, 'mailto:lotto-bingo@xkhlr.de'); if (!$jwt) continue;
+        if ($fixed === null) { $m = $msg($s); if (!$m) continue; $body = json_encode($m, JSON_UNESCAPED_UNICODE); } else $body = $fixed;
         $enc = lbp_encrypt($body, $s['p256dh'], $s['auth']); if ($enc === null) continue;
         $ch = curl_init($s['endpoint']);
         curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => $enc, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 10,
@@ -109,10 +110,27 @@ function lbp_send($dir, $msg, $filter = null) {
     return ['sent' => $sent, 'failed' => $failed];
 }
 
-function lbp_drawmsg($d) {
+// $mine: Zahlen des Spielers (oder null), $draws: alle Ziehungen der Runde (für den Gesamtstand)
+function lbp_drawmsg($d, $mine = null, $draws = null) {
     $q = explode('-', (string)$d->date); $dd = count($q) === 3 ? $q[2] . '.' . $q[1] . '.' : (string)$d->date;
     $nums = array_map('intval', (array)$d->numbers); sort($nums);
-    return ['title' => 'Neue Ziehung vom ' . $dd . ' 🎱', 'body' => implode(', ', $nums) . ' – schau nach, wie viele Treffer du hast!', 'tag' => 'draw-' . $d->date, 'url' => './'];
+    $body = 'Gezogen: ' . implode(', ', $nums) . '.';
+    if (is_array($mine) && count($mine)) {
+        $mine = array_map('intval', $mine);
+        $hit = array_values(array_intersect($nums, $mine)); sort($hit);
+        $u = [];
+        if (is_array($draws)) foreach ($draws as $x) if (is_object($x) && isset($x->date, $x->numbers) && strcmp((string)$x->date, (string)$d->date) <= 0) foreach ($x->numbers as $n) $u[(int)$n] = 1;
+        foreach ($nums as $n) $u[$n] = 1;
+        $tot = 0; foreach ($mine as $n) if (isset($u[$n])) $tot++;
+        $cnt = count($mine);
+        if ($tot >= $cnt) $body .= ' 🎉 BINGO! Du hast alle ' . $cnt . ' Zahlen!';
+        elseif ($hit) $body .= ' Deine Treffer: ' . implode(', ', $hit) . ' – du hast jetzt ' . $tot . ' von ' . $cnt . '.';
+        else $body .= ' Diesmal kein Treffer – du hast weiter ' . $tot . ' von ' . $cnt . '.';
+    } else $body .= ' Schau nach, wie viele Treffer du hast!';
+    return ['title' => 'Neue Ziehung vom ' . $dd . ' 🎱', 'body' => $body, 'tag' => 'draw-' . $d->date, 'url' => './'];
+}
+function lbp_endmsg($name) {
+    return ['title' => 'Runde beendet 🎉', 'body' => $name . ' ist beendet. Schau nach, wer gewonnen hat und wer an wen zahlt – und ob du in der nächsten Runde wieder dabei sein willst.', 'tag' => 'round-end', 'url' => './'];
 }
 
 function lbp_rname($db, $r) {
@@ -128,9 +146,6 @@ function lbp_round_event($dir, $db, $old, $new) {
     $on = is_object($old) && isset($old->n) ? (int)$old->n : null;
     $nn = isset($new->n) ? (int)$new->n : null;
     $newActive = !isset($new->active) || $new->active !== false;
-    if ($nn !== null && $on !== null && $nn > $on && $newActive && empty($new->ended)) {
-        lbp_send($dir, ['title' => 'Neue Runde gestartet 🎲', 'body' => lbp_rname($db, $new) . ' läuft. Wer ausgesetzt hat, kann jetzt wieder einsteigen – schau nach!', 'tag' => 'round-' . $nn, 'url' => './']);
-    }
     if ($nn !== null && $nn === $on && $newActive) {
         // neue Ziehungen in derselben Runde
         $had = [];
@@ -140,13 +155,14 @@ function lbp_round_event($dir, $db, $old, $new) {
         if ($neu) {
             // Zahlen-Meldungen nur an Spieler, die in dieser Runde mitspielen
             $in = [];
-            if (isset($db->tips) && is_object($db->tips)) foreach ($db->tips as $tid => $t) if (is_object($t) && isset($t->round, $t->numbers) && (int)$t->round === $nn && is_array($t->numbers) && count($t->numbers) > 0) $in[(string)$tid] = 1;
-            $only = function ($s) use ($in) { return isset($s['id']) && isset($in[(string)$s['id']]); };
-            foreach ($neu as $d) lbp_send($dir, lbp_drawmsg($d), $only);
+            if (isset($db->tips) && is_object($db->tips)) foreach ($db->tips as $tid => $t) if (is_object($t) && isset($t->round, $t->numbers) && (int)$t->round === $nn && is_array($t->numbers) && count($t->numbers) > 0) $in[(string)$tid] = $t->numbers;
+            $all = isset($new->draws) && is_array($new->draws) ? $new->draws : [];
+            foreach ($neu as $d) lbp_send($dir, function ($s) use ($in, $d, $all) { $id = isset($s['id']) ? (string)$s['id'] : ''; return isset($in[$id]) ? lbp_drawmsg($d, $in[$id], $all) : null; });
         }
     }
     if ($nn !== null && $nn === $on && !empty($new->ended) && empty($old->ended)) {
-        lbp_send($dir, ['title' => 'Runde beendet 🎉', 'body' => lbp_rname($db, $new) . ' ist beendet. Schau nach, wer gewonnen hat und wer an wen zahlt – und ob du in der nächsten Runde wieder dabei sein willst.', 'tag' => 'round-' . $nn, 'url' => './']);
+        $m = lbp_endmsg(lbp_rname($db, $new)); $m['tag'] = 'round-' . $nn;
+        lbp_send($dir, $m);
     }
 }
 }

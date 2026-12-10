@@ -796,12 +796,12 @@ function makeDb(){
     }).catch(function(){});
   }
   function pushHtml(){
-    var P=S.push||{},h='<div class="card"><h2>Auf diesem Gerät</h2><p class="msg" style="margin-top:0">Bekomme eine Mitteilung aufs Handy, wenn eine Runde beendet ist oder eine neue Runde startet – und bei neuen Zahlen, wenn du in der Runde mitspielst.</p>';
+    var P=S.push||{},h='<div class="card"><h2>Auf diesem Gerät</h2><p class="msg" style="margin-top:0">Bekomme eine Mitteilung aufs Handy, wenn eine Runde beendet ist – und bei jeder neuen Ziehung mit deinen Treffern, wenn du in der Runde mitspielst.</p>';
     if(!P.sup){
       if(isIOS())return h+'<div class="nrwarn">📱 <b>Auf dem iPhone/iPad</b> geht das nur, wenn Lotto-Bingo auf dem Home-Bildschirm liegt:<ol class="paysteps" style="margin:6px 0 0"><li>In Safari unten auf <b>Teilen</b> (Quadrat mit Pfeil) tippen</li><li><b>„Zum Home-Bildschirm“</b> wählen</li><li>Lotto-Bingo über das neue Symbol öffnen</li><li>Hier unter Mein Profil die Mitteilungen einschalten</li></ol></div></div>';
       return h+'<p class="msg">Dieser Browser unterstützt leider keine Mitteilungen. Probier es mit Chrome, Firefox oder Safari.</p></div>';
     }
-    if(P.on)return h+'<p class="in" style="margin:0 0 10px">✓ Mitteilungen sind auf diesem Gerät eingeschaltet.</p><div class="row"><button class="sec" data-act="pushtest">Test senden</button><button class="sec" data-act="pushoff">Ausschalten</button></div>'+(isAdmin()?'<div class="row" style="margin-top:8px"><button class="sec admbtn" data-act="pushtest" data-k="draw">🎱 Beispiel „Neue Ziehung“</button></div>':"")+'</div>';
+    if(P.on)return h+'<p class="in" style="margin:0 0 10px">✓ Mitteilungen sind auf diesem Gerät eingeschaltet.</p><div class="row"><button class="sec" data-act="pushtest">Test senden</button><button class="sec" data-act="pushoff">Ausschalten</button></div>'+(isAdmin()?'<div class="row" style="margin-top:8px"><button class="sec admbtn" data-act="pushtest" data-k="draw">🎱 Test „Neue Ziehung“</button><button class="sec admbtn" data-act="pushtest" data-k="end">🎉 Test „Runde beendet“</button></div>':"")+'</div>';
     if(P.perm==="denied")return h+'<p class="out" style="margin:0">Mitteilungen sind für diese Seite blockiert. Erlaube sie in den Einstellungen deines Handys bzw. Browsers und lade die Seite neu.</p></div>';
     return h+'<div class="row"><button data-act="pushon"'+(S.pushBusy?" disabled":"")+'>🔔 Mitteilungen einschalten</button></div></div>';
   }
@@ -1305,7 +1305,7 @@ function makeDb(){
     }
     if(a==="pushtest"){
       var ep=(S.push||{}).ep;if(!ep)return;
-      post({op:"pushtest",endpoint:ep,kind:b.dataset.k||""}).then(function(){return note(b.dataset.k==="draw"?"Beispiel-Mitteilung „Neue Ziehung“ ist unterwegs – sie sollte gleich erscheinen.":"Test-Mitteilung ist unterwegs – sie sollte gleich erscheinen.")}).catch(fail);
+      post({op:"pushtest",endpoint:ep,kind:b.dataset.k||""}).then(function(){return note(b.dataset.k==="draw"?"Test „Neue Ziehung“ ist unterwegs – sie sollte gleich erscheinen.":b.dataset.k==="end"?"Test „Runde beendet“ ist unterwegs – sie sollte gleich erscheinen.":"Test-Mitteilung ist unterwegs – sie sollte gleich erscheinen.")}).catch(fail);
       return;
     }
     if(a==="profile"){pushRefresh();var pm=profMe();S.menuOpen=false;S.numsOpen=false;S.pushOpen=false;S.prPay=payMe(pm);S.prMail=payMail(pm);S.prNotify=!!(pm&&pm.notify);S.prNmail=pm&&pm.nmail?pm.nmail:(payMail(pm)||"");document.body.classList.remove("drawopen");S.profileOpen=true;try{window.scrollTo(0,0)}catch(x){}S.prName=pm?pm.name:"";S.cpNew=S.cpNew2="";render(true);return}

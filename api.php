@@ -81,15 +81,26 @@ if ($in->op === 'pushsub' || $in->op === 'pushunsub' || $in->op === 'pushtest') 
     if ($in->op === 'pushtest') {
         if (!isset($subs[$key])) fail(404, 'Dieses Gerät ist nicht angemeldet.');
         $msg = ['title' => 'Mitteilungen funktionieren 🔔', 'body' => 'So erfährst du ab jetzt von neuen Ziehungen und Runden.', 'tag' => 'test', 'url' => './'];
-        if (isset($in->kind) && $in->kind === 'draw') {
-            // Beispiel: letzte echte Ziehung (laufende Runde, sonst letzte archivierte)
+        $kind = isset($in->kind) ? (string)$in->kind : '';
+        if ($kind === 'draw' || $kind === 'end') {
             $sdb = json_decode((string)@file_get_contents($file));
-            $last = null;
-            $pick = function ($list) use (&$last) { if (is_array($list)) foreach ($list as $d) if (is_object($d) && isset($d->date, $d->numbers) && (!$last || strcmp($d->date, $last->date) > 0)) $last = $d; };
-            if (is_object($sdb) && isset($sdb->config->round->draws)) $pick($sdb->config->round->draws);
-            if (!$last && is_object($sdb) && isset($sdb->draws) && is_object($sdb->draws)) foreach ($sdb->draws as $ar) if (is_object($ar) && isset($ar->draws)) $pick($ar->draws);
-            if (!$last) $last = (object)['date' => date('Y-m-d'), 'numbers' => [3, 7, 12, 18, 21, 25, 29, 33, 34, 38, 41, 44, 46, 47, 48, 49, 5, 9, 14, 27]];
-            $msg = lbp_drawmsg($last); $msg['tag'] = 'test-draw';
+            $uid = isset($subs[$key]['id']) ? (string)$subs[$key]['id'] : '';
+            $cur = (is_object($sdb) && isset($sdb->config->round) && is_object($sdb->config->round)) ? $sdb->config->round : null;
+            if ($kind === 'end') {
+                $msg = lbp_endmsg($cur ? lbp_rname($sdb, $cur) : 'Die Runde');
+            } else {
+                // letzte echte Ziehung (laufende Runde, sonst letzte archivierte) – mit den eigenen Zahlen
+                $last = null; $ctx = null;
+                $pick = function ($list, $c) use (&$last, &$ctx) { if (is_array($list)) foreach ($list as $d) if (is_object($d) && isset($d->date, $d->numbers) && (!$last || strcmp($d->date, $last->date) > 0)) { $last = $d; $ctx = $c; } };
+                if ($cur && isset($cur->draws)) $pick($cur->draws, ['cur', $cur]);
+                if (!$last && is_object($sdb) && isset($sdb->draws) && is_object($sdb->draws)) foreach ($sdb->draws as $ar) if (is_object($ar) && isset($ar->draws)) $pick($ar->draws, ['arc', $ar]);
+                $mine = null; $all = null;
+                if ($last && $ctx[0] === 'cur') { $all = $cur->draws; if (isset($sdb->tips->$uid->numbers) && isset($sdb->tips->$uid->round) && (int)$sdb->tips->$uid->round === (int)$cur->n) $mine = $sdb->tips->$uid->numbers; }
+                elseif ($last) { $all = $ctx[1]->draws; if (isset($ctx[1]->results) && is_array($ctx[1]->results)) foreach ($ctx[1]->results as $rr) if (is_object($rr) && isset($rr->id) && (string)$rr->id === $uid) $mine = $rr->numbers; }
+                if (!$last) $last = (object)['date' => date('Y-m-d'), 'numbers' => [3, 11, 19, 27, 38, 45]];
+                $msg = lbp_drawmsg($last, $mine, $all);
+            }
+            $msg['tag'] = 'test-' . $kind;
         }
         $r = lbp_send($dir, $msg, function ($s) use ($ep) { return $s['endpoint'] === $ep; });
         if (!$r['sent']) fail(502, 'Die Test-Mitteilung konnte nicht zugestellt werden.');
