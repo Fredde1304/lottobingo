@@ -179,6 +179,10 @@ button.ditem.adm.on{background:#b7791f !important;color:#fff}
 .dsw{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 10px 4px;font-weight:650;font-size:.92rem;cursor:pointer}.dsw input{width:20px;height:20px;margin:0}.dsw .msg{flex-basis:100%;margin-left:28px;font-size:.78rem;font-weight:500}
 .admhead{margin:-4px 0 12px;padding:10px 14px;border-radius:12px;background:rgba(245,158,11,.14);border:1px solid rgba(180,120,20,.35);color:#8a5a00;font-weight:800;font-size:1.35rem;letter-spacing:-.01em}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .dadmh{color:#f2c46d}:root:not([data-theme="light"]) .admhead{color:#f2c46d}}
+.pbig{display:flex;flex-direction:column;align-items:center;gap:4px;padding:18px 12px;border-radius:14px;border:2px solid var(--line);background:var(--bg);text-align:center}
+.pbig .pico{font-size:2.6rem;line-height:1}.pbig .ptxt{font-size:1.2rem;font-weight:800}.pbig .psub{font-size:.85rem;color:var(--mut)}
+.pbig.on{border-color:#16a34a;background:rgba(22,163,74,.12)}.pbig.on .ptxt{color:#16a34a}.pbig.off .pico{opacity:.6}
+button.pbtn{display:block;width:100%;margin-top:14px;padding:16px;font-size:1.15rem;font-weight:800;border-radius:14px}
 .pstat{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;font-size:.72rem;font-weight:800;margin-left:6px;vertical-align:middle}.pstat.on{background:#16a34a;color:#fff}.pstat.off{background:var(--line);color:var(--mut)}
 .rlg{font-size:.74rem;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;margin:4px 0 6px}
 .rl{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
@@ -799,14 +803,19 @@ function makeDb(){
     }).catch(function(){});
   }
   function pushHtml(){
-    var P=S.push||{},h='<div class="card"><h2>Auf diesem Gerät</h2><p class="msg" style="margin-top:0">Bekomme eine Mitteilung aufs Handy, wenn eine Runde beendet ist – und bei jeder neuen Ziehung mit deinen Treffern, wenn du in der Runde mitspielst.</p>';
+    var P=S.push||{},intro='<p class="msg" style="margin:0 0 14px">Du bekommst eine Mitteilung aufs Handy, wenn eine Runde beendet ist – und bei jeder neuen Ziehung mit deinen Treffern, wenn du in der Runde mitspielst.</p>';
+    var h='<div class="card">'+intro;
     if(!P.sup){
-      if(isIOS())return h+'<div class="nrwarn">📱 <b>Auf dem iPhone/iPad</b> geht das nur, wenn Lotto-Bingo auf dem Home-Bildschirm liegt:<ol class="paysteps" style="margin:6px 0 0"><li>In Safari unten auf <b>Teilen</b> (Quadrat mit Pfeil) tippen</li><li><b>„Zum Home-Bildschirm“</b> wählen</li><li>Lotto-Bingo über das neue Symbol öffnen</li><li>Hier unter Mein Profil die Mitteilungen einschalten</li></ol></div></div>';
-      return h+'<p class="msg">Dieser Browser unterstützt leider keine Mitteilungen. Probier es mit Chrome, Firefox oder Safari.</p></div>';
+      if(isIOS())return h+'<div class="pbig off"><div class="pico">🔕</div><div class="ptxt">Mitteilungen sind aus</div></div><div class="nrwarn" style="margin-top:12px">📱 <b>Auf dem iPhone/iPad</b> geht das nur, wenn Lotto-Bingo auf dem Home-Bildschirm liegt:<ol class="paysteps" style="margin:6px 0 0"><li>In Safari unten auf <b>Teilen</b> (Quadrat mit Pfeil) tippen</li><li><b>„Zum Home-Bildschirm“</b> wählen</li><li>Lotto-Bingo über das neue Symbol öffnen</li><li>Hier unter ☰ → 🔔 Mitteilungen einschalten</li></ol></div></div>';
+      return h+'<div class="pbig off"><div class="pico">🔕</div><div class="ptxt">Nicht möglich</div></div><p class="msg" style="margin-top:10px">Dieser Browser unterstützt leider keine Mitteilungen. Probier es mit Chrome, Firefox oder Safari.</p></div>';
     }
-    if(P.on)return h+'<p class="in" style="margin:0 0 10px">✓ Mitteilungen sind auf diesem Gerät eingeschaltet.</p><div class="row"><button class="sec" data-act="pushtest">Test senden</button><button class="sec" data-act="pushoff">Ausschalten</button></div>'+(isAdmin()?'<div class="row" style="margin-top:8px"><button class="sec admbtn" data-act="pushtest" data-k="draw">🎱 Test „Neue Ziehung“</button><button class="sec admbtn" data-act="pushtest" data-k="end">🎉 Test „Runde beendet“</button></div>':"")+'</div>';
-    if(P.perm==="denied")return h+'<p class="out" style="margin:0">Mitteilungen sind für diese Seite blockiert. Erlaube sie in den Einstellungen deines Handys bzw. Browsers und lade die Seite neu.</p></div>';
-    return h+'<div class="row"><button data-act="pushon"'+(S.pushBusy?" disabled":"")+'>🔔 Mitteilungen einschalten</button></div></div>';
+    if(P.on){
+      h+='<div class="pbig on"><div class="pico">🔔</div><div class="ptxt">Mitteilungen sind an</div><div class="psub">auf diesem Gerät</div></div><div class="row" style="justify-content:center;margin-top:12px"><button class="sec" data-act="pushoff">Ausschalten</button></div></div>';
+      if(isAdmin())h+='<div class="card adminonly"><h2>Probemitteilungen</h2><div class="row"><button class="sec admbtn" data-act="pushtest" data-k="draw">🎱 Neue Ziehung</button><button class="sec admbtn" data-act="pushtest" data-k="end">🎉 Runde beendet</button></div></div>';
+      return h;
+    }
+    if(P.perm==="denied")return h+'<div class="pbig off"><div class="pico">🔕</div><div class="ptxt">Mitteilungen sind blockiert</div></div><p class="msg" style="margin-top:10px">Erlaube Mitteilungen für Lotto-Bingo in den Einstellungen deines Handys bzw. Browsers und lade die Seite danach neu.</p></div>';
+    return h+'<div class="pbig off"><div class="pico">🔕</div><div class="ptxt">Mitteilungen sind aus</div></div><button class="pbtn" data-act="pushon"'+(S.pushBusy?" disabled":"")+'>'+(S.pushBusy?"Einen Moment …":"🔔 Mitteilungen einschalten")+'</button></div>';
   }
   function u8key(b){var p="=".repeat((4-b.length%4)%4),r=atob((b+p).replace(/-/g,"+").replace(/_/g,"/")),a=new Uint8Array(r.length);for(var i=0;i<r.length;i++)a[i]=r.charCodeAt(i);return a}
   function settingsHtml(){return '<div class="card"><h2>Passwort ändern</h2><p class="msg">Neues Passwort:</p><input type="text" id="cpNew" autocomplete="off" autocapitalize="off" spellcheck="false" value="'+esc(S.cpNew)+'"><p class="msg" style="margin-top:10px">Neues Passwort wiederholen:</p><input type="text" id="cpNew2" autocomplete="off" autocapitalize="off" spellcheck="false" value="'+esc(S.cpNew2)+'"><div class="row" style="margin-top:12px"><button data-act="cpsave">Speichern</button></div></div>'}
