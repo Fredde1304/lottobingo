@@ -70,6 +70,13 @@ if ($in->op === 'pushkey') {
     echo json_encode(['ok' => true, 'pub' => $v['pub']]);
     exit;
 }
+if ($in->op === 'pushcount') {
+    fclose($fp);
+    $subs = lbp_load($dir); $ios = 0; $other = 0; $last = 0;
+    foreach ($subs as $x) { if (strpos($x['endpoint'], 'push.apple.com') !== false) $ios++; else $other++; $last = max($last, (int)$x['t']); }
+    echo json_encode(['ok' => true, 'apple' => $ios, 'other' => $other, 'last' => $last]);
+    exit;
+}
 if ($in->op === 'pushsub' || $in->op === 'pushunsub' || $in->op === 'pushtest') {
     fclose($fp);
     $sub = isset($in->sub) && is_object($in->sub) ? $in->sub : null;
