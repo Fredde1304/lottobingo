@@ -179,6 +179,16 @@ button.ditem.adm.on{background:#b7791f !important;color:#fff}
 .dsw{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 10px 4px;font-weight:650;font-size:.92rem;cursor:pointer}.dsw input{width:20px;height:20px;margin:0}.dsw .msg{flex-basis:100%;margin-left:28px;font-size:.78rem;font-weight:500}
 .admhead{margin:-4px 0 12px;padding:8px 12px;border-radius:12px;background:rgba(245,158,11,.14);border:1px solid rgba(180,120,20,.35);color:#8a5a00;font-weight:800;font-size:.9rem}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .dadmh{color:#f2c46d}:root:not([data-theme="light"]) .admhead{color:#f2c46d}}
+.abrhead{position:sticky;top:0;z-index:15;padding:10px 12px;box-shadow:0 6px 16px rgba(0,0,0,.12)}
+.abrnav{display:flex;align-items:center;gap:10px}.abrarr{flex:0 0 auto;width:42px;height:42px;padding:0;font-size:1.5rem;line-height:1;border-radius:12px}
+.abrt{flex:1;min-width:0;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px}.abrt b{font-size:1.12rem;line-height:1.25}
+.abrchips{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:3px}
+.abrst{font-size:.74rem;font-weight:700;border-radius:999px;padding:2px 9px;border:1px solid var(--line)}.abrst.live{color:#0a7a3e;border-color:rgba(10,122,62,.35);background:rgba(10,122,62,.1)}.abrst.done{color:var(--mut)}.abrst.rel{color:var(--ok)}.abrst.hid{color:#8a5a00;background:rgba(245,158,11,.14);border-color:rgba(180,120,20,.3)}
+.abrpick{display:flex;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}.abrpick select{flex:1;min-width:0}
+.abrstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.abrsv{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}.abrsv span{font-size:.74rem;color:var(--mut);font-weight:600}.abrsv b{font-size:1.05rem}.abrsv.main{grid-column:1/-1}.abrsv.main .big{font-size:1.9rem;margin:0}
+.abrbil{margin-top:10px}.abrbil summary{cursor:pointer;font-weight:600;color:var(--acc);padding:4px 0}
+.abrstep{display:flex;align-items:center;gap:8px}.abrstep>span:first-child{flex:0 0 auto;width:22px;height:22px;border-radius:50%;background:var(--acc);color:var(--acc-tx);font-size:.78rem;display:inline-flex;align-items:center;justify-content:center}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .abrst.live{color:#5fd38f}:root:not([data-theme="light"]) .abrst.hid{color:#f2c46d}}
 #abrSel{-webkit-appearance:none;appearance:none;padding:9px 40px 9px 14px;border:2px solid #b7791f;border-radius:12px;font-weight:700;background:var(--card) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24'><path fill='none' stroke='%23b7791f' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' d='M6 9l6 6 6-6'/></svg>") no-repeat right 12px center/14px;max-width:100%}
 button.admbtn{border-color:#d6a756;color:#8a5a00;font-weight:700}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) button.admbtn{color:#f2c46d}}
@@ -773,14 +783,25 @@ function makeDb(){
     return out;
   }
   function potSettingsHtml(){
-    return '<div class="card adminonly"><h2>Pott-Einstellungen</h2><div class="aotag">🔒 Nur für Admins sichtbar</div><div class="row"><span class="msg">Einsatz pro Spieler und Ziehung:</span><input type="text" inputmode="decimal" id="potE" value="'+esc((potE()/100).toFixed(2).replace(".",","))+'" style="max-width:110px"><span>€</span></div></div>';
+    return '<div class="card adminonly"><h2>Einsatz</h2><div class="aotag">⚙︎ Gilt für alle Runden</div><div class="row"><span class="msg">Einsatz pro Spieler und Ziehung:</span><input type="text" inputmode="decimal" id="potE" value="'+esc((potE()/100).toFixed(2).replace(".",","))+'" style="max-width:110px"><span>€</span></div></div>';
   }
   // part: "view" = Pott-Reiter (wie Spieler), "admin" = Rundenabrechnung, leer = beides (abgeschlossene Runden)
   function potHtml(round,pl,nDraws,drawn,final,part){
     var mid=myId(),adm=isAdmin()&&part!=="view",h="";
     var P=potCalc(pl,nDraws,drawn);
     if(part==="admin"){
-      h+='<div class="card adminonly"><h2>Rundenabrechnung – '+esc(rname(round))+'</h2><div class="big">'+eur(P.pot)+'</div><p class="msg" style="margin:0">'+P.n+" Spieler × "+P.nDraws+" Ziehung"+(P.nDraws===1?"":"en")+" × "+eur(P.E)+" · "+(final?"Endstand":"Live-Stand, ändert sich mit jeder Ziehung")+"</p></div>";
+      h+='<div class="card adminonly"><h2>Übersicht</h2><div class="abrstats">'
+        +'<div class="abrsv main"><span>Pott</span><b class="big">'+eur(P.pot)+'</b></div>'
+        +'<div class="abrsv"><span>Spieler</span><b>'+P.n+'</b></div>'
+        +'<div class="abrsv"><span>Ziehungen</span><b>'+P.nDraws+'</b></div>'
+        +'<div class="abrsv"><span>Einsatz je Ziehung</span><b>'+eur(P.E)+'</b></div></div>'
+        +'<p class="msg" style="margin:8px 0 0">'+(final?"Endstand – die Runde ist abgeschlossen.":"Live-Stand – ändert sich mit jeder Ziehung.")+"</p>";
+      if(P.n&&P.nDraws){
+        h+='<details class="abrbil"><summary>Gewinner &amp; Bilanz je Spieler</summary><table class="pt"><tr><th></th><th>Spieler</th><th>Treffer</th><th>Gewinn</th><th>Bilanz</th></tr>';
+        P.rows.forEach(function(r){h+='<tr class="'+(r.place===1?"g1":r.place===2?"g2":"")+'"><td>'+(r.place===1?"🥇":r.place===2?"🥈":"")+"</td><td>"+esc(r.name)+"</td><td>"+r.hits+"</td><td>"+(r.pay?eur(r.pay):"–")+'</td><td class="'+(r.net>0?"pos":r.net<0?"neg":"")+'">'+(r.net>0?"+":"")+eur(r.net)+"</td></tr>"});
+        h+="</table></details>";
+      }
+      h+="</div>";
       if(!P.n)return h+'<div class="card"><p class="msg">In dieser Runde spielt noch niemand mit.</p></div>'+potSettingsHtml();
     }else{
     h+='<div class="card"><h2>Pott – '+esc(rname(round))+'</h2><div class="big">'+eur(P.pot)+'</div><p class="msg">'+P.n+" Spieler × "+P.nDraws+" Ziehung"+(P.nDraws===1?"":"en")+" × "+eur(P.E)+" Einsatz</p>";
@@ -818,6 +839,7 @@ function makeDb(){
     }
     // ---------- Admin: Abrechnung ----------
     h+='<div class="card adminonly"><h2>Abrechnung</h2><div class="aotag">'+(reld?"👁 Zahlungsliste für Spieler freigegeben · Bearbeiten nur für Admins":"🔒 Nur für Admins sichtbar – noch nicht freigegeben")+"</div>";
+    h+='<h3 class="sh abrstep"><span>1</span>Wie wird abgerechnet?</h3>';
     // 1) Art der Abrechnung
     var md=man?"manual":cash?"cash":"direct";
     h+='<div class="seg">'+[["direct","Automatisch"],["cash","Kassenwart"],["manual","Selbst einteilen"]].map(function(m){return '<button class="'+(md===m[0]?"on":"")+'" data-act="potmode" data-m="'+m[0]+'" data-r="'+round+'">'+m[1]+"</button>"}).join("")+"</div>";
@@ -846,12 +868,12 @@ function makeDb(){
     }
     // 3) Zahlungsliste
     var listH="";T.forEach(function(t){listH+=row(t,true)});
-    h+='<h3 class="sh">Zahlungen'+(T.length?' <span class="msg" style="font-weight:400">· '+paidN+" von "+T.length+" bezahlt</span>":"")+"</h3>";
+    h+='<h3 class="sh abrstep"><span>2</span>Zahlungen'+(T.length?' <span class="msg" style="font-weight:400">· '+paidN+" von "+T.length+" bezahlt</span>":"")+"</h3>";
     h+=T.length?listH:'<p class="msg">'+(man?"Noch keine Zahlungen eingetragen.":"Keine Zahlungen nötig.")+"</p>";
     if(man)h+='<div class="row" style="margin-top:8px"><button class="sec" data-act="plsug" data-r="'+round+'">Automatischen Vorschlag einsetzen</button></div>';
     if(!final&&T.length)h+='<p class="msg">Achtung: Die Runde läuft noch – die Beträge können sich mit jeder Ziehung ändern.</p>';
     // 4) Freigabe
-    h+='<div class="rel'+(reld?" on":"")+'"><span>'+(reld?'<b class="in">✓ Für Spieler sichtbar</b>':'<b class="pend">Für Spieler noch nicht sichtbar</b>')+'</span><button class="'+(reld?"sec":"")+'" data-act="potrel" data-r="'+round+'" data-v="'+(reld?"0":"1")+'">'+(reld?"Verbergen":"Freigeben")+"</button></div>";
+    h+='<h3 class="sh abrstep"><span>3</span>Für Spieler freigeben</h3><div class="rel'+(reld?" on":"")+'"><span>'+(reld?'<b class="in">✓ Für Spieler sichtbar</b>':'<b class="pend">Für Spieler noch nicht sichtbar</b>')+'</span><button class="'+(reld?"sec":"")+'" data-act="potrel" data-r="'+round+'" data-v="'+(reld?"0":"1")+'">'+(reld?"Verbergen":"Freigeben")+"</button></div>";
     h+="</div>";
     h+=potSettingsHtml();
     return h;
@@ -1085,7 +1107,14 @@ function makeDb(){
           if(S.abrRound!=null&&!arcs.some(function(d){return d.round===S.abrRound}))S.abrRound=null;
           var ao=(S.active?'<option value="cur"'+(S.abrRound==null?" selected":"")+">"+esc(rname(S.round))+" (aktuell)</option>":"")+arcs.map(function(d){return '<option value="'+d.round+'"'+(S.abrRound===d.round?" selected":"")+">"+esc(rname(d.round))+"</option>"}).join("");
           if(!S.active&&S.abrRound==null&&arcs.length)S.abrRound=arcs[0].round;
-          h+='<div class="card adminonly" style="padding:12px 14px"><label class="rselw"><span class="rsell">Abrechnung für</span><select id="abrSel">'+ao+"</select></label></div>";
+          var alist=(S.active?[null]:[]).concat(arcs.map(function(d){return d.round})),ai=Math.max(0,alist.indexOf(S.abrRound==null&&S.active?null:S.abrRound));
+          var acur=S.abrRound==null&&S.active,ard=acur?S.round:S.abrRound,ast=acur?(S.ended?'<span class="abrst done">Beendet</span>':'<span class="abrst live">● Läuft</span>'):'<span class="abrst done">Abgeschlossen</span>';
+          var arel=ard!=null&&!!S.rel["r"+ard];
+          h+='<div class="card adminonly abrhead"><div class="abrnav">'
+            +'<button class="sec abrarr" data-act="abrnav" data-i="'+(ai+1)+'"'+(ai+1>=alist.length?" disabled":"")+' aria-label="Ältere Runde" title="Ältere Runde">‹</button>'
+            +'<div class="abrt"><span class="rsell">Abrechnung für</span><b>'+(ard!=null?esc(rname(ard)):"–")+'</b><span class="abrchips">'+ast+(ard!=null?(arel?'<span class="abrst rel">👁 freigegeben</span>':'<span class="abrst hid">🔒 nicht freigegeben</span>'):"")+'</span></div>'
+            +'<button class="sec abrarr" data-act="abrnav" data-i="'+(ai-1)+'"'+(ai<1?" disabled":"")+' aria-label="Neuere Runde" title="Neuere Runde">›</button></div>'
+            +(alist.length>1?'<label class="abrpick"><span class="msg">Andere Runde:</span><select id="abrSel">'+ao+"</select></label>":"")+"</div>";
           if(S.abrRound!=null){var ad0=rdoc(S.abrRound);h+=ad0?potHtml(ad0.round,ad0.results,ad0.draws&&ad0.draws.length?ad0.draws.length:(ad0.numbers.length?1:0),ad0.numbers,true,"admin"):none}
           else h+=S.active?curPotHtml("admin"):none+potSettingsHtml();
         }
@@ -1166,6 +1195,7 @@ function makeDb(){
     if(typing()){try{document.activeElement.blur()}catch(x){}}
     var a=b.dataset.act,id=b.dataset.id,me=S.sess?(S.sess.role==="player"?S.sess.id:"admin"):null;
     if(a==="reload"){location.reload();return}
+    if(a==="abrnav"){var ar2=S.draws.filter(function(d){return d.round!==S.round||!S.active}).sort(function(x,y){return y.round-x.round}).map(function(d){return d.round}),al2=(S.active?[null]:[]).concat(ar2),ni=+b.dataset.i;if(ni>=0&&ni<al2.length){S.abrRound=al2[ni];render(true);try{window.scrollTo(0,0)}catch(x){}}return}
     if(a==="admtab"){if(!realAdmin())return;S.asPlayer=false;try{sessionStorage.setItem("asPlayer","")}catch(x){}S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.view=null;S.tab=b.dataset.t;render(true);try{window.scrollTo(0,0)}catch(x){}return}
     if(a==="goarch"){S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.view=null;S.tab="arch";S.ptab="arch";render(true);try{window.scrollTo(0,0)}catch(x){}return}
     if(a==="gonums"){S.menuOpen=false;S.profileOpen=false;S.numsOpen=true;S.picking=false;S.choosing=false;S.sel=[];render(true);try{window.scrollTo(0,0)}catch(x){}return}
