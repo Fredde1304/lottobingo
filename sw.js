@@ -10,6 +10,9 @@ self.addEventListener("push", function (e) {
     icon: "icon-192.png?v=3",
     badge: "icon-192.png?v=3",
     tag: d.tag || "lotto-bingo",
+    renotify: true,
+    requireInteraction: true,
+    vibrate: [300, 120, 300, 120, 300],
     data: { url: d.url || "./" }
   }));
 });

@@ -91,7 +91,7 @@ function lbp_send($dir, $msg, $filter = null) {
         $enc = lbp_encrypt($body, $s['p256dh'], $s['auth']); if ($enc === null) continue;
         $ch = curl_init($s['endpoint']);
         curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => $enc, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 10,
-            CURLOPT_HTTPHEADER => ['Content-Type: application/octet-stream', 'Content-Encoding: aes128gcm', 'TTL: 86400', 'Urgency: normal',
+            CURLOPT_HTTPHEADER => ['Content-Type: application/octet-stream', 'Content-Encoding: aes128gcm', 'TTL: 86400', 'Urgency: high',
                 'Authorization: vapid t=' . $jwt . ', k=' . $vapid['pub']]]);
         curl_multi_add_handle($mh, $ch); $hs[$k] = $ch;
     }
