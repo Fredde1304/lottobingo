@@ -179,6 +179,13 @@ button.ditem.adm.on{background:#b7791f !important;color:#fff}
 .dsw{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 10px 4px;font-weight:650;font-size:.92rem;cursor:pointer}.dsw input{width:20px;height:20px;margin:0}.dsw .msg{flex-basis:100%;margin-left:28px;font-size:.78rem;font-weight:500}
 .admhead{margin:-4px 0 12px;padding:8px 12px;border-radius:12px;background:rgba(245,158,11,.14);border:1px solid rgba(180,120,20,.35);color:#8a5a00;font-weight:800;font-size:.9rem}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .dadmh{color:#f2c46d}:root:not([data-theme="light"]) .admhead{color:#f2c46d}}
+.zr{display:flex;align-items:center;gap:10px;padding:8px 4px;border-top:1px solid var(--line)}
+.zrm{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.zrn{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.zrs{font-size:.74rem;color:var(--mut)}
+.zr .amt{white-space:nowrap;font-variant-numeric:tabular-nums}.zr.done .zrn,.zr.done .amt{color:var(--mut);font-weight:500}.zr.mine .zrn{color:var(--acc)}
+.zchk{display:inline-flex;flex:0 0 auto}.zchk input{-webkit-appearance:none;appearance:none;width:26px;height:26px;margin:0;border:2px solid var(--line);border-radius:50%;background:var(--card);display:grid;place-content:center;cursor:pointer}
+.zchk input:checked{background:#16a34a;border-color:#16a34a}.zchk input:checked::after{content:"✓";color:#fff;font-weight:800;font-size:.85rem;line-height:1}
+.zlh{font-size:.74rem;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;margin:6px 0 2px}
+.zpaid{margin-top:8px}.zpaid summary{cursor:pointer;font-size:.74rem;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;padding:6px 0}
 .admbox{margin-top:12px;border:2px dashed #d6a756;border-radius:12px;padding:12px;background:linear-gradient(180deg,rgba(245,158,11,.07),rgba(245,158,11,.02))}
 .admbox .aotag{margin:0 0 10px}.admbox button[data-act="lottosug"]{border:1px solid #d6a756}
 button.admtrash{color:#b7791f !important}
@@ -832,24 +839,34 @@ function makeDb(){
     var reld=!!S.rel["r"+round];
     if(!adm&&!reld)return h; // „Wer zahlt an wen“ erst nach Freigabe zeigen
     var T=potTransfers(P.rows,round),man=S.pot.mode==="manual",cash=S.pot.mode==="cash",pd=(S.paid["r"+round])||{},paidN=0;
+    T.forEach(function(t){var k=t.f+">"+t.t+":"+t.a;if(pd[k]||pd[k+"|f"])paidN++});
     var row=function(t,ctl){
-      var k=t.f+">"+t.t+":"+t.a,v=pd[k]||pd[k+"|f"],done=!!v,mine=(t.f===mid||t.t===mid);if(done)paidN++;
+      var k=t.f+">"+t.t+":"+t.a,v=pd[k]||pd[k+"|f"],done=!!v,mine=(t.f===mid||t.t===mid);
       var vs=typeof v==="string"?v.split("|"):[],wid=vs[0]||"",wts=+vs[1]||0;
       var who=wid&&wid!=="1"?(wid===mid?"dir":pname(wid)):"";
-      var when=wts?new Date(wts).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+" Uhr":"";
-      var txt=t.f===mid?"<b>Du</b> → <b>"+esc(t.tn)+"</b>":t.t===mid?"<b>"+esc(t.fn)+"</b> → <b>dich</b>":"<b>"+esc(t.fn)+"</b> → <b>"+esc(t.tn)+"</b>";
-      var st='<span class="pst">'+(done?'<span class="paidchip">✓ Bezahlt</span>'+' <span class="msg">– Haken gesetzt'+(who?" von <b>"+esc(who)+"</b>":" <i>(wer, wurde vor dem Update nicht gespeichert)</i>")+(when?" am "+when:"")+"</span>":'<span class="pend">offen</span>')+"</span>";
-      var cb='<label><input type="checkbox" data-paid="'+esc(k)+'" data-r="'+round+'"'+(ctl?"":' data-to="'+esc(mid)+'"')+(done?" checked":"")+"> bezahlt</label>";
-      var r='<div class="tr'+(done?" done":"")+(mine?" mine":"")+'"><span>'+txt+"<br>"+st+(t.f===mid&&!done?payHtml(t):"")+'</span><span class="row" style="flex-wrap:nowrap;gap:10px"><b class="amt">'+eur(t.a)+"</b>";
+      var when=wts?new Date(wts).toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"}):"";
+      var txt=t.f===mid?"Du → "+esc(t.tn):t.t===mid?esc(t.fn)+" → dich":esc(t.fn)+" → "+esc(t.tn);
+      var meta=done?"✓ bezahlt"+(when?" am "+when:"")+(who?" · von "+esc(who):""):"";
+      var cb='<label class="zchk" title="'+(done?"Haken entfernen":"Als bezahlt markieren")+'"><input type="checkbox" aria-label="bezahlt" data-paid="'+esc(k)+'" data-r="'+round+'"'+(ctl?"":' data-to="'+esc(mid)+'"')+(done?" checked":"")+"></label>";
+      var r='<div class="zr'+(done?" done":"")+(mine?" mine":"")+'"><div class="zrm"><span class="zrn">'+txt+"</span>"+(meta?'<span class="zrs">'+meta+"</span>":"")+'</div><b class="amt">'+eur(t.a)+"</b>";
       if(ctl)r+=cb+(man?'<button class="trash" data-act="pldel" data-r="'+round+'" data-i="'+t.i+'" title="Zahlung entfernen" aria-label="Zahlung entfernen">✕</button>':"");
       else if(mine||isAdmin())r+=cb;
-      return r+"</span></div>";
+      r+="</div>";
+      if(t.f===mid&&!done)r+=payHtml(t);
+      return r;
+    };
+    var listOf=function(ctl){
+      var op=T.filter(function(t){var k=t.f+">"+t.t+":"+t.a;return !(pd[k]||pd[k+"|f"])}),dn=T.filter(function(t){return op.indexOf(t)<0}),x="";
+      if(op.length)x+='<div class="zlh">Offen · '+op.length+"</div>"+op.map(function(t){return row(t,ctl)}).join("");
+      else if(dn.length)x+='<p class="in" style="margin:4px 0 6px">✓ Alle Zahlungen erledigt</p>';
+      if(dn.length)x+='<details class="zpaid"'+(op.length?"":" open")+'><summary>Bezahlt · '+dn.length+"</summary>"+dn.map(function(t){return row(t,ctl)}).join("")+"</details>";
+      return x;
     };
     // ---------- Spieleransicht ----------
     if(!adm){
       h+='<div class="card"><h2>Wer zahlt an wen</h2>';
       if(!T.length)h+='<p class="msg">Keine Zahlungen nötig.</p>';
-      T.forEach(function(t){h+=row(t,false)});
+      h+=listOf(false);
       return h+"</div>";
     }
     // ---------- Admin: Abrechnung ----------
@@ -882,7 +899,7 @@ function makeDb(){
       }
     }
     // 3) Zahlungsliste
-    var listH="";T.forEach(function(t){listH+=row(t,true)});
+    var listH=listOf(true);
     h+='<h3 class="sh abrstep"><span>2</span>Zahlungen'+(T.length?' <span class="msg" style="font-weight:400">· '+paidN+" von "+T.length+" bezahlt</span>":"")+"</h3>";
     h+=T.length?listH:'<p class="msg">'+(man?"Noch keine Zahlungen eingetragen.":"Keine Zahlungen nötig.")+"</p>";
     if(man)h+='<div class="row" style="margin-top:8px"><button class="sec" data-act="plsug" data-r="'+round+'">Automatischen Vorschlag einsetzen</button></div>';
