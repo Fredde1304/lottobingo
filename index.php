@@ -5,10 +5,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Lotto-Bingo</title>
-<link rel="icon" type="image/svg+xml" href="logo.svg">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="logo.svg?v=2">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+<link rel="manifest" href="manifest.webmanifest?v=2">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Lotto-Bingo">
@@ -328,7 +328,7 @@ select:focus,input[type=text]:focus,input[type=password]:focus{outline:none;bord
 </head>
 <body>
 <main>
-  <div class="brand"><img src="logo.svg" alt="" width="52" height="52"><h1>Lotto-Bingo <span style="font-size:.7em;font-weight:600;color:var(--mut);white-space:nowrap">10 aus 49 ❤️</span></h1></div>
+  <div class="brand"><img src="logo.svg?v=2" alt="" width="52" height="52"><h1>Lotto-Bingo <span style="font-size:.7em;font-weight:600;color:var(--mut);white-space:nowrap">10 aus 49 🤑</span></h1></div>
   <p class="sub" id="sub" style="display:none">Lade …</p>
   <div id="app"></div>
   <div id="ptr"><span class="ic">↓</span><span class="tx">Zum Aktualisieren ziehen</span></div>
@@ -562,7 +562,7 @@ function makeDb(){
   }
 
   function loginHtml(){
-    var h='<div class="login"><img src="logo.svg" alt="" class="llogo"><h1 class="ltitle">Lotto-Bingo</h1><p class="lsub">10 aus 49 ❤️</p><div class="lcard">';
+    var h='<div class="login"><img src="logo.svg?v=2" alt="" class="llogo"><h1 class="ltitle">Lotto-Bingo</h1><p class="lsub">10 aus 49 🤑</p><div class="lcard">';
     h+='<input type="text" id="ln" placeholder="Name" autocomplete="username" autocapitalize="words" value="'+esc(S.ln)+'">';
     h+='<input type="password" id="lpw" placeholder="Passwort" autocomplete="current-password" value="'+esc(S.lpw)+'">';
     if(S.err)h+='<p class="lerr">'+esc(S.err)+"</p>";
@@ -1005,7 +1005,7 @@ function makeDb(){
     S.draws.filter(function(d){return d.round!==S.round}).sort(function(a,b){return b.round-a.round}).forEach(function(d){opts+='<option value="'+d.round+'"'+(vd&&vd.round===d.round?" selected":"")+">"+esc(rname(d.round))+"</option>"});
     sub.innerHTML="";
     var HB='<span id="hdrR"><button class="hamb'+(S.menuOpen?" on":"")+'" data-act="menu" aria-label="Menü" aria-expanded="'+(S.menuOpen?"true":"false")+'"><span></span><span></span><span></span></button>'+(S.menuOpen?(function(){var an=S.menuAnim?(S.menuAnim=false," anim"):"",pm=profMe();
-      return '<div class="drawer-bg'+an+'"></div><nav class="drawer'+an+'" aria-label="Menü"><div class="dhead"><img src="logo.svg" alt="" width="44" height="44"><div><b>Lotto-Bingo</b><br><span class="msg">'+(pm?"Hallo "+esc(pm.name):"")+'</span></div><button class="dclose" data-act="menu" aria-label="Menü schließen">✕</button></div>'
+      return '<div class="drawer-bg'+an+'"></div><nav class="drawer'+an+'" aria-label="Menü"><div class="dhead"><img src="logo.svg?v=2" alt="" width="44" height="44"><div><b>Lotto-Bingo</b><br><span class="msg">'+(pm?"Hallo "+esc(pm.name):"")+'</span></div><button class="dclose" data-act="menu" aria-label="Menü schließen">✕</button></div>'
         +'<button class="ditem'+(!S.profileOpen&&!S.numsOpen&&!(isAdmin()&&["runde","spieler","runden","abr"].indexOf(S.tab)>-1)&&!(isAdmin()?S.tab==="arch":S.ptab==="arch")?" on":"")+'" data-act="gohome">🏠 Aktuelle Runde</button>'
         +'<button class="ditem'+(!S.profileOpen&&!S.numsOpen&&(S.tab==="arch"||S.ptab==="arch")?" on":"")+'" data-act="goarch">🗂 Archiv</button>'
         +'<button class="ditem'+(S.numsOpen?" on":"")+'" data-act="gonums">🔢 Meine Zahlen</button>'
