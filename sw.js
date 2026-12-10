@@ -5,7 +5,7 @@ self.addEventListener("activate", function (e) { e.waitUntil(self.clients.claim(
 self.addEventListener("push", function (e) {
   var d = {};
   try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data ? e.data.text() : "" }; }
-  e.waitUntil(self.registration.showNotification(d.title || "Lotto-Bingo", {
+  e.waitUntil(self.registration.showNotification(d.title || "Neuigkeit", {
     body: d.body || "",
     icon: "icon-192.png?v=3",
     badge: "icon-192.png?v=3",

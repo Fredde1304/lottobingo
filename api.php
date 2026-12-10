@@ -80,7 +80,7 @@ if ($in->op === 'pushsub' || $in->op === 'pushunsub' || $in->op === 'pushtest') 
     if ($in->op === 'pushunsub') { unset($subs[$key]); lbp_save($dir, $subs); echo json_encode(['ok' => true]); exit; }
     if ($in->op === 'pushtest') {
         if (!isset($subs[$key])) fail(404, 'Dieses Gerät ist nicht angemeldet.');
-        $msg = ['title' => 'Lotto-Bingo 🔔', 'body' => 'Mitteilungen funktionieren! So erfährst du von neuen Ziehungen und Runden.', 'tag' => 'test', 'url' => './'];
+        $msg = ['title' => 'Mitteilungen funktionieren 🔔', 'body' => 'So erfährst du ab jetzt von neuen Ziehungen und Runden.', 'tag' => 'test', 'url' => './'];
         if (isset($in->kind) && $in->kind === 'draw') {
             // Beispiel: letzte echte Ziehung (laufende Runde, sonst letzte archivierte)
             $sdb = json_decode((string)@file_get_contents($file));
