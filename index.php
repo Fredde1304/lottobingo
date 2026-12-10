@@ -454,6 +454,7 @@ function makeDb(){
   function union(l){var u=[];l.forEach(function(d){d.numbers.forEach(function(n){if(u.indexOf(n)<0)u.push(n)})});return u.sort(function(a,b){return a-b})}
   function pad(n){return (n<10?"0":"")+n}
   function toInput(ms){var d=new Date(ms);return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+pad(d.getHours())+":"+pad(d.getMinutes())}
+  function nrName(v){var q=String(v||"").slice(0,10).split("-");return q.length===3?"Runde ab "+q[2]+"."+q[1]+"."+q[0]:""}
   function nextSunday19(){var d=new Date();d.setHours(19,25,0,0);while(d.getDay()!==6||d.getTime()<=Date.now())d.setDate(d.getDate()+1);return d.getTime()}
   function sha(t){return crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("")})}
   function phash(name,pw){return sha("tg2:"+name.trim().toLowerCase()+":"+pw)}
@@ -1210,7 +1211,7 @@ function makeDb(){
     if(i==="tlr"){var k=+e.target.value,N=S.rdraws.length;S.tlCur=k>=N?null:k;var t=document.getElementById("ovtbl");if(t)t.innerHTML=curTable(S.tlCur==null?null:k);var l=document.getElementById("tlrL");if(l)l.textContent=tlLabel(S.rdraws,k);return}
     if(i==="tlra"&&S.arcVd){var vl=S.arcVd.draws||[],k2=+e.target.value;S.tlArc=k2>=vl.length?null:k2;var t2=document.getElementById("arctbl");if(t2)t2.innerHTML=arcTable(S.arcVd,S.tlArc==null?null:k2);var l2=document.getElementById("tlraL");if(l2)l2.textContent=tlLabel(vl,k2);return}
     if(i==="peMail")S.peMail=e.target.value;else if(i==="pePay")S.pePay=e.target.value;else if(i==="prNmail")S.prNmail=e.target.value;else if(i==="prMail")S.prMail=e.target.value;else if(i==="prPay")S.prPay=e.target.value;else if(i==="prName")S.prName=e.target.value;else if(i==="plA")S.plA=e.target.value;else if(i==="cpOld")S.cpOld=e.target.value;else if(i==="cpNew")S.cpNew=e.target.value;else if(i==="cpNew2")S.cpNew2=e.target.value;else if(i==="newPay")S.npPay=e.target.value;else if(i==="newMail")S.npMail=e.target.value;else if(i==="peName")S.peName=e.target.value;else if(i==="pePw")S.pePw=e.target.value;else if(i==="newName")S.nameTxt=e.target.value;else if(i==="newPw")S.pwTxt=e.target.value;
-    else if(i==="ln")S.ln=e.target.value;else if(i==="lpw")S.lpw=e.target.value;else if(i==="rn")S.rnTxt=e.target.value;else if(i==="nrn")S.nrTxt=e.target.value;else if(i==="nrd")S.nrDate=e.target.value;else if(i==="er")S.erTxt=e.target.value;else if(i==="dl")S.dlTxt=e.target.value;else if(i==="ddate"){S.ddate=e.target.value;var cb=document.querySelector('[data-act="dconfirm"]');if(cb)cb.disabled=!(S.dsel.length===DRAW&&S.ddate)}
+    else if(i==="ln")S.ln=e.target.value;else if(i==="lpw")S.lpw=e.target.value;else if(i==="rn")S.rnTxt=e.target.value;else if(i==="nrn"){S.nrTxt=e.target.value;S.nrAuto=false}else if(i==="nrd"){S.nrDate=e.target.value;if(S.nrAuto||!String(S.nrTxt||"").trim()){S.nrTxt=nrName(S.nrDate);S.nrAuto=true;var ne=document.getElementById("nrn");if(ne)ne.value=S.nrTxt}}else if(i==="er")S.erTxt=e.target.value;else if(i==="dl")S.dlTxt=e.target.value;else if(i==="ddate"){S.ddate=e.target.value;var cb=document.querySelector('[data-act="dconfirm"]');if(cb)cb.disabled=!(S.dsel.length===DRAW&&S.ddate)}
   });
   document.addEventListener("keydown",function(e){
     if(e.key==="Enter"&&(e.target.id==="ln"||e.target.id==="lpw")){var b=document.querySelector('[data-act="login"]');if(b)b.click()}
@@ -1529,7 +1530,7 @@ function makeDb(){
         return saveRound({draws:l});
       }).catch(fail);
     }else if(a==="newopen"){
-      S.newOpen=true;S.nrTxt="";S.nrDate=toInput(nextSunday19());render();
+      S.newOpen=true;S.nrDate=toInput(nextSunday19());S.nrTxt=nrName(S.nrDate);S.nrAuto=true;render();
     }else if(a==="newcancel"){
       S.newOpen=false;render();
     }else if(a==="newround"){
