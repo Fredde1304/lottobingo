@@ -45,7 +45,9 @@ if (!file_exists($dir . '/.htaccess')) {
 $fp = @fopen($file, 'c+');
 if (!$fp) fail(500, 'data/store.json ist nicht beschreibbar. Bitte Schreibrechte für den Ordner "data" prüfen.');
 
-if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+// Weckruf für geplante Aufgaben (z. B. Plesk-Cronjob): api.php?cron=1 holt neue Ziehungen und trägt sie ein
+$cron = isset($_GET['cron']);
+if ($_SERVER['REQUEST_METHOD'] === 'GET' && !$cron) {
     flock($fp, LOCK_SH);
     $raw = stream_get_contents($fp);
     flock($fp, LOCK_UN);
@@ -54,10 +56,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     exit;
 }
 
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') fail(405, 'Nur GET und POST erlaubt.');
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' && !$cron) fail(405, 'Nur GET und POST erlaubt.');
 
-$body = file_get_contents('php://input', false, null, 0, 1048576);
-$in = json_decode($body);
+if ($cron) { $in = (object)['op' => 'lotto', 'apply' => true]; }
+else { $body = file_get_contents('php://input', false, null, 0, 1048576); $in = json_decode($body); }
 if (!is_object($in) || !isset($in->op)) fail(400, 'Ungültige Anfrage.');
 
 // ---- Push-Mitteilungen ----
