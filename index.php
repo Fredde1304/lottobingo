@@ -177,9 +177,9 @@ body.drawopen{overflow:hidden}
 .dadmh{font-size:.78rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#a16207;padding:4px 8px 6px}
 button.ditem.adm.on{background:#b7791f !important;color:#fff}
 .dsw{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 10px 4px;font-weight:650;font-size:.92rem;cursor:pointer}.dsw input{width:20px;height:20px;margin:0}.dsw .msg{flex-basis:100%;margin-left:28px;font-size:.78rem;font-weight:500}
-.admhead{margin:-4px 0 12px;padding:8px 12px;border-radius:12px;background:rgba(245,158,11,.14);border:1px solid rgba(180,120,20,.35);color:#8a5a00;font-weight:800;font-size:.9rem}
+.admhead{margin:-4px 0 12px;padding:10px 14px;border-radius:12px;background:rgba(245,158,11,.14);border:1px solid rgba(180,120,20,.35);color:#8a5a00;font-weight:800;font-size:1.35rem;letter-spacing:-.01em}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .dadmh{color:#f2c46d}:root:not([data-theme="light"]) .admhead{color:#f2c46d}}
-.newrow{margin:0 0 14px}
+.card.newrow{padding:10px 12px}
 .nrwarn{background:rgba(245,158,11,.14);border:1px solid rgba(180,120,20,.4);border-radius:10px;padding:9px 12px;margin:0 0 12px;font-size:.9rem}
 .zr{display:flex;align-items:center;gap:10px;padding:8px 4px;border-top:1px solid var(--line)}
 .zrm{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.zrn{font-weight:600;overflow-wrap:anywhere}.zrs{font-size:.74rem;color:var(--mut)}
@@ -1098,7 +1098,7 @@ function makeDb(){
     }else{
       var none='<div class="card"><h2>Keine laufende Runde</h2><p class="msg">Zurzeit läuft keine Runde.'+(isAdmin()?"":" Sobald eine neue Runde gestartet wird, kannst du tippen.")+"</p></div>";
       function newForm(){
-        if(!S.newOpen)return '<div class="row newrow"><button class="sec admbtn" data-act="newopen">➕ Neue Runde</button></div>';
+        if(!S.newOpen)return '<div class="card adminonly newrow"><button class="sec admbtn" data-act="newopen">➕ Neue Runde</button></div>';
         var h='<div class="card adminonly"><h2>Neue Runde</h2>'+(S.active?'<div class="nrwarn">⚠️ <b>'+esc(rname(S.round))+'</b> läuft noch. Sie wird beim Start der neuen Runde beendet und archiviert.</div>':"");
         return h+'<p class="msg">Name der neuen Runde:</p><div class="row"><input type="text" id="nrn" maxlength="50" placeholder="z. B. Dezember" value="'+esc(S.nrTxt)+'"></div><p class="msg" style="margin-top:12px">Startdatum (Spielbeginn / Tippabgabe bis):</p><div class="row"><select id="nrd" style="max-width:300px">'+(function(){var o="",d=new Date(nextSunday19()),nx=ymd(d);d.setDate(d.getDate()+7*8);for(var i=0;i<8+1+26;i++){var k=ymd(d),v=k+"T19:25";o+='<option value="'+v+'"'+(v===S.nrDate?" selected":"")+">"+fdate(k)+", 19:25 Uhr"+(k===nx?" (nächster Samstag)":k<nx?" (vergangen)":"")+"</option>";d.setDate(d.getDate()-7)}return o})()+'</select></div><div class="row" style="margin-top:12px"><button data-act="newround">Runde starten</button><button class="sec" data-act="newcancel">Abbrechen</button></div></div>';
       }
@@ -1129,7 +1129,7 @@ function makeDb(){
         function btn(k,l,on){return '<button class="'+(on?"":"sec")+'" data-act="tab" data-t="'+k+'">'+l+"</button>"}
         if(["arch","spieler","runden","abr","runde"].indexOf(T)<0)h+='<div class="tabs">'+btn("start","Aktuelle Runde",T==="start")+btn("pott","Pott",T==="pott")+"</div>";
         var admT={runde:"Ziehung",spieler:"Spieler",runden:"Runden",abr:"Abrechnung"}[T];
-        if(admT)h+='<div class="admhead">⚙︎ Admin · '+admT+"</div>";
+        if(admT)h+='<div class="admhead">'+admT+"</div>";
         if(adm){
           h+=T==="spieler"?ad[1]:(S.active?newCard:startCard)+roundsListHtml()+(S.active?'<div class="card adminonly"><h2>Benachrichtigen</h2><p class="msg" style="margin-top:0">Schickt allen Spielern, die bei der aktuellen Runde nicht dabei sind und im Profil Benachrichtigungen eingeschaltet haben, eine E-Mail mit dem Link zum Mitmachen. Passiert beim Start einer neuen Runde automatisch.</p><div class="row"><button class="sec admbtn" data-act="notifynow">📧 Jetzt benachrichtigen</button></div></div>':"");
         }else if(T==="runde"){h+=drawPage()}
