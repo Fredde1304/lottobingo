@@ -179,6 +179,7 @@ button.ditem.adm.on{background:#b7791f !important;color:#fff}
 .dsw{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 10px 4px;font-weight:650;font-size:.92rem;cursor:pointer}.dsw input{width:20px;height:20px;margin:0}.dsw .msg{flex-basis:100%;margin-left:28px;font-size:.78rem;font-weight:500}
 .admhead{margin:-4px 0 12px;padding:10px 14px;border-radius:12px;background:rgba(245,158,11,.14);border:1px solid rgba(180,120,20,.35);color:#8a5a00;font-weight:800;font-size:1.35rem;letter-spacing:-.01em}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .dadmh{color:#f2c46d}:root:not([data-theme="light"]) .admhead{color:#f2c46d}}
+.pstat{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;font-size:.72rem;font-weight:800;margin-left:6px;vertical-align:middle}.pstat.on{background:#16a34a;color:#fff}.pstat.off{background:var(--line);color:var(--mut)}
 .rlg{font-size:.74rem;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;margin:4px 0 6px}
 .rl{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
 .rlh{display:flex;align-items:center;justify-content:space-between;gap:8px}.rlh b{font-size:1rem}
@@ -458,7 +459,7 @@ function makeDb(){
   function nextSunday19(){var d=new Date();d.setHours(19,25,0,0);while(d.getDay()!==6||d.getTime()<=Date.now())d.setDate(d.getDate()+1);return d.getTime()}
   function sha(t){return crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("")})}
   function phash(name,pw){return sha("tg2:"+name.trim().toLowerCase()+":"+pw)}
-  function setSess(v){S.sess=v;S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.manOpen=false;document.body.classList.remove("modalopen");S.tab="start";S.ptab="ueb";S.view=null;S.newOpen=false;S.editRound=null;S.pedit=null;S.aedit=null;S.redit=null;S.asPlayer=false;try{sessionStorage.removeItem("asPlayer")}catch(e){}if(v)setTimeout(function(){ping()},0);S.apw=null;S.pwl=null;S.cpOpen=false;S.cpOld=S.cpNew=S.cpNew2="";S.aedit=null;S.asel=[];S.redit=null;S.err="";S.choosing=false;S.picking=false;S.sel=[];try{if(v)localStorage.setItem("sess",JSON.stringify(v));else localStorage.removeItem("sess")}catch(e){}render()}
+  function setSess(v){S.sess=v;S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.pushOpen=false;S.manOpen=false;document.body.classList.remove("modalopen");S.tab="start";S.ptab="ueb";S.view=null;S.newOpen=false;S.editRound=null;S.pedit=null;S.aedit=null;S.redit=null;S.asPlayer=false;try{sessionStorage.removeItem("asPlayer")}catch(e){}if(v)setTimeout(function(){ping()},0);S.apw=null;S.pwl=null;S.cpOpen=false;S.cpOld=S.cpNew=S.cpNew2="";S.aedit=null;S.asel=[];S.redit=null;S.err="";S.choosing=false;S.picking=false;S.sel=[];try{if(v)localStorage.setItem("sess",JSON.stringify(v));else localStorage.removeItem("sess")}catch(e){}render()}
   function saveRound(patch){return db.doc("config/round").set(Object.assign({n:S.round,deadline:S.deadline,draws:S.rdraws,active:S.active,ended:S.ended},patch))}
   function setNames(n,name){var m=Object.assign({},S.names);m[n]=name;return db.doc("config/names").set({m:m})}
   function dlg(o){return new Promise(function(res){if(document.getElementById("dlgW")){res(o.input?null:false);return}var w=document.createElement("div");w.id="dlgW";w.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50";w.innerHTML='<div class="card" style="max-width:420px;width:100%;margin:0"><p>'+esc(o.msg)+"</p>"+(o.input?'<input type="'+(o.pw?"password":"text")+'" id="dlgIn" value="'+esc(o.def||"")+'">':"")+'<div class="row" style="margin-top:12px"><button id="dlgOk">'+(o.ok||"OK")+"</button>"+(o.cancel?'<button class="sec" id="dlgNo">Abbrechen</button>':"")+"</div></div>";document.body.appendChild(w);var inp=w.querySelector("#dlgIn");if(inp){inp.focus();inp.onkeydown=function(e){if(e.key==="Enter")w.querySelector("#dlgOk").click()}}function done(v){w.remove();res(v)}w.querySelector("#dlgOk").onclick=function(){done(o.input?inp.value:true)};var n=w.querySelector("#dlgNo");if(n)n.onclick=function(){done(o.input?null:false)}})}
@@ -780,7 +781,6 @@ function makeDb(){
     var me=profMe();if(!me)return "";
     var h='<div class="card"><h2>Name</h2><div class="row" style="flex-wrap:nowrap"><input type="text" id="prName" maxlength="40" value="'+esc(S.prName)+'" style="flex:1;min-width:0"><button data-act="prname">Speichern</button></div></div>';
     h+='<div class="card"><h2>PayPal</h2><p class="msg" style="margin-top:0">Damit andere dir Gewinne direkt per PayPal schicken können. Trag dazu deinen PayPal.me-Namen ein (z. B. „MaxMuster“ aus paypal.me/MaxMuster).</p><input type="text" id="prPay" maxlength="60" autocapitalize="off" spellcheck="false" placeholder="PayPal.me-Name" value="'+esc(S.prPay)+'" style="width:100%"><div class="row" style="margin-top:10px"><button data-act="prpay">Speichern</button></div><p class="msg" style="margin:8px 0 0;font-size:.8rem">Hinweis: Was du hier einträgst, können alle Mitspieler sehen.</p></div>';
-    h+=pushHtml();
     h+=settingsHtml();
     return h;
   }
@@ -1101,10 +1101,11 @@ function makeDb(){
     sub.innerHTML="";
     var HB='<span id="hdrR"><button class="hamb'+(S.menuOpen?" on":"")+'" data-act="menu" aria-label="Menü" aria-expanded="'+(S.menuOpen?"true":"false")+'"><span></span><span></span><span></span></button>'+(S.menuOpen?(function(){var an=S.menuAnim?(S.menuAnim=false," anim"):"",pm=profMe();
       return '<div class="drawer-bg'+an+'"></div><nav class="drawer'+an+'" aria-label="Menü"><div class="dhead"><img src="logo.svg?v=3" alt="" width="44" height="44"><div><b>Lotto-Bingo</b><br><span class="msg">'+(pm?"Hallo "+esc(pm.name):"")+'</span></div><button class="dclose" data-act="menu" aria-label="Menü schließen">✕</button></div>'
-        +'<button class="ditem'+(!S.profileOpen&&!S.numsOpen&&!(isAdmin()&&["runde","spieler","runden","abr"].indexOf(S.tab)>-1)&&!(isAdmin()?S.tab==="arch":S.ptab==="arch")?" on":"")+'" data-act="gohome">🏠 Aktuelle Runde</button>'
-        +'<button class="ditem'+(!S.profileOpen&&!S.numsOpen&&(S.tab==="arch"||S.ptab==="arch")?" on":"")+'" data-act="goarch">🗂 Archiv</button>'
+        +'<button class="ditem'+(!S.profileOpen&&!S.numsOpen&&!S.pushOpen&&!(isAdmin()&&["runde","spieler","runden","abr"].indexOf(S.tab)>-1)&&!(isAdmin()?S.tab==="arch":S.ptab==="arch")?" on":"")+'" data-act="gohome">🏠 Aktuelle Runde</button>'
+        +'<button class="ditem'+(!S.profileOpen&&!S.numsOpen&&!S.pushOpen&&(S.tab==="arch"||S.ptab==="arch")?" on":"")+'" data-act="goarch">🗂 Archiv</button>'
         +'<button class="ditem'+(S.numsOpen?" on":"")+'" data-act="gonums">🔢 Meine Zahlen</button>'
         +'<button class="ditem'+(S.profileOpen?" on":"")+'" data-act="profile">👤 Mein Profil</button>'
+        +'<button class="ditem'+(S.pushOpen?" on":"")+'" data-act="gopush">🔔 Mitteilungen <span class="pstat '+((S.push||{}).on?"on":"off")+'">'+((S.push||{}).on?"✓":"✕")+'</span></button>'
         +(realAdmin()?'<div class="dadmin"><div class="dadmh">⚙︎ Admin</div>'
           +[["spieler","👥 Spieler"],["runden","🔁 Runden"],["abr","💶 Abrechnung"]].map(function(x){return '<button class="ditem adm'+(isAdmin()&&!S.profileOpen&&S.tab===x[0]?" on":"")+'" data-act="admtab" data-t="'+x[0]+'">'+x[1]+"</button>"}).join("")
           +'</div>':"")
@@ -1202,6 +1203,7 @@ function makeDb(){
     if(S.newpOpen&&isAdmin())h+='<div class="modal'+(S.npAnim?(S.npAnim=false," anim"):"")+'" data-modal="newp"><div class="mbox"><button class="mclose" data-act="newpclose" aria-label="Schließen">✕</button>'+newPlayerHtml()+"</div></div>";
     if(S.manOpen&&isAdmin()&&S.active&&!S.ended)h+='<div class="modal'+(S.manAnim?(S.manAnim=false," anim"):"")+'" data-modal="man"><div class="mbox"><button class="mclose" data-act="manopen" aria-label="Schließen">✕</button>'+adminHtml()[3]+'</div></div>';
     if(S.numsOpen&&S.sess){var nme=profMe();h='<div class="pghead">'+HB+'<button class="sec" data-act="profclose">← Zurück</button><h1>Meine Zahlen</h1></div>'+(nme?rejoinHtml(nme)+(S.active?playerHtml(nme):'<div class="card"><p class="msg">Zurzeit läuft keine Runde.</p></div>')+myHistoryHtml(nme):"")}
+    if(S.pushOpen&&S.sess)h='<div class="pghead">'+HB+'<button class="sec" data-act="profclose">← Zurück</button><h1>Mitteilungen</h1></div>'+pushHtml();
     if(S.profileOpen&&S.sess)h='<div class="pghead">'+HB+'<button class="sec" data-act="profclose">← Zurück</button><h1>Mein Profil</h1></div>'+profileHtml();
     // Eingabefelder nicht überschreiben, während jemand tippt (Server-Abgleich alle paar Sekunden)
     var mOld=app.querySelector(".modal"),mTop=mOld?mOld.scrollTop:0;
@@ -1276,10 +1278,11 @@ function makeDb(){
     var a=b.dataset.act,id=b.dataset.id,me=S.sess?(S.sess.role==="player"?S.sess.id:"admin"):null;
     if(a==="reload"){location.reload();return}
     if(a==="abrnav"){var ar2=S.draws.filter(function(d){return d.round!==S.round||!S.active}).sort(function(x,y){return y.round-x.round}).map(function(d){return d.round}),al2=(S.active?[null]:[]).concat(ar2),ni=+b.dataset.i;if(ni>=0&&ni<al2.length){S.abrRound=al2[ni];render(true);try{window.scrollTo(0,0)}catch(x){}}return}
-    if(a==="admtab"){if(!realAdmin())return;S.asPlayer=false;try{sessionStorage.setItem("asPlayer","")}catch(x){}S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.view=null;S.tab=b.dataset.t;render(true);try{window.scrollTo(0,0)}catch(x){}return}
-    if(a==="goarch"){S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.view=null;S.tab="arch";S.ptab="arch";render(true);try{window.scrollTo(0,0)}catch(x){}return}
-    if(a==="gonums"){S.menuOpen=false;S.profileOpen=false;S.numsOpen=true;S.picking=false;S.choosing=false;S.sel=[];render(true);try{window.scrollTo(0,0)}catch(x){}return}
-    if(a==="gohome"){S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.picking=false;S.choosing=false;S.tab="start";S.ptab="ueb";S.view=null;render(true);try{window.scrollTo(0,0)}catch(x){}return}
+    if(a==="admtab"){if(!realAdmin())return;S.asPlayer=false;try{sessionStorage.setItem("asPlayer","")}catch(x){}S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.pushOpen=false;S.view=null;S.tab=b.dataset.t;render(true);try{window.scrollTo(0,0)}catch(x){}return}
+    if(a==="goarch"){S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.pushOpen=false;S.view=null;S.tab="arch";S.ptab="arch";render(true);try{window.scrollTo(0,0)}catch(x){}return}
+    if(a==="gopush"){S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.pushOpen=true;pushRefresh();render(true);try{window.scrollTo(0,0)}catch(x){}return}
+    if(a==="gonums"){S.menuOpen=false;S.profileOpen=false;S.numsOpen=true;S.pushOpen=false;S.picking=false;S.choosing=false;S.sel=[];render(true);try{window.scrollTo(0,0)}catch(x){}return}
+    if(a==="gohome"){S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.pushOpen=false;S.picking=false;S.choosing=false;S.tab="start";S.ptab="ueb";S.view=null;render(true);try{window.scrollTo(0,0)}catch(x){}return}
     if(a==="menu"){S.menuOpen=!S.menuOpen;S.menuAnim=S.menuOpen;render(true);return}
     if(a==="pushon"){
       if(!pushSup()||S.pushBusy)return;S.pushBusy=true;
@@ -1305,8 +1308,8 @@ function makeDb(){
       post({op:"pushtest",endpoint:ep,kind:b.dataset.k||""}).then(function(){return note(b.dataset.k==="draw"?"Beispiel-Mitteilung „Neue Ziehung“ ist unterwegs – sie sollte gleich erscheinen.":"Test-Mitteilung ist unterwegs – sie sollte gleich erscheinen.")}).catch(fail);
       return;
     }
-    if(a==="profile"){pushRefresh();var pm=profMe();S.menuOpen=false;S.numsOpen=false;S.prPay=payMe(pm);S.prMail=payMail(pm);S.prNotify=!!(pm&&pm.notify);S.prNmail=pm&&pm.nmail?pm.nmail:(payMail(pm)||"");document.body.classList.remove("drawopen");S.profileOpen=true;try{window.scrollTo(0,0)}catch(x){}S.prName=pm?pm.name:"";S.cpNew=S.cpNew2="";render(true);return}
-    if(a==="profclose"){S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.picking=false;S.choosing=false;S.sel=[];render(true);try{window.scrollTo(0,0)}catch(x){}return}
+    if(a==="profile"){pushRefresh();var pm=profMe();S.menuOpen=false;S.numsOpen=false;S.pushOpen=false;S.prPay=payMe(pm);S.prMail=payMail(pm);S.prNotify=!!(pm&&pm.notify);S.prNmail=pm&&pm.nmail?pm.nmail:(payMail(pm)||"");document.body.classList.remove("drawopen");S.profileOpen=true;try{window.scrollTo(0,0)}catch(x){}S.prName=pm?pm.name:"";S.cpNew=S.cpNew2="";render(true);return}
+    if(a==="profclose"){S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.pushOpen=false;S.picking=false;S.choosing=false;S.sel=[];render(true);try{window.scrollTo(0,0)}catch(x){}return}
     if(a==="prpay"){
       var pp0=profMe();if(!pp0||!db)return;var pv=payClean(S.prPay),pm2=String(S.prMail||"").trim();
       if(pv.indexOf("@")>-1){note("Bitte keine E-Mail-Adresse, sondern deinen PayPal.me-Namen eintragen (z. B. MaxMuster). Den findest du in PayPal unter Profil → PayPal.me.");return}
@@ -1413,11 +1416,11 @@ function makeDb(){
     if(a==="manopen"){S.manOpen=!S.manOpen;S.manAnim=S.manOpen;if(!S.manOpen)S.dsel=[];render();return}
     if(a==="lottosug"){if(isAdmin())takeSug(b.dataset.d,b.dataset.k);return}
     if(a==="gopot"){if(isAdmin())S.tab="pott";else S.ptab="pott";render();return}
-    if(a==="tab"){S.tab=b.dataset.t;S.manOpen=false;S.profileOpen=false;S.numsOpen=false;if(S.tab==="spieler"){loadOnline();loadPw()}S.pedit=null;S.aedit=null;S.redit=null;S.asel=[];render();return}
+    if(a==="tab"){S.tab=b.dataset.t;S.manOpen=false;S.profileOpen=false;S.numsOpen=false;S.pushOpen=false;if(S.tab==="spieler"){loadOnline();loadPw()}S.pedit=null;S.aedit=null;S.redit=null;S.asel=[];render();return}
     if(a==="viewarch"){S.view=+b.dataset.r;S.vtab="ueb";S.fromArch=true;render(true);try{window.scrollTo(0,0)}catch(x){}return}
     if(a==="vtab"){S.vtab=b.dataset.t;render(true);return}
     if(a==="vback"){S.view=null;S.vtab="ueb";if(S.fromArch){S.tab="arch";S.ptab="arch"}S.fromArch=false;render(true);return}
-    if(a==="ptab"){S.numsOpen=false;S.profileOpen=false;S.ptab=b.dataset.t;S.cpOld=S.cpNew=S.cpNew2="";render();return}
+    if(a==="ptab"){S.numsOpen=false;S.pushOpen=false;S.profileOpen=false;S.ptab=b.dataset.t;S.cpOld=S.cpNew=S.cpNew2="";render();return}
     if(a==="viewround"){S.view=+b.dataset.r;S.tab="start";render();return}
     if(a==="login"){
       var nm=S.ln.trim(),low=nm.toLowerCase();if(!nm||!S.lpw){S.err="Bitte Name und Passwort eingeben.";render();return}
