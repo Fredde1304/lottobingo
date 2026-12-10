@@ -1117,7 +1117,7 @@ function makeDb(){
         +'<button class="ditem'+(!S.profileOpen&&!S.numsOpen&&!S.pushOpen&&(S.tab==="arch"||S.ptab==="arch")?" on":"")+'" data-act="goarch">🗂 Archiv</button>'
         +'<button class="ditem'+(S.numsOpen?" on":"")+'" data-act="gonums">🔢 Meine Zahlen</button>'
         +'<button class="ditem'+(S.profileOpen?" on":"")+'" data-act="profile">👤 Mein Profil</button>'
-        +'<button class="ditem'+(S.pushOpen?" on":"")+'" data-act="gopush">🔔 Mitteilungen <span class="pstat '+((S.push||{}).on?"on":"off")+'">'+((S.push||{}).on?"✓":"✕")+'</span></button>'
+        +'<button class="ditem'+(S.pushOpen?" on":"")+'" data-act="gopush">🔔 Mitteilungen</button>'
         +(realAdmin()?'<div class="dadmin"><div class="dadmh">⚙︎ Admin</div>'
           +[["spieler","👥 Spieler"],["runden","🔁 Runden"],["abr","💶 Abrechnung"]].map(function(x){return '<button class="ditem adm'+(isAdmin()&&!S.profileOpen&&S.tab===x[0]?" on":"")+'" data-act="admtab" data-t="'+x[0]+'">'+x[1]+"</button>"}).join("")
           +'</div>':"")
