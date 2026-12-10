@@ -327,7 +327,7 @@ select:focus,input[type=text]:focus,input[type=password]:focus{outline:none;bord
 </head>
 <body>
 <main>
-  <div class="brand"><img src="logo.svg" alt="" width="52" height="52"><h1>Lotto-Bingo <span style="font-size:.7em;font-weight:600;color:var(--mut);white-space:nowrap">10 aus 49 💲</span></h1></div>
+  <div class="brand"><img src="logo.svg" alt="" width="52" height="52"><h1>Lotto-Bingo <span style="font-size:.7em;font-weight:600;color:var(--mut);white-space:nowrap">10 aus 49</span></h1></div>
   <p class="sub" id="sub" style="display:none">Lade …</p>
   <div id="app"></div>
   <div id="ptr"><span class="ic">↓</span><span class="tx">Zum Aktualisieren ziehen</span></div>
@@ -561,7 +561,7 @@ function makeDb(){
   }
 
   function loginHtml(){
-    var h='<div class="login"><img src="logo.svg" alt="" class="llogo"><h1 class="ltitle">Lotto-Bingo</h1><p class="lsub">10 aus 49 💲</p><div class="lcard">';
+    var h='<div class="login"><img src="logo.svg" alt="" class="llogo"><h1 class="ltitle">Lotto-Bingo</h1><p class="lsub">10 aus 49</p><div class="lcard">';
     h+='<input type="text" id="ln" placeholder="Name" autocomplete="username" autocapitalize="words" value="'+esc(S.ln)+'">';
     h+='<input type="password" id="lpw" placeholder="Passwort" autocomplete="current-password" value="'+esc(S.lpw)+'">';
     if(S.err)h+='<p class="lerr">'+esc(S.err)+"</p>";
