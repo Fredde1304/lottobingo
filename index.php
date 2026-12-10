@@ -180,7 +180,7 @@ button.ditem.adm.on{background:#b7791f !important;color:#fff}
 .admhead{margin:-4px 0 12px;padding:8px 12px;border-radius:12px;background:rgba(245,158,11,.14);border:1px solid rgba(180,120,20,.35);color:#8a5a00;font-weight:800;font-size:.9rem}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .dadmh{color:#f2c46d}:root:not([data-theme="light"]) .admhead{color:#f2c46d}}
 .zr{display:flex;align-items:center;gap:10px;padding:8px 4px;border-top:1px solid var(--line)}
-.zrm{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.zrn{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.zrs{font-size:.74rem;color:var(--mut)}
+.zrm{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.zrn{font-weight:600;overflow-wrap:anywhere}.zrs{font-size:.74rem;color:var(--mut)}
 .zr .amt{white-space:nowrap;font-variant-numeric:tabular-nums}.zr.done .zrn,.zr.done .amt{color:var(--mut);font-weight:500}.zr.mine .zrn{color:var(--acc)}
 .zchk{display:inline-flex;flex:0 0 auto}.zchk input{-webkit-appearance:none;appearance:none;width:26px;height:26px;margin:0;border:2px solid var(--line);border-radius:50%;background:var(--card);display:grid;place-content:center;cursor:pointer}
 .zchk input:checked{background:#16a34a;border-color:#16a34a}.zchk input:checked::after{content:"✓";color:#fff;font-weight:800;font-size:.85rem;line-height:1}
