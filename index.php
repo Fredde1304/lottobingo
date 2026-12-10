@@ -842,7 +842,7 @@ function makeDb(){
       var cb='<label><input type="checkbox" data-paid="'+esc(k)+'" data-r="'+round+'"'+(ctl?"":' data-to="'+esc(mid)+'"')+(done?" checked":"")+"> bezahlt</label>";
       var r='<div class="tr'+(done?" done":"")+(mine?" mine":"")+'"><span>'+txt+"<br>"+st+(t.f===mid&&!done?payHtml(t):"")+'</span><span class="row" style="flex-wrap:nowrap;gap:10px"><b class="amt">'+eur(t.a)+"</b>";
       if(ctl)r+=cb+(man?'<button class="trash" data-act="pldel" data-r="'+round+'" data-i="'+t.i+'" title="Zahlung entfernen" aria-label="Zahlung entfernen">✕</button>':"");
-      else if(mine)r+=cb;
+      else if(mine||isAdmin())r+=cb;
       return r+"</span></div>";
     };
     // ---------- Spieleransicht ----------
