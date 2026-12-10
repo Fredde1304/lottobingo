@@ -137,7 +137,13 @@ function lbp_round_event($dir, $db, $old, $new) {
         if (isset($old->draws) && is_array($old->draws)) foreach ($old->draws as $d) if (is_object($d) && isset($d->date)) $had[$d->date] = 1;
         $neu = [];
         if (isset($new->draws) && is_array($new->draws)) foreach ($new->draws as $d) if (is_object($d) && isset($d->date, $d->numbers) && !isset($had[$d->date])) $neu[] = $d;
-        foreach ($neu as $d) lbp_send($dir, lbp_drawmsg($d));
+        if ($neu) {
+            // Zahlen-Meldungen nur an Spieler, die in dieser Runde mitspielen
+            $in = [];
+            if (isset($db->tips) && is_object($db->tips)) foreach ($db->tips as $tid => $t) if (is_object($t) && isset($t->round, $t->numbers) && (int)$t->round === $nn && is_array($t->numbers) && count($t->numbers) > 0) $in[(string)$tid] = 1;
+            $only = function ($s) use ($in) { return isset($s['id']) && isset($in[(string)$s['id']]); };
+            foreach ($neu as $d) lbp_send($dir, lbp_drawmsg($d), $only);
+        }
     }
     if ($nn !== null && $nn === $on && !empty($new->ended) && empty($old->ended)) {
         lbp_send($dir, ['title' => 'Runde beendet 🎉', 'body' => lbp_rname($db, $new) . ' ist beendet. Schau nach, wer gewonnen hat und wer an wen zahlt – und ob du in der nächsten Runde wieder dabei sein willst.', 'tag' => 'round-' . $nn, 'url' => './']);
