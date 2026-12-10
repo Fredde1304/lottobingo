@@ -77,6 +77,30 @@ if ($in->op === 'pushcount') {
     echo json_encode(['ok' => true, 'apple' => $ios, 'other' => $other, 'last' => $last]);
     exit;
 }
+if ($in->op === 'pushlist') {
+    // nur für Admins: wer hat auf wie vielen Geräten Mitteilungen an
+    fclose($fp);
+    $auth = isset($in->auth) && is_object($in->auth) ? $in->auth : new stdClass();
+    $toks = file_exists($dir . '/tokens.json') ? json_decode((string)@file_get_contents($dir . '/tokens.json'), true) : [];
+    $atok = isset($auth->token) ? (string)$auth->token : '';
+    $tid = ($atok !== '' && is_array($toks) && isset($toks[$atok]['id'])) ? (string)$toks[$atok]['id'] : '';
+    $ok = false;
+    if ($tid === 'admin' && isset($auth->role) && $auth->role === 'admin') $ok = true;
+    elseif ($tid !== '' && isset($auth->id) && (string)$auth->id === $tid) {
+        $sdb = json_decode((string)@file_get_contents($file));
+        if (is_object($sdb) && isset($sdb->players->$tid->isAdmin) && $sdb->players->$tid->isAdmin === true) $ok = true;
+    }
+    if (!$ok) fail(403, 'Keine Admin-Berechtigung.');
+    $res = [];
+    foreach (lbp_load($dir) as $x) {
+        $i = isset($x['id']) ? (string)$x['id'] : ''; if ($i === '') continue;
+        if (!isset($res[$i])) $res[$i] = ['n' => 0, 'ios' => 0, 't' => 0];
+        $res[$i]['n']++; if (strpos($x['endpoint'], 'push.apple.com') !== false) $res[$i]['ios']++;
+        $res[$i]['t'] = max($res[$i]['t'], (int)$x['t']);
+    }
+    echo json_encode(['ok' => true, 'subs' => (object)$res]);
+    exit;
+}
 if ($in->op === 'pushsub' || $in->op === 'pushunsub' || $in->op === 'pushtest') {
     fclose($fp);
     $sub = isset($in->sub) && is_object($in->sub) ? $in->sub : null;

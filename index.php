@@ -236,6 +236,7 @@ button.archcard:active{transform:scale(.99)}
 a.paybtn{display:inline-block;background:#0070ba;color:#fff;font-weight:800;text-decoration:none;border-radius:999px;padding:8px 14px;margin-right:6px;box-shadow:0 3px 10px rgba(0,112,186,.3)}
 button.copybtn{padding:7px 12px;border-radius:999px;font-size:.85rem}
 .ppl{font-size:.78rem;color:var(--mut);margin-top:2px;overflow:hidden;text-overflow:ellipsis}
+.pushchip{display:inline-block;vertical-align:1px;font-size:.7rem;font-weight:800;border-radius:6px;padding:1px 5px;margin-left:2px}.pushchip.on{background:rgba(22,163,74,.16);color:#16a34a}.pushchip.off{opacity:.45}
 .ppchip{display:inline-block;vertical-align:1px;font-size:.66rem;font-weight:800;font-style:italic;letter-spacing:.01em;color:#fff;background:#0070ba;border-radius:6px;padding:2px 6px}
 .paysteps{margin:8px 0 0;padding-left:20px;font-size:.84rem;color:var(--mut);line-height:1.5}.paysteps b{color:var(--tx)}
 .hist{padding:10px 0;border-top:1px solid var(--line)}.hist:first-of-type{border-top:0}
@@ -469,6 +470,8 @@ function makeDb(){
   function myId(){return S.sess?(S.sess.role==="admin"?"admin":S.sess.id):null}
   function ping(off){var id=myId();if(!id)return Promise.resolve();return post({op:"ping",id:id,off:!!off}).catch(function(){})}
   function pingOff(){var id=myId();if(!id)return;var body=JSON.stringify({op:"ping",id:id,off:true});try{if(navigator.sendBeacon&&navigator.sendBeacon("api.php",new Blob([body],{type:"text/plain"})))return}catch(e){}try{fetch("api.php",{method:"POST",headers:{"Content-Type":"application/json"},body:body,keepalive:true})}catch(e){}}
+  function loadPushList(){if(!isAdmin())return;adminPost({op:"pushlist"}).then(function(j){var n=j.subs||{};if(JSON.stringify(n)!==JSON.stringify(S.pushIds||{})){S.pushIds=n;render(true)}}).catch(function(){})}
+  function pushChip(id){var x=(S.pushIds||{})[id];if(!x)return ' <span class="pushchip off" title="Mitteilungen aus">🔕</span>';var ad=x.n-x.ios;return ' <span class="pushchip on" title="Mitteilungen an – '+x.n+" Gerät"+(x.n===1?"":"e")+(x.ios?" ("+x.ios+" Apple"+(ad?", "+ad+" andere":"")+")":"")+'">🔔'+(x.n>1?" "+x.n:"")+"</span>"}
   function loadOnline(){return post({op:"online"}).then(function(j){var o=j.online||{},sg=JSON.stringify(o);if(sg!==S.onSig){S.onSig=sg;S.online=o;S.onNow=j.now;S.onDelta=Date.now()/1000-j.now;render()}}).catch(function(){})}
   function isOnline(id){var o=S.online[id];if(!o)return false;var now=Date.now()/1000-(S.onDelta||0);return !o.off&&now-o.t<13}
   function ostat(id){if(!id)return "";var on=isOnline(id);return '<div class="ost'+(on?" on":"")+'">'+sdot(id)+"<span>"+(on?"online":"offline")+"</span></div>"}
@@ -703,7 +706,7 @@ function makeDb(){
     var h="";
     h+="<!--SPLIT-->";
     h+='<div class="card adminonly"><h2>Mitspieler verwalten</h2><div class="row" style="justify-content:space-between;align-items:center"><p class="msg" style="margin:0">Nur angelegte Spieler können sich anmelden und mitspielen.</p><button data-act="newp">➕ Neuer Spieler</button></div>';
-    var prow=function(id,name,badge){return '<div class="prow"><div class="pn"><b>'+esc(name)+'</b>'+(payOf(id)?' <span class="ppchip" title="PayPal hinterlegt">PayPal</span>':"")+(badge?' <span class="badge">Admin</span>':"")+'<div class="ppl">'+(payOf(id)?[payMe(pPers(id)),payMail(pPers(id))].filter(Boolean).map(esc).join(" · "):'<span style="opacity:.7">kein PayPal hinterlegt</span>')+'</div></div><div class="ps">'+onStat(id)+'</div><button class="pen" data-act="pedit" data-id="'+esc(id)+'" title="Bearbeiten" aria-label="'+esc(name)+' bearbeiten">✎</button></div>'+(S.pedit===id?peditHtml(id):"")};
+    var prow=function(id,name,badge){return '<div class="prow"><div class="pn"><b>'+esc(name)+'</b>'+pushChip(id)+(payOf(id)?' <span class="ppchip" title="PayPal hinterlegt">PayPal</span>':"")+(badge?' <span class="badge">Admin</span>':"")+'<div class="ppl">'+(payOf(id)?[payMe(pPers(id)),payMail(pPers(id))].filter(Boolean).map(esc).join(" · "):'<span style="opacity:.7">kein PayPal hinterlegt</span>')+'</div></div><div class="ps">'+onStat(id)+'</div><button class="pen" data-act="pedit" data-id="'+esc(id)+'" title="Bearbeiten" aria-label="'+esc(name)+' bearbeiten">✎</button></div>'+(S.pedit===id?peditHtml(id):"")};
     h+=prow("admin",ADMINP.name,true);
     var onT=function(p){var o=S.online[p.id];if(!o)return -1;var now=Date.now()/1000-(S.onDelta||0);return (!o.off&&now-o.t<13)?1e12+o.t:o.t};
     S.players.slice().sort(function(a,b){return onT(b)-onT(a)||a.name.localeCompare(b.name,"de")}).forEach(function(p){
@@ -1278,7 +1281,7 @@ function makeDb(){
     var a=b.dataset.act,id=b.dataset.id,me=S.sess?(S.sess.role==="player"?S.sess.id:"admin"):null;
     if(a==="reload"){location.reload();return}
     if(a==="abrnav"){var ar2=S.draws.filter(function(d){return d.round!==S.round||!S.active}).sort(function(x,y){return y.round-x.round}).map(function(d){return d.round}),al2=(S.active?[null]:[]).concat(ar2),ni=+b.dataset.i;if(ni>=0&&ni<al2.length){S.abrRound=al2[ni];render(true);try{window.scrollTo(0,0)}catch(x){}}return}
-    if(a==="admtab"){if(!realAdmin())return;S.asPlayer=false;try{sessionStorage.setItem("asPlayer","")}catch(x){}S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.pushOpen=false;S.view=null;S.tab=b.dataset.t;render(true);try{window.scrollTo(0,0)}catch(x){}return}
+    if(a==="admtab"){if(!realAdmin())return;S.asPlayer=false;try{sessionStorage.setItem("asPlayer","")}catch(x){}S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.pushOpen=false;S.view=null;S.tab=b.dataset.t;if(S.tab==="spieler"){loadPw();loadPushList()}render(true);try{window.scrollTo(0,0)}catch(x){}return}
     if(a==="goarch"){S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.pushOpen=false;S.view=null;S.tab="arch";S.ptab="arch";render(true);try{window.scrollTo(0,0)}catch(x){}return}
     if(a==="gopush"){S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.pushOpen=true;pushRefresh();render(true);try{window.scrollTo(0,0)}catch(x){}return}
     if(a==="gonums"){S.menuOpen=false;S.profileOpen=false;S.numsOpen=true;S.pushOpen=false;S.picking=false;S.choosing=false;S.sel=[];render(true);try{window.scrollTo(0,0)}catch(x){}return}
@@ -1416,7 +1419,7 @@ function makeDb(){
     if(a==="manopen"){S.manOpen=!S.manOpen;S.manAnim=S.manOpen;if(!S.manOpen)S.dsel=[];render();return}
     if(a==="lottosug"){if(isAdmin())takeSug(b.dataset.d,b.dataset.k);return}
     if(a==="gopot"){if(isAdmin())S.tab="pott";else S.ptab="pott";render();return}
-    if(a==="tab"){S.tab=b.dataset.t;S.manOpen=false;S.profileOpen=false;S.numsOpen=false;S.pushOpen=false;if(S.tab==="spieler"){loadOnline();loadPw()}S.pedit=null;S.aedit=null;S.redit=null;S.asel=[];render();return}
+    if(a==="tab"){S.tab=b.dataset.t;S.manOpen=false;S.profileOpen=false;S.numsOpen=false;S.pushOpen=false;if(S.tab==="spieler"){loadOnline();loadPw();loadPushList()}S.pedit=null;S.aedit=null;S.redit=null;S.asel=[];render();return}
     if(a==="viewarch"){S.view=+b.dataset.r;S.vtab="ueb";S.fromArch=true;render(true);try{window.scrollTo(0,0)}catch(x){}return}
     if(a==="vtab"){S.vtab=b.dataset.t;render(true);return}
     if(a==="vback"){S.view=null;S.vtab="ueb";if(S.fromArch){S.tab="arch";S.ptab="arch"}S.fromArch=false;render(true);return}
@@ -1721,7 +1724,7 @@ function makeDb(){
     setTimeout(loadSources,1500);setInterval(function(){if(!document.hidden)loadSources()},10*60000);
     loadOnline();setInterval(function(){if(!document.hidden&&S.sess)loadOnline()},3000);
     setInterval(function(){if(!document.hidden)importLotto(false)},30*60000);
-    setInterval(function(){if(isAdmin()&&!document.hidden&&(S.tab==="spieler")){loadOnline();loadPw()}},10000);
+    setInterval(function(){if(isAdmin()&&!document.hidden&&(S.tab==="spieler")){loadOnline();loadPw();loadPushList()}},10000);
     document.addEventListener("visibilitychange",function(){if(document.hidden)pingOff();else{ping();if(isAdmin())loadOnline()}});
     window.addEventListener("pagehide",pingOff);
     window.addEventListener("pageshow",function(e){if(e.persisted)ping()});
