@@ -384,7 +384,7 @@ function makeDb(){
   var db=null,timer=null,ADMINP={id:"admin",name:"Fredde"},dbErr="";
   function allP(){return [ADMINP].concat(S.players)}
   try{S.sess=JSON.parse(localStorage.getItem("sess")||"null")}catch(e){}
-  try{S.asPlayer=sessionStorage.getItem("asPlayer")==="1"}catch(e){}
+  S.asPlayer=false;try{sessionStorage.removeItem("asPlayer")}catch(e){}
   S.tab="start";S.ptab="ueb";S.view=null;
   // nur nach "Herunterziehen zum Aktualisieren" den vorherigen Reiter wiederherstellen (einmalig)
   try{var vt=JSON.parse(sessionStorage.getItem("view")||"null");sessionStorage.removeItem("view");if(vt&&vt.t&&Date.now()-vt.t<15000){S.tab=vt.tab||S.tab;S.ptab=vt.ptab||S.ptab}}catch(e){}
@@ -1012,7 +1012,7 @@ function makeDb(){
         +'<button class="ditem'+(S.profileOpen?" on":"")+'" data-act="profile">👤 Mein Profil</button>'
         +(realAdmin()?'<div class="dadmin"><div class="dadmh">⚙︎ Admin</div>'
           +[["spieler","👥 Spieler"],["runden","🔁 Runden"],["abr","💶 Abrechnung"]].map(function(x){return '<button class="ditem adm'+(isAdmin()&&!S.profileOpen&&S.tab===x[0]?" on":"")+'" data-act="admtab" data-t="'+x[0]+'">'+x[1]+"</button>"}).join("")
-          +'<label class="dsw"><input type="checkbox" id="admMode2"'+(S.asPlayer?"":" checked")+'> Admin-Ansicht aktiv<span class="msg">Aus = so sehen es die Spieler</span></label></div>':"")
+          +'</div>':"")
         +'<div class="dsep"></div><button class="ditem" data-act="logout">↪ Abmelden</button></nav>'})():"")+"</span>";
     document.body.classList.toggle("drawopen",!!S.menuOpen);
     var gm=profMe(),gt=gm?tipOf(gm.id):null,gs="";
