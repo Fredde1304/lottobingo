@@ -27,6 +27,8 @@ header('Cache-Control: no-store');
 $dir  = __DIR__ . '/data';
 $file = $dir . '/store.json';
 $COLS = ['players', 'tips', 'draws', 'config'];
+require_once __DIR__ . '/push.php';
+function lb_finish() { if (function_exists('fastcgi_finish_request')) { @fastcgi_finish_request(); } else { @ob_end_flush(); @flush(); } ignore_user_abort(true); }
 
 function fail($code, $msg) {
     http_response_code($code);
@@ -57,6 +59,43 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') fail(405, 'Nur GET und POST erlaubt.'
 $body = file_get_contents('php://input', false, null, 0, 1048576);
 $in = json_decode($body);
 if (!is_object($in) || !isset($in->op)) fail(400, 'Ungültige Anfrage.');
+
+// ---- Push-Mitteilungen ----
+if ($in->op === 'pushkey') {
+    fclose($fp);
+    $v = lbp_vapid($dir);
+    if (!$v) fail(500, 'Schlüssel für Mitteilungen konnte nicht erzeugt werden (OpenSSL fehlt?).');
+    echo json_encode(['ok' => true, 'pub' => $v['pub']]);
+    exit;
+}
+if ($in->op === 'pushsub' || $in->op === 'pushunsub' || $in->op === 'pushtest') {
+    fclose($fp);
+    $sub = isset($in->sub) && is_object($in->sub) ? $in->sub : null;
+    $ep = $sub && isset($sub->endpoint) ? (string)$sub->endpoint : (isset($in->endpoint) ? (string)$in->endpoint : '');
+    if (!preg_match('~^https://[^\s]{10,800}$~', $ep)) fail(400, 'Ungültiges Abo.');
+    $key = hash('sha256', $ep);
+    $subs = lbp_load($dir);
+    if ($in->op === 'pushunsub') { unset($subs[$key]); lbp_save($dir, $subs); echo json_encode(['ok' => true]); exit; }
+    if ($in->op === 'pushtest') {
+        if (!isset($subs[$key])) fail(404, 'Dieses Gerät ist nicht angemeldet.');
+        $r = lbp_send($dir, ['title' => 'Lotto-Bingo 🔔', 'body' => 'Mitteilungen funktionieren! So erfährst du von neuen Ziehungen und Runden.', 'tag' => 'test', 'url' => './'], function ($s) use ($ep) { return $s['endpoint'] === $ep; });
+        if (!$r['sent']) fail(502, 'Die Test-Mitteilung konnte nicht zugestellt werden.');
+        echo json_encode(['ok' => true]); exit;
+    }
+    // pushsub: nur angemeldete Spieler/Admins
+    $auth = isset($in->auth) && is_object($in->auth) ? $in->auth : new stdClass();
+    $uid = (isset($auth->role) && $auth->role === 'admin') ? 'admin' : (isset($auth->id) ? (string)$auth->id : '');
+    $toks = file_exists($dir . '/tokens.json') ? json_decode((string)@file_get_contents($dir . '/tokens.json'), true) : [];
+    $atok = isset($auth->token) ? (string)$auth->token : '';
+    if ($uid === '' || $atok === '' || !is_array($toks) || !isset($toks[$atok]['id']) || $toks[$atok]['id'] !== $uid) fail(403, 'Bitte einmal ab- und wieder anmelden und es dann erneut versuchen.');
+    $k1 = isset($sub->keys->p256dh) ? (string)$sub->keys->p256dh : ''; $k2 = isset($sub->keys->auth) ? (string)$sub->keys->auth : '';
+    if (!preg_match('/^[A-Za-z0-9_-]{40,200}$/', $k1) || !preg_match('/^[A-Za-z0-9_-]{8,60}$/', $k2)) fail(400, 'Ungültiges Abo.');
+    $subs[$key] = ['id' => $uid, 'endpoint' => $ep, 'p256dh' => $k1, 'auth' => $k2, 't' => time()];
+    if (count($subs) > 500) { uasort($subs, function ($a, $b) { return $b['t'] - $a['t']; }); $subs = array_slice($subs, 0, 500, true); }
+    lbp_save($dir, $subs);
+    echo json_encode(['ok' => true]);
+    exit;
+}
 
 // ---- Lottozahlen aus mehreren Quellen; der Abgleich passiert in der Seite ----
 if ($in->op === 'lotto') {
@@ -224,6 +263,7 @@ if ($in->op === 'lotto') {
                 if (isset($db->draws) && is_object($db->draws)) foreach ($db->draws as $ar) if (is_object($ar) && isset($ar->draws)) $mark($ar->draws);
             }
             $r = (!empty($in->apply) && is_object($db) && isset($db->config->round) && is_object($db->config->round)) ? $db->config->round : null;
+            $rOld = $r ? json_decode(json_encode($r)) : null;
             if ($r && (!isset($r->active) || $r->active !== false) && empty($r->ended)) {
                 $tz = new DateTimeZone('Europe/Berlin');
                 if (!isset($r->draws) || !is_array($r->draws)) $r->draws = [];
@@ -268,6 +308,7 @@ if ($in->op === 'lotto') {
             flock($h, LOCK_UN); fclose($h);
     }
     echo json_encode(['ok' => true, 'sources' => $out, 'added' => $added, 'bingo' => $bingo]);
+    if ($added && !empty($rOld) && !empty($r)) { lb_finish(); lbp_round_event($dir, $db, $rOld, $r); }
     exit;
 }
 
@@ -426,6 +467,7 @@ $protect = function ($old, $new) use ($col, $id) {
     return $new;
 };
 $data = isset($in->data) ? $in->data : null;
+$roundOld = ($col === 'config' && $id === 'round' && isset($db->config->round)) ? json_decode(json_encode($db->config->round)) : null;
 
 if ($op === 'add') {
     if (!is_object($data)) fail(400, 'Daten fehlen.');
@@ -459,3 +501,4 @@ flock($fp, LOCK_UN);
 fclose($fp);
 
 echo json_encode(['ok' => true, 'id' => $id]);
+if ($col === 'config' && $id === 'round' && ($op === 'set' || $op === 'update') && isset($db->config->round)) { lb_finish(); lbp_round_event($dir, $db, $roundOld, $db->config->round); }

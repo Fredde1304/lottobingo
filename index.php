@@ -780,9 +780,32 @@ function makeDb(){
     var me=profMe();if(!me)return "";
     var h='<div class="card"><h2>Name</h2><div class="row" style="flex-wrap:nowrap"><input type="text" id="prName" maxlength="40" value="'+esc(S.prName)+'" style="flex:1;min-width:0"><button data-act="prname">Speichern</button></div></div>';
     h+='<div class="card"><h2>PayPal</h2><p class="msg" style="margin-top:0">Damit andere dir Gewinne direkt per PayPal schicken können. Trag dazu deinen PayPal.me-Namen ein (z. B. „MaxMuster“ aus paypal.me/MaxMuster).</p><input type="text" id="prPay" maxlength="60" autocapitalize="off" spellcheck="false" placeholder="PayPal.me-Name" value="'+esc(S.prPay)+'" style="width:100%"><div class="row" style="margin-top:10px"><button data-act="prpay">Speichern</button></div><p class="msg" style="margin:8px 0 0;font-size:.8rem">Hinweis: Was du hier einträgst, können alle Mitspieler sehen.</p></div>';
+    h+=pushHtml();
     h+=settingsHtml();
     return h;
   }
+  function isIOS(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)}
+  function pushSup(){return "serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window}
+  function pushRefresh(){
+    if(!pushSup()){S.push={sup:false};return}
+    if(!S.push)S.push={sup:true,perm:Notification.permission,on:false};
+    navigator.serviceWorker.getRegistration().then(function(reg){return reg?reg.pushManager.getSubscription():null}).then(function(sub){
+      var was=JSON.stringify(S.push||{});S.push={sup:true,perm:Notification.permission,on:!!sub,ep:sub?sub.endpoint:""};
+      if(sub&&S.sess&&S.sess.token)getAuth().then(function(au){return post({op:"pushsub",auth:au,sub:sub.toJSON()})}).catch(function(){});
+      if(JSON.stringify(S.push)!==was)render(true);
+    }).catch(function(){});
+  }
+  function pushHtml(){
+    var P=S.push||{},h='<div class="card"><h2>Mitteilungen</h2><p class="msg" style="margin-top:0">Bekomme eine Mitteilung aufs Handy, wenn neue Zahlen gezogen wurden, eine Runde beendet ist oder eine neue Runde startet.</p>';
+    if(!P.sup){
+      if(isIOS())return h+'<div class="nrwarn">📱 <b>Auf dem iPhone/iPad</b> geht das nur, wenn Lotto-Bingo auf dem Home-Bildschirm liegt:<ol class="paysteps" style="margin:6px 0 0"><li>In Safari unten auf <b>Teilen</b> (Quadrat mit Pfeil) tippen</li><li><b>„Zum Home-Bildschirm“</b> wählen</li><li>Lotto-Bingo über das neue Symbol öffnen</li><li>Hier unter Mein Profil die Mitteilungen einschalten</li></ol></div></div>';
+      return h+'<p class="msg">Dieser Browser unterstützt leider keine Mitteilungen. Probier es mit Chrome, Firefox oder Safari.</p></div>';
+    }
+    if(P.on)return h+'<p class="in" style="margin:0 0 10px">✓ Mitteilungen sind auf diesem Gerät eingeschaltet.</p><div class="row"><button class="sec" data-act="pushtest">Test senden</button><button class="sec" data-act="pushoff">Ausschalten</button></div></div>';
+    if(P.perm==="denied")return h+'<p class="out" style="margin:0">Mitteilungen sind für diese Seite blockiert. Erlaube sie in den Einstellungen deines Handys bzw. Browsers und lade die Seite neu.</p></div>';
+    return h+'<div class="row"><button data-act="pushon"'+(S.pushBusy?" disabled":"")+'>🔔 Mitteilungen einschalten</button></div></div>';
+  }
+  function u8key(b){var p="=".repeat((4-b.length%4)%4),r=atob((b+p).replace(/-/g,"+").replace(/_/g,"/")),a=new Uint8Array(r.length);for(var i=0;i<r.length;i++)a[i]=r.charCodeAt(i);return a}
   function settingsHtml(){return '<div class="card"><h2>Passwort ändern</h2><p class="msg">Neues Passwort:</p><input type="text" id="cpNew" autocomplete="off" autocapitalize="off" spellcheck="false" value="'+esc(S.cpNew)+'"><p class="msg" style="margin-top:10px">Neues Passwort wiederholen:</p><input type="text" id="cpNew2" autocomplete="off" autocapitalize="off" spellcheck="false" value="'+esc(S.cpNew2)+'"><div class="row" style="margin-top:12px"><button data-act="cpsave">Speichern</button></div></div>'}
   // ---------- Pott ----------
   function eur(c){return (c/100).toLocaleString("de-DE",{style:"currency",currency:"EUR"})}
@@ -1258,7 +1281,31 @@ function makeDb(){
     if(a==="gonums"){S.menuOpen=false;S.profileOpen=false;S.numsOpen=true;S.picking=false;S.choosing=false;S.sel=[];render(true);try{window.scrollTo(0,0)}catch(x){}return}
     if(a==="gohome"){S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.picking=false;S.choosing=false;S.tab="start";S.ptab="ueb";S.view=null;render(true);try{window.scrollTo(0,0)}catch(x){}return}
     if(a==="menu"){S.menuOpen=!S.menuOpen;S.menuAnim=S.menuOpen;render(true);return}
-    if(a==="profile"){var pm=profMe();S.menuOpen=false;S.numsOpen=false;S.prPay=payMe(pm);S.prMail=payMail(pm);S.prNotify=!!(pm&&pm.notify);S.prNmail=pm&&pm.nmail?pm.nmail:(payMail(pm)||"");document.body.classList.remove("drawopen");S.profileOpen=true;try{window.scrollTo(0,0)}catch(x){}S.prName=pm?pm.name:"";S.cpNew=S.cpNew2="";render(true);return}
+    if(a==="pushon"){
+      if(!pushSup()||S.pushBusy)return;S.pushBusy=true;
+      var rp=Notification.requestPermission();
+      Promise.resolve(rp).then(function(perm){
+        if(perm!=="granted"){S.push=Object.assign({},S.push,{perm:perm});render(true);if(perm==="denied")return note("Mitteilungen wurden nicht erlaubt. Du kannst sie später in den Einstellungen deines Handys bzw. Browsers erlauben.");return}
+        return Promise.all([navigator.serviceWorker.register("sw.js").then(function(){return navigator.serviceWorker.ready}),post({op:"pushkey"})]).then(function(x){var reg=x[0],k=x[1].pub;
+          return reg.pushManager.getSubscription().then(function(sb){return sb||reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8key(k)})});
+        }).then(function(sub){return getAuth().then(function(au){return post({op:"pushsub",auth:au,sub:sub.toJSON()})})}).then(function(){
+          S.push={sup:true,perm:"granted",on:true};pushRefresh();render(true);return note("Mitteilungen sind eingeschaltet. Mit „Test senden“ kannst du es ausprobieren.");
+        });
+      }).catch(fail).then(function(){S.pushBusy=false;render(true)});
+      return;
+    }
+    if(a==="pushoff"){
+      navigator.serviceWorker.getRegistration().then(function(reg){return reg?reg.pushManager.getSubscription():null}).then(function(sub){
+        if(!sub)return;return post({op:"pushunsub",endpoint:sub.endpoint}).catch(function(){}).then(function(){return sub.unsubscribe()});
+      }).then(function(){S.push={sup:true,perm:Notification.permission,on:false};render(true)}).catch(fail);
+      return;
+    }
+    if(a==="pushtest"){
+      var ep=(S.push||{}).ep;if(!ep)return;
+      post({op:"pushtest",endpoint:ep}).then(function(){return note("Test-Mitteilung ist unterwegs – sie sollte gleich erscheinen.")}).catch(fail);
+      return;
+    }
+    if(a==="profile"){pushRefresh();var pm=profMe();S.menuOpen=false;S.numsOpen=false;S.prPay=payMe(pm);S.prMail=payMail(pm);S.prNotify=!!(pm&&pm.notify);S.prNmail=pm&&pm.nmail?pm.nmail:(payMail(pm)||"");document.body.classList.remove("drawopen");S.profileOpen=true;try{window.scrollTo(0,0)}catch(x){}S.prName=pm?pm.name:"";S.cpNew=S.cpNew2="";render(true);return}
     if(a==="profclose"){S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.picking=false;S.choosing=false;S.sel=[];render(true);try{window.scrollTo(0,0)}catch(x){}return}
     if(a==="prpay"){
       var pp0=profMe();if(!pp0||!db)return;var pv=payClean(S.prPay),pm2=String(S.prMail||"").trim();
@@ -1687,6 +1734,7 @@ function makeDb(){
     db.doc("config/names").onSnapshot(function(s){S.names=(s.exists&&s.data().m)||{};render()});
     render();
   }).catch(function(e){db=null;dbErr=(e&&e.message)||String(e);render()});
+  try{if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});pushRefresh()}catch(e){}
 })();
 </script>
 </body>
