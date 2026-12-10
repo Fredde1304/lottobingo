@@ -1184,8 +1184,14 @@ function makeDb(){
   document.addEventListener("change",function(e){
     if(e.target.dataset&&e.target.dataset.paid!=null){
       if(!db||!(isAdmin()||(e.target.dataset.to&&e.target.dataset.to===myId()))){e.target.checked=!e.target.checked;return}
-      var rk="r"+e.target.dataset.r,k=e.target.dataset.paid,m=JSON.parse(JSON.stringify(S.paid||{}));m[rk]=m[rk]||{};
-      if(e.target.checked)m[rk][k]=(myId()||"?")+"|"+Date.now();else{delete m[rk][k];delete m[rk][k+"|f"]}S.paid=m;render();db.doc("config/paid").set({m:m}).catch(fail);return}
+      var cbx=e.target,on=cbx.checked,rk="r"+cbx.dataset.r,k=cbx.dataset.paid,pm=k.match(/^(.*)>(.*):(\d+)$/);
+      cbx.checked=!on;
+      var who=pm?pname(pm[1])+" hat "+eur(+pm[3])+" an "+pname(pm[2]):"Diese Zahlung";
+      dlg({msg:on?"Bitte bestätigen: "+who+" bezahlt?":"Haken entfernen? Dann gilt: "+who+" noch nicht bezahlt.",cancel:true,ok:on?"Ja, bezahlt":"Haken entfernen"}).then(function(yes){
+        if(!yes)return;
+        var m=JSON.parse(JSON.stringify(S.paid||{}));m[rk]=m[rk]||{};
+        if(on)m[rk][k]=(myId()||"?")+"|"+Date.now();else{delete m[rk][k];delete m[rk][k+"|f"]}S.paid=m;render();db.doc("config/paid").set({m:m}).catch(fail);
+      });return}
     if(e.target.id==="plF"){S.plF=e.target.value;S.plA="";try{e.target.blur()}catch(x){}render(true);return}
     if(e.target.id==="plT"){S.plT=e.target.value;S.plA="";try{e.target.blur()}catch(x){}render(true);return}
     if(e.target.id==="potMode"&&isAdmin()){S.pot.mode=e.target.value;render();savePot({mode:e.target.value}).catch(fail);return}
