@@ -796,7 +796,7 @@ function makeDb(){
     }).catch(function(){});
   }
   function pushHtml(){
-    var P=S.push||{},h='<div class="card"><h2>Auf diesem Gerät</h2><p class="msg" style="margin-top:0">Bekomme eine Mitteilung aufs Handy, wenn neue Zahlen gezogen wurden, eine Runde beendet ist oder eine neue Runde startet.</p>';
+    var P=S.push||{},h='<div class="card"><h2>Auf diesem Gerät</h2><p class="msg" style="margin-top:0">Bekomme eine Mitteilung aufs Handy, wenn eine Runde beendet ist oder eine neue Runde startet – und bei neuen Zahlen, wenn du in der Runde mitspielst.</p>';
     if(!P.sup){
       if(isIOS())return h+'<div class="nrwarn">📱 <b>Auf dem iPhone/iPad</b> geht das nur, wenn Lotto-Bingo auf dem Home-Bildschirm liegt:<ol class="paysteps" style="margin:6px 0 0"><li>In Safari unten auf <b>Teilen</b> (Quadrat mit Pfeil) tippen</li><li><b>„Zum Home-Bildschirm“</b> wählen</li><li>Lotto-Bingo über das neue Symbol öffnen</li><li>Hier unter Mein Profil die Mitteilungen einschalten</li></ol></div></div>';
       return h+'<p class="msg">Dieser Browser unterstützt leider keine Mitteilungen. Probier es mit Chrome, Firefox oder Safari.</p></div>';
