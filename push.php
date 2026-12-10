@@ -109,6 +109,12 @@ function lbp_send($dir, $msg, $filter = null) {
     return ['sent' => $sent, 'failed' => $failed];
 }
 
+function lbp_drawmsg($d) {
+    $q = explode('-', (string)$d->date); $dd = count($q) === 3 ? $q[2] . '.' . $q[1] . '.' : (string)$d->date;
+    $nums = array_map('intval', (array)$d->numbers); sort($nums);
+    return ['title' => 'Neue Ziehung vom ' . $dd . ' 🎱', 'body' => implode(', ', $nums) . ' – schau nach, wie viele Treffer du hast!', 'tag' => 'draw-' . $d->date, 'url' => './'];
+}
+
 function lbp_rname($db, $r) {
     $n = isset($r->n) ? (string)$r->n : '';
     if ($n !== '' && isset($db->config->names->m->$n) && is_string($db->config->names->m->$n) && trim($db->config->names->m->$n) !== '') return trim($db->config->names->m->$n);
@@ -131,11 +137,7 @@ function lbp_round_event($dir, $db, $old, $new) {
         if (isset($old->draws) && is_array($old->draws)) foreach ($old->draws as $d) if (is_object($d) && isset($d->date)) $had[$d->date] = 1;
         $neu = [];
         if (isset($new->draws) && is_array($new->draws)) foreach ($new->draws as $d) if (is_object($d) && isset($d->date, $d->numbers) && !isset($had[$d->date])) $neu[] = $d;
-        foreach ($neu as $d) {
-            $q = explode('-', (string)$d->date); $dd = count($q) === 3 ? $q[2] . '.' . $q[1] . '.' : (string)$d->date;
-            $nums = array_map('intval', (array)$d->numbers); sort($nums);
-            lbp_send($dir, ['title' => 'Neue Ziehung vom ' . $dd . ' 🎱', 'body' => implode(', ', $nums) . ' – schau nach, wie viele Treffer du hast!', 'tag' => 'draw-' . $d->date, 'url' => './']);
-        }
+        foreach ($neu as $d) lbp_send($dir, lbp_drawmsg($d));
     }
     if ($nn !== null && $nn === $on && !empty($new->ended) && empty($old->ended)) {
         lbp_send($dir, ['title' => 'Runde beendet 🎉', 'body' => lbp_rname($db, $new) . ' ist beendet. Schau nach, wer gewonnen hat und wer an wen zahlt – und ob du in der nächsten Runde wieder dabei sein willst.', 'tag' => 'round-' . $nn, 'url' => './']);

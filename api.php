@@ -80,7 +80,18 @@ if ($in->op === 'pushsub' || $in->op === 'pushunsub' || $in->op === 'pushtest') 
     if ($in->op === 'pushunsub') { unset($subs[$key]); lbp_save($dir, $subs); echo json_encode(['ok' => true]); exit; }
     if ($in->op === 'pushtest') {
         if (!isset($subs[$key])) fail(404, 'Dieses Gerät ist nicht angemeldet.');
-        $r = lbp_send($dir, ['title' => 'Lotto-Bingo 🔔', 'body' => 'Mitteilungen funktionieren! So erfährst du von neuen Ziehungen und Runden.', 'tag' => 'test', 'url' => './'], function ($s) use ($ep) { return $s['endpoint'] === $ep; });
+        $msg = ['title' => 'Lotto-Bingo 🔔', 'body' => 'Mitteilungen funktionieren! So erfährst du von neuen Ziehungen und Runden.', 'tag' => 'test', 'url' => './'];
+        if (isset($in->kind) && $in->kind === 'draw') {
+            // Beispiel: letzte echte Ziehung (laufende Runde, sonst letzte archivierte)
+            $sdb = json_decode((string)@file_get_contents($file));
+            $last = null;
+            $pick = function ($list) use (&$last) { if (is_array($list)) foreach ($list as $d) if (is_object($d) && isset($d->date, $d->numbers) && (!$last || strcmp($d->date, $last->date) > 0)) $last = $d; };
+            if (is_object($sdb) && isset($sdb->config->round->draws)) $pick($sdb->config->round->draws);
+            if (!$last && is_object($sdb) && isset($sdb->draws) && is_object($sdb->draws)) foreach ($sdb->draws as $ar) if (is_object($ar) && isset($ar->draws)) $pick($ar->draws);
+            if (!$last) $last = (object)['date' => date('Y-m-d'), 'numbers' => [3, 7, 12, 18, 21, 25, 29, 33, 34, 38, 41, 44, 46, 47, 48, 49, 5, 9, 14, 27]];
+            $msg = lbp_drawmsg($last); $msg['tag'] = 'test-draw';
+        }
+        $r = lbp_send($dir, $msg, function ($s) use ($ep) { return $s['endpoint'] === $ep; });
         if (!$r['sent']) fail(502, 'Die Test-Mitteilung konnte nicht zugestellt werden.');
         echo json_encode(['ok' => true]); exit;
     }
