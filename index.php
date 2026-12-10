@@ -179,6 +179,12 @@ button.ditem.adm.on{background:#b7791f !important;color:#fff}
 .dsw{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 10px 4px;font-weight:650;font-size:.92rem;cursor:pointer}.dsw input{width:20px;height:20px;margin:0}.dsw .msg{flex-basis:100%;margin-left:28px;font-size:.78rem;font-weight:500}
 .admhead{margin:-4px 0 12px;padding:10px 14px;border-radius:12px;background:rgba(245,158,11,.14);border:1px solid rgba(180,120,20,.35);color:#8a5a00;font-weight:800;font-size:1.35rem;letter-spacing:-.01em}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .dadmh{color:#f2c46d}:root:not([data-theme="light"]) .admhead{color:#f2c46d}}
+.rlg{font-size:.74rem;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;margin:4px 0 6px}
+.rl{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.rlh{display:flex;align-items:center;justify-content:space-between;gap:8px}.rlh b{font-size:1rem}
+.rlm{font-size:.82rem;color:var(--mut);margin-top:2px}
+.rla{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.rla button.sm{padding:6px 10px;font-size:.84rem;border-radius:9px}
+.rlg+.rl{margin-top:0}.rl+.rlg{margin-top:14px}
 .card.newrow{padding:10px 12px}
 .nrwarn{background:rgba(245,158,11,.14);border:1px solid rgba(180,120,20,.4);border-radius:10px;padding:9px 12px;margin:0 0 12px;font-size:.9rem}
 .zr{display:flex;align-items:center;gap:10px;padding:8px 4px;border-top:1px solid var(--line)}
@@ -587,11 +593,22 @@ function makeDb(){
     return h+"</div>";
   }
   function roundsListHtml(){
+    var sd=function(x){var q=String(x||"").split("-");return q.length===3?q[2]+"."+q[1]+".":""};
+    var span=function(list){var ds=(list||[]).map(function(x){return x.date}).filter(Boolean).sort();if(!ds.length)return "";var a=ds[0],b=ds[ds.length-1];return a===b?sd(a)+a.slice(0,4):sd(a)+"–"+sd(b)+b.slice(0,4)};
+    var tile=function(r,name,chip,meta,btns){return '<div class="rl"><div class="rlh"><b>'+esc(name)+"</b>"+chip+'</div><div class="rlm">'+meta.filter(Boolean).join(" · ")+'</div><div class="rla">'+btns+"</div>"+(S.editRound===r?editPanel(r):"")+"</div>"};
     var h='<div class="card adminonly"><h2>Alle Runden</h2>';
-    if(S.active)h+='<div class="pl" style="display:block"><div class="pl" style="border:0;padding:0"><div><b>'+esc(rname(S.round))+'</b> '+(S.ended?'<span class="out">beendet</span>':'<span class="in">aktuell</span>')+'<br><span class="msg">'+S.rdraws.length+" Ziehungen · "+allP().filter(function(p){return joined(p.id)}).length+' Spieler</span></div><button class="sec" data-act="editround" data-r="'+S.round+'">Bearbeiten</button></div>'+(S.editRound===S.round?editPanel(S.round):"")+"</div>";
-    S.draws.filter(function(d){return d.round!==S.round}).sort(function(a,b){return b.round-a.round}).forEach(function(d){
-      h+='<div class="pl" style="display:block"><div class="pl" style="border:0;padding:0"><div><b>'+esc(rname(d.round))+'</b><br><span class="msg">'+(d.draws?d.draws.length:0)+" Ziehungen · "+d.results.length+' Spieler</span></div><span class="row"><button class="sec" data-act="viewround" data-r="'+d.round+'">Ansehen</button><button class="sec" data-act="reactivate" data-r="'+d.round+'">Wieder aktivieren</button><button class="sec" data-act="editround" data-r="'+d.round+'">Bearbeiten</button></span></div>'+(S.editRound===d.round?editPanel(d.round):"")+"</div>";
+    if(S.active){
+      var np=allP().filter(function(p){return joined(p.id)}),pc=potCalc(np.map(function(p){return{id:p.id,name:p.name,numbers:tipOf(p.id).numbers}}),S.rdraws.length,S.drawn);
+      h+='<div class="rlg">Laufende Runde</div>'+tile(S.round,rname(S.round),S.ended?'<span class="abrst done">Beendet</span>':'<span class="abrst live">● Läuft</span>',[span(S.rdraws),S.rdraws.length+" Ziehung"+(S.rdraws.length===1?"":"en"),np.length+" Spieler",S.rdraws.length?"Pott "+eur(pc.pot):""],'<button class="sec sm" data-act="editround" data-r="'+S.round+'">✎ Bearbeiten</button>');
+    }
+    var arc=S.draws.filter(function(d){return d.round!==S.round}).sort(function(a,b){return b.round-a.round});
+    if(arc.length)h+='<div class="rlg">Abgeschlossen · '+arc.length+"</div>";
+    arc.forEach(function(d){
+      var n=d.draws?d.draws.length:0,pc=potCalc(d.results,n||(d.numbers&&d.numbers.length?1:0),d.numbers);
+      h+=tile(d.round,rname(d.round),"",[span(d.draws),n+" Ziehung"+(n===1?"":"en"),d.results.length+" Spieler",n?"Pott "+eur(pc.pot):""],
+        '<button class="sec sm" data-act="viewround" data-r="'+d.round+'">👁 Ansehen</button><button class="sec sm" data-act="editround" data-r="'+d.round+'">✎ Bearbeiten</button><button class="sec sm" data-act="reactivate" data-r="'+d.round+'">↺ Wieder aktivieren</button>');
     });
+    if(!S.active&&!arc.length)h+='<p class="msg">Noch keine Runden.</p>';
     return h+"</div>";
   }
 
