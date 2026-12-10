@@ -169,6 +169,7 @@ button.hamb.on span:nth-child(1){transform:translateY(6px) rotate(45deg)}button.
 @keyframes dslide{from{transform:translateX(-100%)}to{transform:none}}
 .dhead{display:flex;align-items:center;gap:10px;padding:4px 4px 14px;margin-bottom:6px;border-bottom:1px solid var(--line)}.dhead img{border-radius:10px}.dhead div{flex:1;line-height:1.25}
 button.dclose{width:36px;height:36px;padding:0;border-radius:999px;background:var(--bg) !important;color:var(--tx);border:1px solid var(--line);box-shadow:none !important}
+button.ditem .ic,.dadmh .ic{width:20px;height:20px;margin-right:12px;vertical-align:-4px;opacity:.8}.dadmh .ic{width:14px;height:14px;margin-right:6px;vertical-align:-2px}
 button.ditem{display:block;width:100%;text-align:left;background:transparent !important;color:var(--tx);border-radius:12px;padding:13px 14px;font-weight:650;font-size:1rem;box-shadow:none !important}
 button.ditem.on{background:var(--bg) !important;color:var(--acc)}
 .dsep{height:1px;background:var(--line);margin:8px 4px}
@@ -474,6 +475,8 @@ function makeDb(){
   function myId(){return S.sess?(S.sess.role==="admin"?"admin":S.sess.id):null}
   function ping(off){var id=myId();if(!id)return Promise.resolve();return post({op:"ping",id:id,off:!!off}).catch(function(){})}
   function pingOff(){var id=myId();if(!id)return;var body=JSON.stringify({op:"ping",id:id,off:true});try{if(navigator.sendBeacon&&navigator.sendBeacon("api.php",new Blob([body],{type:"text/plain"})))return}catch(e){}try{fetch("api.php",{method:"POST",headers:{"Content-Type":"application/json"},body:body,keepalive:true})}catch(e){}}
+  var ICONS={home:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>',arch:'<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9"/><path d="M10 13h4"/>',nums:'<path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',bell:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 14.5c2.5.5 4 2.5 4 5.5"/>',rounds:'<path d="M20 12a8 8 0 0 1-14.5 4.6"/><path d="M4 12A8 8 0 0 1 18.5 7.4"/><path d="M19 3v4.5h-4.5"/><path d="M5 21v-4.5h4.5"/>',money:'<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9h.01M18 15h.01"/>',logout:'<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 16l-4-4 4-4"/><path d="M6 12h10"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/>'};
+  function ic(n){return '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[n]||"")+"</svg>"}
   function loadPushList(){if(!isAdmin())return;adminPost({op:"pushlist"}).then(function(j){var n=j.subs||{};if(JSON.stringify(n)!==JSON.stringify(S.pushIds||{})){S.pushIds=n;render(true)}}).catch(function(){})}
   function pushChip(id){if(!S.pushIds)return "";var x=S.pushIds[id];if(!x)return ' <span class="pushchip off" title="Mitteilungen aus">🔕</span>';var ad=x.n-x.ios;return ' <span class="pushchip on" title="Mitteilungen an – '+x.n+" Gerät"+(x.n===1?"":"e")+(x.ios?" ("+x.ios+" Apple"+(ad?", "+ad+" andere":"")+")":"")+'">🔔'+(x.n>1?" "+x.n:"")+"</span>"}
   function loadOnline(){return post({op:"online"}).then(function(j){var o=j.online||{},sg=JSON.stringify(o);if(sg!==S.onSig){S.onSig=sg;S.online=o;S.onNow=j.now;S.onDelta=Date.now()/1000-j.now;render()}}).catch(function(){})}
@@ -1113,15 +1116,15 @@ function makeDb(){
     sub.innerHTML="";
     var HB='<span id="hdrR"><button class="hamb'+(S.menuOpen?" on":"")+'" data-act="menu" aria-label="Menü" aria-expanded="'+(S.menuOpen?"true":"false")+'"><span></span><span></span><span></span></button>'+(S.menuOpen?(function(){var an=S.menuAnim?(S.menuAnim=false," anim"):"",pm=profMe();
       return '<div class="drawer-bg'+an+'"></div><nav class="drawer'+an+'" aria-label="Menü"><div class="dhead"><img src="logo.svg?v=3" alt="" width="44" height="44"><div><b>Lotto-Bingo</b><br><span class="msg">'+(pm?"Hallo "+esc(pm.name):"")+'</span></div><button class="dclose" data-act="menu" aria-label="Menü schließen">✕</button></div>'
-        +'<button class="ditem'+(!S.profileOpen&&!S.numsOpen&&!S.pushOpen&&!(isAdmin()&&["runde","spieler","runden","abr"].indexOf(S.tab)>-1)&&!(isAdmin()?S.tab==="arch":S.ptab==="arch")?" on":"")+'" data-act="gohome">🏠 Aktuelle Runde</button>'
-        +'<button class="ditem'+(!S.profileOpen&&!S.numsOpen&&!S.pushOpen&&(S.tab==="arch"||S.ptab==="arch")?" on":"")+'" data-act="goarch">🗂 Archiv</button>'
-        +'<button class="ditem'+(S.numsOpen?" on":"")+'" data-act="gonums">🔢 Meine Zahlen</button>'
-        +'<button class="ditem'+(S.profileOpen?" on":"")+'" data-act="profile">👤 Mein Profil</button>'
-        +'<button class="ditem'+(S.pushOpen?" on":"")+'" data-act="gopush">🔔 Mitteilungen</button>'
-        +(realAdmin()?'<div class="dadmin"><div class="dadmh">⚙︎ Admin</div>'
-          +[["spieler","👥 Spieler"],["runden","🔁 Runden"],["abr","💶 Abrechnung"]].map(function(x){return '<button class="ditem adm'+(isAdmin()&&!S.profileOpen&&S.tab===x[0]?" on":"")+'" data-act="admtab" data-t="'+x[0]+'">'+x[1]+"</button>"}).join("")
+        +'<button class="ditem'+(!S.profileOpen&&!S.numsOpen&&!S.pushOpen&&!(isAdmin()&&["runde","spieler","runden","abr"].indexOf(S.tab)>-1)&&!(isAdmin()?S.tab==="arch":S.ptab==="arch")?" on":"")+'" data-act="gohome">'+ic("home")+'Aktuelle Runde</button>'
+        +'<button class="ditem'+(!S.profileOpen&&!S.numsOpen&&!S.pushOpen&&(S.tab==="arch"||S.ptab==="arch")?" on":"")+'" data-act="goarch">'+ic("arch")+'Archiv</button>'
+        +'<button class="ditem'+(S.numsOpen?" on":"")+'" data-act="gonums">'+ic("nums")+'Meine Zahlen</button>'
+        +'<button class="ditem'+(S.profileOpen?" on":"")+'" data-act="profile">'+ic("user")+'Mein Profil</button>'
+        +'<button class="ditem'+(S.pushOpen?" on":"")+'" data-act="gopush">'+ic("bell")+'Mitteilungen</button>'
+        +(realAdmin()?'<div class="dadmin"><div class="dadmh">'+ic("gear")+'Admin</div>'
+          +[["spieler","users","Spieler"],["runden","rounds","Runden"],["abr","money","Abrechnung"]].map(function(x){return '<button class="ditem adm'+(isAdmin()&&!S.profileOpen&&S.tab===x[0]?" on":"")+'" data-act="admtab" data-t="'+x[0]+'">'+ic(x[1])+x[2]+"</button>"}).join("")
           +'</div>':"")
-        +'<div class="dsep"></div><button class="ditem" data-act="logout">↪ Abmelden</button></nav>'})():"")+"</span>";
+        +'<div class="dsep"></div><button class="ditem" data-act="logout">'+ic("logout")+'Abmelden</button></nav>'})():"")+"</span>";
     document.body.classList.toggle("drawopen",!!S.menuOpen);
     var gm=profMe(),gt=gm?tipOf(gm.id):null,gs="";
     if(gm&&S.active&&joined(gm.id))gs=' <span class="hsub">– schön, dass du dabei bist!</span>'+(gt&&gt.sitnext?'<div class="nextinfo">Ab der nächsten Runde setzt du aus. Ändern kannst du das unter ☰ → Meine Zahlen.</div>':"");
