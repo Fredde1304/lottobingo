@@ -130,7 +130,7 @@ function lbp_drawmsg($d, $mine = null, $draws = null) {
     return ['title' => 'Neue Ziehung vom ' . $dd . ' 🎱', 'body' => $body, 'tag' => 'draw-' . $d->date, 'url' => './'];
 }
 function lbp_endmsg($name) {
-    return ['title' => 'Runde beendet 🎉', 'body' => $name . ' ist beendet. Schau nach, wer gewonnen hat und wer an wen zahlt – und ob du in der nächsten Runde wieder dabei sein willst.', 'tag' => 'round-end', 'url' => './'];
+    return ['title' => 'Wir haben einen Gewinner! 🎉', 'body' => $name . ' ist beendet – schau rein, wer gewonnen hat und wer an wen zahlt. Jetzt startet eine neue Runde: Wer ausgesetzt hat, kann wieder einsteigen.', 'tag' => 'round-end', 'url' => './'];
 }
 
 function lbp_rname($db, $r) {
@@ -146,6 +146,11 @@ function lbp_round_event($dir, $db, $old, $new) {
     $on = is_object($old) && isset($old->n) ? (int)$old->n : null;
     $nn = isset($new->n) ? (int)$new->n : null;
     $newActive = !isset($new->active) || $new->active !== false;
+    if ($nn !== null && $on !== null && $nn > $on && $newActive && empty($old->ended) && (!isset($old->active) || $old->active !== false)) {
+        // neue Runde gestartet, während die alte noch lief -> alte gilt als beendet
+        $m = lbp_endmsg(lbp_rname($db, $old)); $m['tag'] = 'round-' . $on;
+        lbp_send($dir, $m);
+    }
     if ($nn !== null && $nn === $on && $newActive) {
         // neue Ziehungen in derselben Runde
         $had = [];
