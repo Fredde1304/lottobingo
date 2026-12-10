@@ -859,7 +859,8 @@ function makeDb(){
       var op=T.filter(function(t){var k=t.f+">"+t.t+":"+t.a;return !(pd[k]||pd[k+"|f"])}),dn=T.filter(function(t){return op.indexOf(t)<0}),x="";
       if(op.length)x+='<div class="zlh">Offen · '+op.length+"</div>"+op.map(function(t){return row(t,ctl)}).join("");
       else if(dn.length)x+='<p class="in" style="margin:4px 0 6px">✓ Alle Zahlungen erledigt</p>';
-      if(dn.length)x+='<details class="zpaid"'+(op.length?"":" open")+'><summary>Bezahlt · '+dn.length+"</summary>"+dn.map(function(t){return row(t,ctl)}).join("")+"</details>";
+      var zk="r"+round+(ctl?"a":"v"),zo=S.zOpen&&zk in S.zOpen?S.zOpen[zk]:!op.length;
+      if(dn.length)x+='<details class="zpaid" data-zk="'+zk+'"'+(zo?" open":"")+'><summary>Bezahlt · '+dn.length+"</summary>"+dn.map(function(t){return row(t,ctl)}).join("")+"</details>";
       return x;
     };
     // ---------- Spieleransicht ----------
@@ -1198,6 +1199,7 @@ function makeDb(){
   document.addEventListener("keydown",function(e){
     if(e.key==="Enter"&&(e.target.id==="ln"||e.target.id==="lpw")){var b=document.querySelector('[data-act="login"]');if(b)b.click()}
   });
+  document.addEventListener("toggle",function(e){var t=e.target;if(t&&t.classList&&t.classList.contains("zpaid")&&t.dataset.zk){S.zOpen=S.zOpen||{};S.zOpen[t.dataset.zk]=t.open}},true);
   document.addEventListener("change",function(e){
     if(e.target.dataset&&e.target.dataset.paid!=null){
       if(!db||!(isAdmin()||(e.target.dataset.to&&e.target.dataset.to===myId()))){e.target.checked=!e.target.checked;return}
