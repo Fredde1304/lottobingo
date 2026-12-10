@@ -587,7 +587,7 @@ function makeDb(){
     return h+"</div>";
   }
   function roundsListHtml(){
-    var h='<div class="card adminonly"><h2>Alle Runden</h2><div class="aotag">🔒 Nur für Admins sichtbar</div>';
+    var h='<div class="card adminonly"><h2>Alle Runden</h2>';
     if(S.active)h+='<div class="pl" style="display:block"><div class="pl" style="border:0;padding:0"><div><b>'+esc(rname(S.round))+'</b> '+(S.ended?'<span class="out">beendet</span>':'<span class="in">aktuell</span>')+'<br><span class="msg">'+S.rdraws.length+" Ziehungen · "+allP().filter(function(p){return joined(p.id)}).length+' Spieler</span></div><button class="sec" data-act="editround" data-r="'+S.round+'">Bearbeiten</button></div>'+(S.editRound===S.round?editPanel(S.round):"")+"</div>";
     S.draws.filter(function(d){return d.round!==S.round}).sort(function(a,b){return b.round-a.round}).forEach(function(d){
       h+='<div class="pl" style="display:block"><div class="pl" style="border:0;padding:0"><div><b>'+esc(rname(d.round))+'</b><br><span class="msg">'+(d.draws?d.draws.length:0)+" Ziehungen · "+d.results.length+' Spieler</span></div><span class="row"><button class="sec" data-act="viewround" data-r="'+d.round+'">Ansehen</button><button class="sec" data-act="reactivate" data-r="'+d.round+'">Wieder aktivieren</button><button class="sec" data-act="editround" data-r="'+d.round+'">Bearbeiten</button></span></div>'+(S.editRound===d.round?editPanel(d.round):"")+"</div>";
@@ -683,7 +683,7 @@ function makeDb(){
   function adminHtml(){
     var h="";
     h+="<!--SPLIT-->";
-    h+='<div class="card adminonly"><h2>Mitspieler verwalten</h2><div class="aotag">🔒 Nur für Admins sichtbar</div><div class="row" style="justify-content:space-between;align-items:center"><p class="msg" style="margin:0">Nur angelegte Spieler können sich anmelden und mitspielen.</p><button data-act="newp">➕ Neuer Spieler</button></div>';
+    h+='<div class="card adminonly"><h2>Mitspieler verwalten</h2><div class="row" style="justify-content:space-between;align-items:center"><p class="msg" style="margin:0">Nur angelegte Spieler können sich anmelden und mitspielen.</p><button data-act="newp">➕ Neuer Spieler</button></div>';
     var prow=function(id,name,badge){return '<div class="prow"><div class="pn"><b>'+esc(name)+'</b>'+(payOf(id)?' <span class="ppchip" title="PayPal hinterlegt">PayPal</span>':"")+(badge?' <span class="badge">Admin</span>':"")+'<div class="ppl">'+(payOf(id)?[payMe(pPers(id)),payMail(pPers(id))].filter(Boolean).map(esc).join(" · "):'<span style="opacity:.7">kein PayPal hinterlegt</span>')+'</div></div><div class="ps">'+onStat(id)+'</div><button class="pen" data-act="pedit" data-id="'+esc(id)+'" title="Bearbeiten" aria-label="'+esc(name)+' bearbeiten">✎</button></div>'+(S.pedit===id?peditHtml(id):"")};
     h+=prow("admin",ADMINP.name,true);
     var onT=function(p){var o=S.online[p.id];if(!o)return -1;var now=Date.now()/1000-(S.onDelta||0);return (!o.off&&now-o.t<13)?1e12+o.t:o.t};
@@ -695,7 +695,7 @@ function makeDb(){
     h+='<p class="msg" style="margin-top:14px">Spielbeginn / Tippabgabe bis:</p><div class="row"><input type="datetime-local" id="dl" value="'+(S.deadline?toInput(S.deadline):"")+'"><button data-act="setdl">Speichern</button></div>';
     h+='<p class="msg" style="margin-top:14px">Name der neuen Runde (optional):</p><div class="row"><input type="text" id="nrn" maxlength="50" placeholder="z. B. Dezember" value="'+esc(S.nrTxt)+'"><button class="sec" data-act="newround">Neue Runde starten</button></div><p class="msg">Die aktuelle Runde wird archiviert. Die neue Runde startet ohne Mitspieler und ohne gezogene Zahlen, Spielbeginn ist der nächste Samstag 19:25 Uhr.</p></div>';
     h+="<!--SPLIT-->";
-    h+='<div class="card adminonly"><h2>Ziehung eintragen</h2><div class="aotag">🔒 Nur für Admins sichtbar</div><p class="msg">Datum der Ziehung (Samstag):</p>'+(function(){var fs=freeSaturdays();
+    h+='<div class="card adminonly"><h2>Ziehung eintragen</h2><p class="msg">Datum der Ziehung (Samstag):</p>'+(function(){var fs=freeSaturdays();
       if(fs.indexOf(S.ddate)<0){var td=ymd(new Date());S.ddate=fs.filter(function(x){return x<=td})[0]||fs[fs.length-1]||""}
       if(!fs.length)return '<p class="msg"><b>Für alle Samstage dieser Runde ist schon eine Ziehung eingetragen.</b></p>';
       return '<select id="ddate" style="max-width:260px">'+fs.map(function(x){return '<option value="'+x+'"'+(x===S.ddate?" selected":"")+">"+fdate(x)+"</option>"}).join("")+"</select>";})()+'<p class="msg" style="margin-top:12px">Wähle genau '+DRAW+" Zahlen ("+S.dsel.length+"/"+DRAW+').</p><div class="grid">';
@@ -749,7 +749,7 @@ function makeDb(){
   }
   function notifyMsg(j){var s1=j.sent||[],f1=j.failed||[];return (s1.length?"E-Mail verschickt an: "+s1.join(", ")+".":"Niemand zu benachrichtigen (alle dabei oder keine Benachrichtigung eingeschaltet).")+(f1.length?" Nicht verschickt an: "+f1.join(", ")+" – der Webspace konnte die Mail nicht senden.":"")}
   function newPlayerHtml(){
-    return '<div class="card adminonly"><h2>Neuer Spieler</h2><div class="aotag">🔒 Nur für Admins sichtbar</div>'
+    return '<div class="card adminonly"><h2>Neuer Spieler</h2>'
       +'<p class="fl">Name <span class="req">Pflicht</span></p><input type="text" id="newName" maxlength="40" autocapitalize="words" placeholder="z. B. Maximilian" value="'+esc(S.nameTxt)+'" style="width:100%">'
       +'<p class="fl">Passwort <span class="req">Pflicht</span></p><div class="row" style="flex-wrap:nowrap"><input type="text" id="newPw" maxlength="40" autocapitalize="off" spellcheck="false" placeholder="Passwort" value="'+esc(S.pwTxt)+'" style="flex:1;min-width:0"><button class="sec" data-act="genpw">🎲 Vorschlag</button></div>'
       +'<div class="optsep">Optional</div>'
@@ -873,7 +873,7 @@ function makeDb(){
       return h+"</div>";
     }
     // ---------- Admin: Abrechnung ----------
-    h+='<div class="card adminonly"><h2>Abrechnung</h2><div class="aotag">'+(reld?"👁 Zahlungsliste für Spieler freigegeben · Bearbeiten nur für Admins":"🔒 Nur für Admins sichtbar – noch nicht freigegeben")+"</div>";
+    h+='<div class="card adminonly"><h2>Abrechnung</h2>';
     h+='<h3 class="sh abrstep"><span>1</span>Wie wird abgerechnet?</h3>';
     // 1) Art der Abrechnung
     var md=man?"manual":cash?"cash":"direct";
@@ -1099,11 +1099,11 @@ function makeDb(){
       var none='<div class="card"><h2>Keine laufende Runde</h2><p class="msg">Zurzeit läuft keine Runde.'+(isAdmin()?"":" Sobald eine neue Runde gestartet wird, kannst du tippen.")+"</p></div>";
       function newForm(){
         if(!S.newOpen)return '<div class="row newrow"><button class="sec admbtn" data-act="newopen">➕ Neue Runde</button></div>';
-        var h='<div class="card adminonly"><h2>Neue Runde</h2><div class="aotag">🔒 Nur für Admins sichtbar</div>'+(S.active?'<div class="nrwarn">⚠️ <b>'+esc(rname(S.round))+'</b> läuft noch. Sie wird beim Start der neuen Runde beendet und archiviert.</div>':"");
+        var h='<div class="card adminonly"><h2>Neue Runde</h2>'+(S.active?'<div class="nrwarn">⚠️ <b>'+esc(rname(S.round))+'</b> läuft noch. Sie wird beim Start der neuen Runde beendet und archiviert.</div>':"");
         return h+'<p class="msg">Name der neuen Runde:</p><div class="row"><input type="text" id="nrn" maxlength="50" placeholder="z. B. Dezember" value="'+esc(S.nrTxt)+'"></div><p class="msg" style="margin-top:12px">Startdatum (Spielbeginn / Tippabgabe bis):</p><div class="row"><select id="nrd" style="max-width:300px">'+(function(){var o="",d=new Date(nextSunday19()),nx=ymd(d);d.setDate(d.getDate()+7*8);for(var i=0;i<8+1+26;i++){var k=ymd(d),v=k+"T19:25";o+='<option value="'+v+'"'+(v===S.nrDate?" selected":"")+">"+fdate(k)+", 19:25 Uhr"+(k===nx?" (nächster Samstag)":k<nx?" (vergangen)":"")+"</option>";d.setDate(d.getDate()-7)}return o})()+'</select></div><div class="row" style="margin-top:12px"><button data-act="newround">Runde starten</button><button class="sec" data-act="newcancel">Abbrechen</button></div></div>';
       }
       var newCard=newForm(),startCard=newCard;
-      var ov=overviewHtml(me)+'<div class="card"><h2>Ziehungen</h2>'+(S.lottoSrc&&S.lottoSrc.length?'<p class="msg" style="margin-top:-6px;font-size:.8rem">Unter dem Datum: wie viele Quellen (LOTTO Bayern, LOTTO Hessen, LOTTO.de) dieselben Zahlen melden, z. B. ✓ 3/3.</p>':"")+(isAdmin()&&S.active&&!S.ended?drawsListHtml(S.rdraws,true)+'<div class="admbox"><div class="aotag">🔒 Nur für Admins sichtbar</div>'+drawSugHtml()+'<div class="row"><button class="sec admbtn" data-act="lottonow"'+(S.importing?" disabled":"")+'>'+(S.importing?"Rufe ab …":"↻ Jetzt abrufen")+'</button>'+(freeSaturdays().length?'<button class="sec admbtn" data-act="manopen">✎ Manuell eintragen</button>':"")+'</div><p class="msg" style="margin:8px 0 0;font-size:.8rem">Falls der automatische Abruf nicht klappt, kannst du eine Ziehung hier selbst eintragen. Mit dem Papierkorb löschst du eine falsch übernommene Ziehung.</p></div>':drawsListHtml(S.rdraws,false))+"</div>"+gridHtml(false);
+      var ov=overviewHtml(me)+'<div class="card"><h2>Ziehungen</h2>'+(S.lottoSrc&&S.lottoSrc.length?'<p class="msg" style="margin-top:-6px;font-size:.8rem">Unter dem Datum: wie viele Quellen (LOTTO Bayern, LOTTO Hessen, LOTTO.de) dieselben Zahlen melden, z. B. ✓ 3/3.</p>':"")+(isAdmin()&&S.active&&!S.ended?drawsListHtml(S.rdraws,true)+'<div class="admbox">'+drawSugHtml()+'<div class="row"><button class="sec admbtn" data-act="lottonow"'+(S.importing?" disabled":"")+'>'+(S.importing?"Rufe ab …":"↻ Jetzt abrufen")+'</button>'+(freeSaturdays().length?'<button class="sec admbtn" data-act="manopen">✎ Manuell eintragen</button>':"")+'</div><p class="msg" style="margin:8px 0 0;font-size:.8rem">Falls der automatische Abruf nicht klappt, kannst du eine Ziehung hier selbst eintragen. Mit dem Papierkorb löschst du eine falsch übernommene Ziehung.</p></div>':drawsListHtml(S.rdraws,false))+"</div>"+gridHtml(false);
       function drawPage(){
         var tm=function(t){return t?new Date(t*1000).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+" Uhr":"–"};
         var ai='<div class="card"><h2>Automatischer Abruf</h2>';
