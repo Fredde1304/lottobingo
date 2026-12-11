@@ -443,7 +443,7 @@ function makeDb(){
 <script>
 (function(){
   var PICK=10, MAX=49, DRAW=6, ADMIN="fredde", HASH="9e94eecac93dbbd7dff7af2ccc539c4dfa6b4678d4387917e2be18aa52e6328c";
-  var S={aoR:null,aosel:[],aoDate:"",oldOpen:false,oTxt:null,oDate:"",players:[],loaded:false,tips:{},round:1,deadline:null,drawn:[],view:null,tab:"start",choosing:false,dlTxt:"",newOpen:false,nrDate:"",editRound:null,erTxt:"",nrTxt:"",ended:false,ptab:"ueb",active:true,rdraws:[],dsel:[],ddate:today(),names:{},draws:[],sess:null,sel:[],picking:false,admin:true,err:"",ln:"",lpw:"",nameTxt:"",pwTxt:"",rnTxt:null,aedit:null,asel:[],redit:null,raddSel:"",pedit:null,peName:"",pePw:"",apw:null,pwl:null,pot:{},paid:{},plan:{},rel:{},plF:"",plT:"",plA:"",online:{},onNow:0,cpOpen:false,cpOld:"",cpNew:"",cpNew2:""};
+  var S={aoR:null,aosel:[],aoDate:"",players:[],loaded:false,tips:{},round:1,deadline:null,drawn:[],view:null,tab:"start",choosing:false,dlTxt:"",newOpen:false,nrDate:"",editRound:null,erTxt:"",nrTxt:"",ended:false,ptab:"ueb",active:true,rdraws:[],dsel:[],ddate:today(),names:{},draws:[],sess:null,sel:[],picking:false,admin:true,err:"",ln:"",lpw:"",nameTxt:"",pwTxt:"",rnTxt:null,aedit:null,asel:[],redit:null,raddSel:"",pedit:null,peName:"",pePw:"",apw:null,pwl:null,pot:{},paid:{},plan:{},rel:{},plF:"",plT:"",plA:"",online:{},onNow:0,cpOpen:false,cpOld:"",cpNew:"",cpNew2:""};
   var db=null,timer=null,ADMINP={id:"admin",name:"Fredde"},dbErr="";
   function allP(){return [ADMINP].concat(S.players)}
   try{S.sess=JSON.parse(localStorage.getItem("sess")||"null")}catch(e){}
@@ -1377,14 +1377,6 @@ function makeDb(){
         var h='<div class="card adminonly"><h2>Neue Runde</h2>'+(S.active?'<div class="nrwarn">⚠️ <b>'+esc(rname(S.round))+'</b> läuft noch. Sie wird beim Start der neuen Runde beendet und archiviert.</div>':"");
         return h+'<p class="msg">Name der neuen Runde:</p><div class="row"><input type="text" id="nrn" maxlength="50" placeholder="z. B. Dezember" value="'+esc(S.nrTxt)+'"></div><p class="msg" style="margin-top:12px">Startdatum (Spielbeginn / Tippabgabe bis):</p><div class="row"><select id="nrd" style="max-width:300px">'+(function(){var o="",d=new Date(nextSunday19()),nx=ymd(d);d.setDate(d.getDate()+7*8);for(var i=0;i<8+1+26;i++){var k=ymd(d),v=k+"T19:25";o+='<option value="'+v+'"'+(v===S.nrDate?" selected":"")+">"+fdate(k)+", 19:25 Uhr"+(k===nx?" (nächster Samstag)":k<nx?" (vergangen)":"")+"</option>";d.setDate(d.getDate()-7)}return o})()+'</select></div><div class="row" style="margin-top:12px"><button data-act="newround">Runde starten</button><button class="sec" data-act="newcancel">Abbrechen</button></div></div>';
       }
-      function oldForm(){
-        if(!S.oldOpen)return '<div class="card adminonly newrow"><button class="sec admbtn" data-act="oldopen">🕘 Alte Runde nachtragen</button></div>';
-        var sats=pastSats();if(sats.indexOf(S.oDate)<0)S.oDate=sats[0];
-        return '<div class="card adminonly"><h2>Alte Runde nachtragen</h2><p class="msg">Für Runden, die schon gelaufen sind. Die laufende Runde bleibt davon unberührt. Die Runde landet direkt im Archiv, ohne Pott und ohne Abrechnung (gilt als schon abgerechnet). Spieler und Ziehungen trägst du danach unter „Bearbeiten“ ein.</p>'
-          +'<p class="msg" style="margin-top:12px">Erste Ziehung der Runde (Samstag):</p><div class="row"><select id="ord" style="max-width:300px">'+sats.map(function(k){return '<option value="'+k+'"'+(k===S.oDate?" selected":"")+">"+fdate(k)+"</option>"}).join("")+'</select></div>'
-          +'<p class="msg" style="margin-top:12px">Name der Runde:</p><div class="row"><input type="text" id="orn" maxlength="50" placeholder="z. B. Oktober" value="'+esc(S.oTxt==null?nrName(S.oDate+"T19:25"):S.oTxt)+'"></div>'
-          +'<div class="row" style="margin-top:12px"><button data-act="oldcreate">Runde anlegen</button><button class="sec" data-act="oldcancel">Abbrechen</button></div></div>';
-      }
       // Einmal-Import alter Runden aus der Excel-Liste (Karte verschwindet nach dem Import)
       function impCard(){
         if(!S.loaded)return "";
@@ -1393,7 +1385,7 @@ function makeDb(){
           return '<div class="card adminonly"><h2>📥 '+esc(im.name)+' übernehmen</h2><p class="msg">'+im.p.length+' Spieler, '+im.d.length+' Ziehungen ('+sdShort(im.d[0][0])+' – '+sdShort(im.d[im.d.length-1][0])+').</p><div class="row"><button class="sec" data-act="impx" data-k="'+im.d[0][0]+'">Nur diese übernehmen</button></div></div>';
         }).join("");
       }
-      var newCard=impCard()+newForm()+oldForm(),startCard=newCard;
+      var newCard=impCard()+newForm(),startCard=newCard;
       var ov=overviewHtml(me)+'<div class="card"><h2>Ziehungen</h2>'+(S.lottoSrc&&S.lottoSrc.length?'<p class="msg" style="margin-top:-6px;font-size:.8rem">Unter dem Datum: wie viele Quellen (LOTTO Bayern, LOTTO Hessen, LOTTO.de) dieselben Zahlen melden, z. B. ✓ 3/3.</p>':"")+(isAdmin()&&S.active&&!S.ended?drawsListHtml(S.rdraws,true)+'<div class="row" style="margin-top:10px"><button class="sec" data-act="lottonow"'+(S.importing?" disabled":"")+'>'+(S.importing?"Frage Quellen ab …":"↻ Zahlen abrufen")+'</button></div>'+(function(){var sg=drawSugHtml(),mb=freeSaturdays().length?'<div class="row"><button class="sec admbtn" data-act="manopen">✎ Manuell eintragen</button></div>':"";return sg||mb?'<div class="admbox">'+sg+mb+"</div>":""})():drawsListHtml(S.rdraws,false)+(S.active&&!S.ended&&!pendingDraw()?'<div class="row" style="margin-top:10px;align-items:center"><button class="sec" data-act="pendcheck"'+(S.checking?" disabled":"")+'>'+(S.checking?"Frage Quellen ab …":"↻ Zahlen abrufen")+'</button>'+(!S.checking&&S.checkFlash&&Date.now()-S.checkFlash<4000?'<span class="chk ok">'+(S.checkAdded?"✓ Neue Zahlen übernommen":"✓ Abgefragt – keine neuen Zahlen")+"</span>":"")+'</div>':""))+"</div>"+gridHtml(false);
       function drawPage(){
         var tm=function(t){return t?new Date(t*1000).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+" Uhr":"–"};
@@ -1490,7 +1482,7 @@ function makeDb(){
     if(i==="tlr"){var k=+e.target.value,N=S.rdraws.length;S.tlCur=k>=N?null:k;var t=document.getElementById("ovtbl");if(t)t.innerHTML=curTable(S.tlCur==null?null:k);var l=document.getElementById("tlrL");if(l)l.textContent=tlLabel(S.rdraws,k);return}
     if(i==="tlra"&&S.arcVd){var vl=S.arcVd.draws||[],k2=+e.target.value;S.tlArc=k2>=vl.length?null:k2;var t2=document.getElementById("arctbl");if(t2)t2.innerHTML=arcTable(S.arcVd,S.tlArc==null?null:k2);var l2=document.getElementById("tlraL");if(l2)l2.textContent=tlLabel(vl,k2);return}
     if(i==="peMail")S.peMail=e.target.value;else if(i==="pePay")S.pePay=e.target.value;else if(i==="prNmail")S.prNmail=e.target.value;else if(i==="prMail")S.prMail=e.target.value;else if(i==="prPay")S.prPay=e.target.value;else if(i==="prName")S.prName=e.target.value;else if(i==="plA")S.plA=e.target.value;else if(i==="cpOld")S.cpOld=e.target.value;else if(i==="cpNew")S.cpNew=e.target.value;else if(i==="cpNew2")S.cpNew2=e.target.value;else if(i==="newPay")S.npPay=e.target.value;else if(i==="newMail")S.npMail=e.target.value;else if(i==="peName")S.peName=e.target.value;else if(i==="pePw")S.pePw=e.target.value;else if(i==="newName")S.nameTxt=e.target.value;else if(i==="newPw")S.pwTxt=e.target.value;
-    else if(i==="orn"){S.oTxt=e.target.value;S.oAuto=false}else if(i==="ln")S.ln=e.target.value;else if(i==="lpw")S.lpw=e.target.value;else if(i==="rn")S.rnTxt=e.target.value;else if(i==="nrn"){S.nrTxt=e.target.value;S.nrAuto=false}else if(i==="nrd"){S.nrDate=e.target.value;if(S.nrAuto||!String(S.nrTxt||"").trim()){S.nrTxt=nrName(S.nrDate);S.nrAuto=true;var ne=document.getElementById("nrn");if(ne)ne.value=S.nrTxt}}else if(i==="er")S.erTxt=e.target.value;else if(i==="dl")S.dlTxt=e.target.value;else if(i==="ddate"){S.ddate=e.target.value;var cb=document.querySelector('[data-act="dconfirm"]');if(cb)cb.disabled=!(S.dsel.length===DRAW&&S.ddate)}
+    else if(i==="ln")S.ln=e.target.value;else if(i==="lpw")S.lpw=e.target.value;else if(i==="rn")S.rnTxt=e.target.value;else if(i==="nrn"){S.nrTxt=e.target.value;S.nrAuto=false}else if(i==="nrd"){S.nrDate=e.target.value;if(S.nrAuto||!String(S.nrTxt||"").trim()){S.nrTxt=nrName(S.nrDate);S.nrAuto=true;var ne=document.getElementById("nrn");if(ne)ne.value=S.nrTxt}}else if(i==="er")S.erTxt=e.target.value;else if(i==="dl")S.dlTxt=e.target.value;else if(i==="ddate"){S.ddate=e.target.value;var cb=document.querySelector('[data-act="dconfirm"]');if(cb)cb.disabled=!(S.dsel.length===DRAW&&S.ddate)}
   });
   document.addEventListener("keydown",function(e){
     if(e.key==="Enter"&&(e.target.id==="ln"||e.target.id==="lpw")){var b=document.querySelector('[data-act="login"]');if(b)b.click()}
@@ -1516,7 +1508,6 @@ function makeDb(){
     if(e.target.id==="prNotify"){S.prNotify=e.target.checked;return}
     if(e.target.id==="newNotify"){S.npNotify=e.target.checked;return}
     if(e.target.id==="newAdm"){S.npAdm=e.target.checked;return}
-    if(e.target.id==="ord"){S.oDate=e.target.value;if(S.oTxt==null||S.oAuto){S.oTxt=nrName(S.oDate+"T19:25");S.oAuto=true}try{e.target.blur()}catch(x){}render(true);return}
     if(e.target.id==="aod"){S.aoDate=e.target.value;try{e.target.blur()}catch(x){}render(true);return}
     if(e.target.id==="abrSel"){S.abrRound=e.target.value==="cur"?null:+e.target.value;try{e.target.blur()}catch(x){}render(true);return}
     if(e.target.id==="admMode2"){S.asPlayer=!e.target.checked;try{sessionStorage.setItem("asPlayer",S.asPlayer?"1":"")}catch(x){}if(S.asPlayer&&["runde","spieler","runden","abr","bilanz"].indexOf(S.tab)>-1)S.tab="start";render(true);return}
@@ -1838,10 +1829,6 @@ function makeDb(){
       }).catch(fail);
     }else if(a==="newopen"){
       S.newOpen=true;S.nrDate=toInput(nextSunday19());S.nrTxt=nrName(S.nrDate);S.nrAuto=true;render();
-    }else if(a==="oldopen"){
-      S.oldOpen=true;S.oDate=pastSats()[0];S.oTxt=null;S.oAuto=true;render();
-    }else if(a==="oldcancel"){
-      S.oldOpen=false;render();
     }else if(a==="impx"||a==="impall"){
       if(!isAdmin()||S.busy)return;
       var pend=impPending(),list=a==="impall"?pend:pend.filter(function(x){return x.d[0][0]===b.dataset.k});if(!list.length)return;
@@ -1864,16 +1851,6 @@ function makeDb(){
           .then(function(){return db.doc("config/names").set({m:Object.assign({},S.names,nmA)})})
           .then(function(){render();return note("Übernommen: "+done.join("; ")+".")});
       }).catch(fail).then(function(){S.busy=false});
-    }else if(a==="oldcreate"){
-      if(!isAdmin()||S.busy)return;
-      var od=S.oDate||pastSats()[0],on=String(S.oTxt==null?nrName(od+"T19:25"):S.oTxt).trim();
-      if(!on){note("Bitte einen Namen für die Runde eingeben.");return}
-      var onr=Math.max.apply(null,[S.round].concat(S.draws.map(function(d){return d.round})))+1,oq=od.split("-");
-      S.busy=true;
-      db.doc("draws/r"+onr).set({round:onr,numbers:[],draws:[],results:[],at:Date.now(),deadline:new Date(+oq[0],+oq[1]-1,+oq[2],19,25).getTime(),sk:od,old:true})
-        .then(function(){return setNames(onr,on)})
-        .then(function(){S.oldOpen=false;S.oTxt=null;S.editRound=onr;S.erTxt=on;S.aoR=onr;S.aosel=[];S.aoDate="";render();return note(on+" wurde im Archiv angelegt. Trag jetzt darunter die Ziehungen und die Spieler mit ihren Zahlen ein.")})
-        .catch(fail).then(function(){S.busy=false});
     }else if(a==="aoopen"){S.aoR=+b.dataset.r;S.aosel=[];S.aoDate="";render();
     }else if(a==="aoclose"){S.aoR=null;S.aosel=[];render();
     }else if(a==="aonum"){var an=+b.dataset.n,aj=S.aosel.indexOf(an);if(aj>-1)S.aosel.splice(aj,1);else if(S.aosel.length<DRAW)S.aosel.push(an);render();
