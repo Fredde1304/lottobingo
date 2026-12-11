@@ -368,6 +368,13 @@ select:focus,input[type=text]:focus,input[type=password]:focus{outline:none;bord
 .ovt td.nm .ost .sdot{width:7px !important;height:7px !important;margin:0 !important}
 .ovt td.nm .nmt{font-weight:700;display:block !important}
 @media (max-width:480px){:root{--ball:clamp(1.25rem,calc((100vw - 152px) / 10),2.1rem);--ballfs:clamp(.76rem,calc((100vw - 152px) / 28),.95rem);--ballr:7px}}
+
+/* Ziehungen: feste Spalten, damit Datum und Zahlen immer exakt untereinander stehen */
+.drow{grid-template-columns:2.3rem 6rem minmax(0,1fr) auto !important}
+.drow .dn{font-size:1.3rem;white-space:nowrap}
+.drow .dd{width:auto !important;padding-left:6px !important;box-sizing:border-box;overflow:hidden}
+.drow .nums{margin-left:4px !important}
+.aodr .drow{grid-template-columns:2rem minmax(0,1fr) auto !important}
 </style>
 </head>
 <body>
