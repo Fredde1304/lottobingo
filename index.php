@@ -123,7 +123,9 @@ body.modalopen{overflow:hidden}
 button.rbtn{width:40px;height:40px;padding:0;border-radius:999px;background:var(--acc);color:var(--acc-tx);display:inline-flex;align-items:center;justify-content:center;margin-left:6px;box-shadow:0 4px 12px rgba(36,87,214,.3)}
 button.rbtn.spin svg{animation:spin .8s linear infinite}button.rbtn:disabled{opacity:.8}
 .chk{font-size:.85rem;font-weight:600}.pst{display:inline-block;font-size:.78rem;margin-top:2px}.chk.run{color:var(--acc)}.chk.ok{color:var(--ok)}
-.drow.pend.flash{animation:pflash 1.2s ease-out}@keyframes pflash{0%{box-shadow:0 0 0 0 rgba(36,87,214,.5)}100%{box-shadow:0 0 0 12px rgba(36,87,214,0)}}.drow.pend .dn{opacity:.55}.drow.pend{background:repeating-linear-gradient(135deg,transparent 0 8px,rgba(36,87,214,.05) 8px 16px);border-radius:8px}
+.drow.pend.flash{animation:pflash 1.2s ease-out}@keyframes pflash{0%{box-shadow:0 0 0 0 rgba(36,87,214,.5)}100%{box-shadow:0 0 0 12px rgba(36,87,214,0)}}.aodr .drow{grid-template-columns:1.3rem auto minmax(0,1fr) auto !important}.aodr .drow .dd{padding-left:2px !important;width:auto !important}.aodr .drow .nums{margin-left:6px !important;flex-wrap:nowrap}.aodr .drow .nums b{flex-basis:1.4rem !important;width:1.4rem !important;height:1.4rem;font-size:.72rem}
+.rl .pl{flex-wrap:wrap}
+.drow.pend .dn{opacity:.55}.drow.pend{background:repeating-linear-gradient(135deg,transparent 0 8px,rgba(36,87,214,.05) 8px 16px);border-radius:8px}
 .ovt tr.g1 td,.pt tr.g1 td{background:#f3d56b;color:#3b2a00}
 .ovt tr.g2 td,.pt tr.g2 td{background:#d5dbe1;color:#1f2937}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ovt tr.g1 td,:root:not([data-theme="light"]) .pt tr.g1 td{background:#8a6a12;color:#fff}:root:not([data-theme="light"]) .ovt tr.g2 td,:root:not([data-theme="light"]) .pt tr.g2 td{background:#4b5563;color:#fff}}
@@ -422,7 +424,7 @@ function makeDb(){
 <script>
 (function(){
   var PICK=10, MAX=49, DRAW=6, ADMIN="fredde", HASH="9e94eecac93dbbd7dff7af2ccc539c4dfa6b4678d4387917e2be18aa52e6328c";
-  var S={players:[],loaded:false,tips:{},round:1,deadline:null,drawn:[],view:null,tab:"start",choosing:false,dlTxt:"",newOpen:false,nrDate:"",editRound:null,erTxt:"",nrTxt:"",ended:false,ptab:"ueb",active:true,rdraws:[],dsel:[],ddate:today(),names:{},draws:[],sess:null,sel:[],picking:false,admin:true,err:"",ln:"",lpw:"",nameTxt:"",pwTxt:"",rnTxt:null,aedit:null,asel:[],redit:null,raddSel:"",pedit:null,peName:"",pePw:"",apw:null,pwl:null,pot:{},paid:{},plan:{},rel:{},plF:"",plT:"",plA:"",online:{},onNow:0,cpOpen:false,cpOld:"",cpNew:"",cpNew2:""};
+  var S={aoR:null,aosel:[],aoDate:"",oldOpen:false,oTxt:null,oDate:"",players:[],loaded:false,tips:{},round:1,deadline:null,drawn:[],view:null,tab:"start",choosing:false,dlTxt:"",newOpen:false,nrDate:"",editRound:null,erTxt:"",nrTxt:"",ended:false,ptab:"ueb",active:true,rdraws:[],dsel:[],ddate:today(),names:{},draws:[],sess:null,sel:[],picking:false,admin:true,err:"",ln:"",lpw:"",nameTxt:"",pwTxt:"",rnTxt:null,aedit:null,asel:[],redit:null,raddSel:"",pedit:null,peName:"",pePw:"",apw:null,pwl:null,pot:{},paid:{},plan:{},rel:{},plF:"",plT:"",plA:"",online:{},onNow:0,cpOpen:false,cpOld:"",cpNew:"",cpNew2:""};
   var db=null,timer=null,ADMINP={id:"admin",name:"Fredde"},dbErr="";
   function allP(){return [ADMINP].concat(S.players)}
   try{S.sess=JSON.parse(localStorage.getItem("sess")||"null")}catch(e){}
@@ -443,7 +445,7 @@ function makeDb(){
     S.draws.forEach(function(d){
       if(d.round===S.round||!d.results)return;
       d.results.forEach(function(x){
-        if((x.id===id||(!x.id&&nm&&x.name&&x.name.trim().toLowerCase()===nm))&&okN(x.numbers)&&(!best||d.round>best.r))best={r:d.round,n:x.numbers};
+        if((x.id===id||(!x.id&&nm&&x.name&&x.name.trim().toLowerCase()===nm))&&okN(x.numbers)&&(!best||rsort(d,best.d)<0))best={d:d,n:x.numbers};
       });
     });
     return best?best.n:null;
@@ -576,6 +578,10 @@ function makeDb(){
     });
     return h;
   }
+  // Runden zeitlich sortieren (nachgetragene alte Runden landen an der richtigen Stelle)
+  function rkey(d){var ds=(d.draws||[]).map(function(x){return x.date}).filter(Boolean).sort();return ds[0]||d.sk||(d.deadline?ymd(new Date(d.deadline)):(d.at?ymd(new Date(d.at)):""))}
+  function rsort(a,b){var x=rkey(a),y=rkey(b);return x<y?1:x>y?-1:b.round-a.round}
+  function pastSats(){var o=[],d=new Date();d.setHours(12,0,0,0);while(d.getDay()!==6)d.setDate(d.getDate()-1);for(var i=0;i<156;i++){o.push(ymd(d));d.setDate(d.getDate()-7)}return o}
   function rdoc(r){return S.draws.filter(function(d){return d.round===r})[0]||null}
   function pickGrid(act){var h='<p class="msg">Wähle '+PICK+" Zahlen ("+S.asel.length+"/"+PICK+').</p><div class="grid">';for(var i=1;i<=MAX;i++)h+='<button data-act="'+act+'" data-n="'+i+'" class="'+(S.asel.indexOf(i)>-1?"on":"")+'">'+i+"</button>";return h+"</div>"}
   function curPlayersHtml(){
@@ -585,8 +591,24 @@ function makeDb(){
     });
     return h;
   }
+  function pastDrawsHtml(r){
+    var d=rdoc(r);if(!d)return "";
+    var bin='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M9 3h6l1 2h4v2H4V5h4l1-2zm-3 6h12l-1 12H7L6 9zm4 2v8h2v-8h-2zm4 0v8h2v-8h-2z"/></svg>';
+    var dl=(d.draws||[]).map(function(x,i){return{x:x,i:i}}).sort(function(a,b){return (a.x.date||"")<(b.x.date||"")?-1:1});
+    var h='<p class="msg" style="margin-top:12px"><b>Ziehungen</b></p><div class="aodr">';
+    if(!dl.length)h+='<p class="msg">Noch keine Ziehung eingetragen.</p>';
+    dl.forEach(function(o,k){h+='<div class="drow"><div class="dn">'+(k+1)+'.</div><div class="dd">'+(o.x.date?sdShort(o.x.date):"–")+"</div>"+nums(o.x.numbers)+'<button class="trash admtrash" data-act="aodel" data-r="'+r+'" data-i="'+o.i+'" title="Ziehung löschen" aria-label="Ziehung löschen">'+bin+"</button></div>"});
+    h+="</div>";
+    if(S.aoR!==r)return h+'<div class="row" style="margin-top:8px"><button class="sec" data-act="aoopen" data-r="'+r+'">➕ Ziehung eintragen</button></div>';
+    var used={};(d.draws||[]).forEach(function(x){if(x.date)used[x.date]=1});
+    var sats=pastSats().filter(function(k){return !used[k]});
+    if(sats.indexOf(S.aoDate)<0){var last=dl.length?dl[dl.length-1].x.date:null,st=last||d.sk||"";S.aoDate=sats.filter(function(k){return last?k>st:k>=st}).pop()||sats[0]||""}
+    h+='<div class="card" style="margin:8px 0 0"><p class="msg">Datum der Ziehung (Samstag):</p><div class="row"><select id="aod" style="max-width:260px">'+sats.map(function(k){return '<option value="'+k+'"'+(k===S.aoDate?" selected":"")+">"+fdate(k)+"</option>"}).join("")+'</select></div><p class="msg" style="margin-top:12px">Wähle genau '+DRAW+" Zahlen ("+S.aosel.length+"/"+DRAW+').</p><div class="grid">';
+    for(var i=1;i<=MAX;i++)h+='<button data-act="aonum" data-n="'+i+'" class="'+(S.aosel.indexOf(i)>-1?"on":"")+'">'+i+"</button>";
+    return h+'</div><div class="row stickybar"><button data-act="aoadd" data-r="'+r+'"'+(S.aosel.length===DRAW&&S.aoDate?"":" disabled")+'>Ziehung speichern</button><button class="sec" data-act="aoclose">Schließen</button></div></div>';
+  }
   function pastPlayersHtml(r){
-    var d=rdoc(r),h='<p class="msg" style="margin-top:12px"><b>Zahlen der Mitspieler</b></p>';
+    var d=rdoc(r),h=pastDrawsHtml(r)+'<p class="msg" style="margin-top:12px"><b>Zahlen der Mitspieler</b></p>';
     if(!d)return h+'<p class="msg">Für diese Runde sind keine Daten gespeichert.</p>';
     var E=S.redit&&S.redit.r===r?S.redit:null;
     function ed(){return '<div class="card" style="margin:8px 0 0">'+pickGrid("rnum")+'<div class="row stickybar"><button data-act="rsave"'+(S.asel.length===PICK?"":" disabled")+'>Speichern</button><button class="sec" data-act="rclr">Auswahl leeren</button><button class="sec" data-act="rclose">Schließen</button></div></div>'}
@@ -619,12 +641,12 @@ function makeDb(){
       var np=allP().filter(function(p){return joined(p.id)}),pc=potCalc(np.map(function(p){return{id:p.id,name:p.name,numbers:tipOf(p.id).numbers}}),S.rdraws.length,S.drawn);
       h+='<div class="rlg">Laufende Runde</div>'+tile(S.round,rname(S.round),S.ended?'<span class="abrst done">Beendet</span>':'<span class="abrst live">● Läuft</span>',[span(S.rdraws),S.rdraws.length+" Ziehung"+(S.rdraws.length===1?"":"en"),np.length+" Spieler",S.rdraws.length?"Pott "+eur(pc.pot):""],'<button class="sec sm" data-act="editround" data-r="'+S.round+'">✎ Bearbeiten</button>');
     }
-    var arc=S.draws.filter(function(d){return d.round!==S.round}).sort(function(a,b){return b.round-a.round});
+    var arc=S.draws.filter(function(d){return d.round!==S.round}).sort(rsort);
     if(arc.length)h+='<div class="rlg">Abgeschlossen · '+arc.length+"</div>";
     arc.forEach(function(d){
       var n=d.draws?d.draws.length:0,pc=potCalc(d.results,n||(d.numbers&&d.numbers.length?1:0),d.numbers);
-      h+=tile(d.round,rname(d.round),"",[span(d.draws),n+" Ziehung"+(n===1?"":"en"),d.results.length+" Spieler",n?"Pott "+eur(pc.pot):""],
-        '<button class="sec sm" data-act="viewround" data-r="'+d.round+'">👁 Ansehen</button><button class="sec sm" data-act="editround" data-r="'+d.round+'">✎ Bearbeiten</button><button class="sec sm" data-act="reactivate" data-r="'+d.round+'">↺ Wieder aktivieren</button>');
+      h+=tile(d.round,rname(d.round),"",[span(d.draws),n+" Ziehung"+(n===1?"":"en"),d.results.length+" Spieler",d.old?"nachgetragen, ohne Pott":n?"Pott "+eur(pc.pot):""],
+        '<button class="sec sm" data-act="viewround" data-r="'+d.round+'">👁 Ansehen</button><button class="sec sm" data-act="editround" data-r="'+d.round+'">✎ Bearbeiten</button>'+(d.old?"":'<button class="sec sm" data-act="reactivate" data-r="'+d.round+'">↺ Wieder aktivieren</button>'));
     });
     if(!S.active&&!arc.length)h+='<p class="msg">Noch keine Runden.</p>';
     return h+"</div>";
@@ -1028,7 +1050,7 @@ function makeDb(){
   }
   // ---------- Archiv: alle abgeschlossenen Runden auf einen Blick ----------
   function archiveHtml(){
-    var list=S.draws.filter(function(d){return !(S.active&&d.round===S.round)}).sort(function(a,b){return b.round-a.round});
+    var list=S.draws.filter(function(d){return !(S.active&&d.round===S.round)}).sort(rsort);
     if(!list.length)return '<div class="card"><h2>Archiv</h2><p class="msg">Noch keine abgeschlossenen Runden.</p></div>';
     var h='<div class="card" style="padding:12px 16px"><h2 style="margin:0">Archiv</h2><p class="msg" style="margin:6px 0 0">'+list.length+" abgeschlossene Runde"+(list.length===1?"":"n")+" · zum Ansehen antippen</p></div>";
     list.forEach(function(d){
@@ -1037,7 +1059,7 @@ function makeDb(){
       var P=potCalc(d.results,nD,d.numbers),g1=P.rows.filter(function(r){return r.place===1}),g2=P.rows.filter(function(r){return r.place===2});
       var nm=function(rs){return rs.map(function(r){return esc(r.name)+' <span class="msg">('+r.hits+")</span>"}).join(", ")};
       h+='<button class="archcard" data-act="viewarch" data-r="'+d.round+'"><div class="ach"><b>'+esc(rname(d.round))+'</b><span class="achev">›</span></div>'
-        +'<div class="acm">'+(first?first+(last&&last!==first?" – "+last:"")+" · ":"")+nD+" Ziehung"+(nD===1?"":"en")+" · "+d.results.length+" Spieler · Pott "+eur(P.pot)+"</div>"
+        +'<div class="acm">'+(first?first+(last&&last!==first?" – "+last:"")+" · ":"")+nD+" Ziehung"+(nD===1?"":"en")+" · "+d.results.length+" Spieler"+(d.old?"":" · Pott "+eur(P.pot))+"</div>"
         +(g1.length&&g1[0].hits>0?'<div class="acw"><span class="medal g">1</span>'+nm(g1)+"</div>":"")
         +(g2.length&&g2[0].hits>0?'<div class="acw"><span class="medal s">2</span>'+nm(g2)+"</div>":"")
         +"</button>";
@@ -1047,7 +1069,7 @@ function makeDb(){
   // Meine Zahlen: Ergebnisse aus früheren Runden
   function myHistoryHtml(me){
     if(!me)return "";var low=me.name.trim().toLowerCase();
-    var list=S.draws.filter(function(d){return !(S.active&&d.round===S.round)}).sort(function(a,b){return b.round-a.round});
+    var list=S.draws.filter(function(d){return !(S.active&&d.round===S.round)}).sort(rsort);
     var rows=[];
     list.forEach(function(d){
       var x=d.results.filter(function(r){return r.id===me.id||(!r.id&&r.name&&r.name.trim().toLowerCase()===low)})[0];if(!x)return;
@@ -1059,7 +1081,7 @@ function makeDb(){
     rows.forEach(function(o){
       h+='<div class="hist"><div class="hh"><b>'+esc(rname(o.d.round))+'</b><span class="hcnt'+(o.pl===1?" g":o.pl===2?" s":"")+'">'+(o.pl===1?"🥇 ":o.pl===2?"🥈 ":"")+o.h+" Treffer</span></div>"
         +nums(o.x.numbers.slice().sort(function(a,b){return a-b}),o.d.numbers)
-        +'<div class="msg" style="margin-top:4px">Bilanz: <span class="'+(o.net>0?"pos":o.net<0?"neg":"")+'">'+(o.net>0?"+":"")+eur(o.net)+"</span></div></div>";
+        +(o.d.old?"":'<div class="msg" style="margin-top:4px">Bilanz: <span class="'+(o.net>0?"pos":o.net<0?"neg":"")+'">'+(o.net>0?"+":"")+eur(o.net)+"</span></div>")+"</div>";
     });
     return h+"</div>";
   }
@@ -1118,7 +1140,7 @@ function makeDb(){
     var vd=null;
     if(S.view!=null&&S.view!==S.round){vd=S.draws.filter(function(d){return d.round===S.view})[0]||null;if(!vd&&S.loaded&&S.draws.length)S.view=null}
     var opts='<option value="cur">'+(S.active?esc(rname(S.round))+(S.ended?"":" (aktuell)"):"Keine laufende Runde")+"</option>";
-    S.draws.filter(function(d){return d.round!==S.round}).sort(function(a,b){return b.round-a.round}).forEach(function(d){opts+='<option value="'+d.round+'"'+(vd&&vd.round===d.round?" selected":"")+">"+esc(rname(d.round))+"</option>"});
+    S.draws.filter(function(d){return d.round!==S.round}).sort(rsort).forEach(function(d){opts+='<option value="'+d.round+'"'+(vd&&vd.round===d.round?" selected":"")+">"+esc(rname(d.round))+"</option>"});
     sub.innerHTML="";
     var HB='<span id="hdrR"><button class="hamb'+(S.menuOpen?" on":"")+'" data-act="menu" aria-label="Menü" aria-expanded="'+(S.menuOpen?"true":"false")+'"><span></span><span></span><span></span></button>'+(S.menuOpen?(function(){var an=S.menuAnim?(S.menuAnim=false," anim"):"",pm=profMe();
       return '<div class="drawer-bg'+an+'"></div><nav class="drawer'+an+'" aria-label="Menü"><div class="dhead"><img src="logo.svg?v=3" alt="" width="44" height="44"><div><b>Lotto-Bingo</b><br><span class="msg">'+(pm?"Hallo "+esc(pm.name):"")+'</span></div><button class="dclose" data-act="menu" aria-label="Menü schließen">✕</button></div>'
@@ -1138,9 +1160,9 @@ function makeDb(){
     var h0='<div class="top" style="display:block"><div class="hrow">'+HB+'<span class="hello">Hallo <b>'+(me?esc(me.name):realAdmin()?esc(ADMINP.name):"…")+'</b> 👋'+gs.replace(/<div.*$/,"")+"</span></div>"+(gs.indexOf("<div")>-1?gs.slice(gs.indexOf("<div")):"")+"</div>",h=h0;
     if(vd){
       var r=vd.results.slice().sort(function(a,b){return hits(b.numbers,vd.numbers)-hits(a.numbers,vd.numbers)||String(a.name).localeCompare(String(b.name),"de")});
-      var VT=S.vtab==="pott"?"pott":"ueb";
+      var VT=S.vtab==="pott"&&!vd.old?"pott":"ueb";
       h+='<div class="archbar"><div class="ai">🔒</div><div class="at"><b>Beendete Runde</b><br><b style="font-weight:600;opacity:.9">'+esc(rname(vd.round))+'</b></div><button data-act="vback">'+(S.fromArch?"← Archiv":"Zur aktuellen Runde")+'</button></div>';
-      h+='<div class="tabs">'+[["ueb","Übersicht"],["pott","Pott"]].map(function(t){return '<button class="'+(VT===t[0]?"":"sec")+'" data-act="vtab" data-t="'+t[0]+'">'+t[1]+"</button>"}).join("")+'</div>';
+      if(!vd.old)h+='<div class="tabs">'+[["ueb","Übersicht"],["pott","Pott"]].map(function(t){return '<button class="'+(VT===t[0]?"":"sec")+'" data-act="vtab" data-t="'+t[0]+'">'+t[1]+"</button>"}).join("")+'</div>';
       var vdraws=vd.draws&&vd.draws.length?vd.draws:(vd.numbers.length?[{date:null,numbers:vd.numbers}]:[]);
       if(VT==="pott"){h+=potHtml(vd.round,vd.results,vdraws.length,vd.numbers,true,"view")}
       else{
@@ -1162,7 +1184,15 @@ function makeDb(){
         var h='<div class="card adminonly"><h2>Neue Runde</h2>'+(S.active?'<div class="nrwarn">⚠️ <b>'+esc(rname(S.round))+'</b> läuft noch. Sie wird beim Start der neuen Runde beendet und archiviert.</div>':"");
         return h+'<p class="msg">Name der neuen Runde:</p><div class="row"><input type="text" id="nrn" maxlength="50" placeholder="z. B. Dezember" value="'+esc(S.nrTxt)+'"></div><p class="msg" style="margin-top:12px">Startdatum (Spielbeginn / Tippabgabe bis):</p><div class="row"><select id="nrd" style="max-width:300px">'+(function(){var o="",d=new Date(nextSunday19()),nx=ymd(d);d.setDate(d.getDate()+7*8);for(var i=0;i<8+1+26;i++){var k=ymd(d),v=k+"T19:25";o+='<option value="'+v+'"'+(v===S.nrDate?" selected":"")+">"+fdate(k)+", 19:25 Uhr"+(k===nx?" (nächster Samstag)":k<nx?" (vergangen)":"")+"</option>";d.setDate(d.getDate()-7)}return o})()+'</select></div><div class="row" style="margin-top:12px"><button data-act="newround">Runde starten</button><button class="sec" data-act="newcancel">Abbrechen</button></div></div>';
       }
-      var newCard=newForm(),startCard=newCard;
+      function oldForm(){
+        if(!S.oldOpen)return '<div class="card adminonly newrow"><button class="sec admbtn" data-act="oldopen">🕘 Alte Runde nachtragen</button></div>';
+        var sats=pastSats();if(sats.indexOf(S.oDate)<0)S.oDate=sats[0];
+        return '<div class="card adminonly"><h2>Alte Runde nachtragen</h2><p class="msg">Für Runden, die schon gelaufen sind. Die laufende Runde bleibt davon unberührt. Die Runde landet direkt im Archiv, ohne Pott und ohne Abrechnung (gilt als schon abgerechnet). Spieler und Ziehungen trägst du danach unter „Bearbeiten“ ein.</p>'
+          +'<p class="msg" style="margin-top:12px">Erste Ziehung der Runde (Samstag):</p><div class="row"><select id="ord" style="max-width:300px">'+sats.map(function(k){return '<option value="'+k+'"'+(k===S.oDate?" selected":"")+">"+fdate(k)+"</option>"}).join("")+'</select></div>'
+          +'<p class="msg" style="margin-top:12px">Name der Runde:</p><div class="row"><input type="text" id="orn" maxlength="50" placeholder="z. B. Oktober" value="'+esc(S.oTxt==null?nrName(S.oDate+"T19:25"):S.oTxt)+'"></div>'
+          +'<div class="row" style="margin-top:12px"><button data-act="oldcreate">Runde anlegen</button><button class="sec" data-act="oldcancel">Abbrechen</button></div></div>';
+      }
+      var newCard=newForm()+oldForm(),startCard=newCard;
       var ov=overviewHtml(me)+'<div class="card"><h2>Ziehungen</h2>'+(S.lottoSrc&&S.lottoSrc.length?'<p class="msg" style="margin-top:-6px;font-size:.8rem">Unter dem Datum: wie viele Quellen (LOTTO Bayern, LOTTO Hessen, LOTTO.de) dieselben Zahlen melden, z. B. ✓ 3/3.</p>':"")+(isAdmin()&&S.active&&!S.ended?drawsListHtml(S.rdraws,true)+'<div class="row" style="margin-top:10px"><button class="sec" data-act="lottonow"'+(S.importing?" disabled":"")+'>'+(S.importing?"Frage Quellen ab …":"↻ Zahlen abrufen")+'</button></div>'+(function(){var sg=drawSugHtml(),mb=freeSaturdays().length?'<div class="row"><button class="sec admbtn" data-act="manopen">✎ Manuell eintragen</button></div>':"";return sg||mb?'<div class="admbox">'+sg+mb+"</div>":""})():drawsListHtml(S.rdraws,false)+(S.active&&!S.ended&&!pendingDraw()?'<div class="row" style="margin-top:10px;align-items:center"><button class="sec" data-act="pendcheck"'+(S.checking?" disabled":"")+'>'+(S.checking?"Frage Quellen ab …":"↻ Zahlen abrufen")+'</button>'+(!S.checking&&S.checkFlash&&Date.now()-S.checkFlash<4000?'<span class="chk ok">'+(S.checkAdded?"✓ Neue Zahlen übernommen":"✓ Abgefragt – keine neuen Zahlen")+"</span>":"")+'</div>':""))+"</div>"+gridHtml(false);
       function drawPage(){
         var tm=function(t){return t?new Date(t*1000).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+" Uhr":"–"};
@@ -1198,7 +1228,7 @@ function makeDb(){
         else if(T==="einst"){h+=settingsHtml()}
         else if(T==="abr"){
           // Rundenauswahl für die Abrechnung: aktuelle oder abgeschlossene Runde
-          var arcs=S.draws.filter(function(d){return d.round!==S.round||!S.active}).sort(function(a,b){return b.round-a.round});
+          var arcs=S.draws.filter(function(d){return (d.round!==S.round||!S.active)&&!d.old}).sort(rsort);
           if(S.abrRound!=null&&!arcs.some(function(d){return d.round===S.abrRound}))S.abrRound=null;
           var ao=(S.active?'<option value="cur"'+(S.abrRound==null?" selected":"")+">"+esc(rname(S.round))+" (aktuell)</option>":"")+arcs.map(function(d){return '<option value="'+d.round+'"'+(S.abrRound===d.round?" selected":"")+">"+esc(rname(d.round))+"</option>"}).join("");
           if(!S.active&&S.abrRound==null&&arcs.length)S.abrRound=arcs[0].round;
@@ -1257,7 +1287,7 @@ function makeDb(){
     if(i==="tlr"){var k=+e.target.value,N=S.rdraws.length;S.tlCur=k>=N?null:k;var t=document.getElementById("ovtbl");if(t)t.innerHTML=curTable(S.tlCur==null?null:k);var l=document.getElementById("tlrL");if(l)l.textContent=tlLabel(S.rdraws,k);return}
     if(i==="tlra"&&S.arcVd){var vl=S.arcVd.draws||[],k2=+e.target.value;S.tlArc=k2>=vl.length?null:k2;var t2=document.getElementById("arctbl");if(t2)t2.innerHTML=arcTable(S.arcVd,S.tlArc==null?null:k2);var l2=document.getElementById("tlraL");if(l2)l2.textContent=tlLabel(vl,k2);return}
     if(i==="peMail")S.peMail=e.target.value;else if(i==="pePay")S.pePay=e.target.value;else if(i==="prNmail")S.prNmail=e.target.value;else if(i==="prMail")S.prMail=e.target.value;else if(i==="prPay")S.prPay=e.target.value;else if(i==="prName")S.prName=e.target.value;else if(i==="plA")S.plA=e.target.value;else if(i==="cpOld")S.cpOld=e.target.value;else if(i==="cpNew")S.cpNew=e.target.value;else if(i==="cpNew2")S.cpNew2=e.target.value;else if(i==="newPay")S.npPay=e.target.value;else if(i==="newMail")S.npMail=e.target.value;else if(i==="peName")S.peName=e.target.value;else if(i==="pePw")S.pePw=e.target.value;else if(i==="newName")S.nameTxt=e.target.value;else if(i==="newPw")S.pwTxt=e.target.value;
-    else if(i==="ln")S.ln=e.target.value;else if(i==="lpw")S.lpw=e.target.value;else if(i==="rn")S.rnTxt=e.target.value;else if(i==="nrn"){S.nrTxt=e.target.value;S.nrAuto=false}else if(i==="nrd"){S.nrDate=e.target.value;if(S.nrAuto||!String(S.nrTxt||"").trim()){S.nrTxt=nrName(S.nrDate);S.nrAuto=true;var ne=document.getElementById("nrn");if(ne)ne.value=S.nrTxt}}else if(i==="er")S.erTxt=e.target.value;else if(i==="dl")S.dlTxt=e.target.value;else if(i==="ddate"){S.ddate=e.target.value;var cb=document.querySelector('[data-act="dconfirm"]');if(cb)cb.disabled=!(S.dsel.length===DRAW&&S.ddate)}
+    else if(i==="orn"){S.oTxt=e.target.value;S.oAuto=false}else if(i==="ln")S.ln=e.target.value;else if(i==="lpw")S.lpw=e.target.value;else if(i==="rn")S.rnTxt=e.target.value;else if(i==="nrn"){S.nrTxt=e.target.value;S.nrAuto=false}else if(i==="nrd"){S.nrDate=e.target.value;if(S.nrAuto||!String(S.nrTxt||"").trim()){S.nrTxt=nrName(S.nrDate);S.nrAuto=true;var ne=document.getElementById("nrn");if(ne)ne.value=S.nrTxt}}else if(i==="er")S.erTxt=e.target.value;else if(i==="dl")S.dlTxt=e.target.value;else if(i==="ddate"){S.ddate=e.target.value;var cb=document.querySelector('[data-act="dconfirm"]');if(cb)cb.disabled=!(S.dsel.length===DRAW&&S.ddate)}
   });
   document.addEventListener("keydown",function(e){
     if(e.key==="Enter"&&(e.target.id==="ln"||e.target.id==="lpw")){var b=document.querySelector('[data-act="login"]');if(b)b.click()}
@@ -1283,6 +1313,8 @@ function makeDb(){
     if(e.target.id==="prNotify"){S.prNotify=e.target.checked;return}
     if(e.target.id==="newNotify"){S.npNotify=e.target.checked;return}
     if(e.target.id==="newAdm"){S.npAdm=e.target.checked;return}
+    if(e.target.id==="ord"){S.oDate=e.target.value;if(S.oTxt==null||S.oAuto){S.oTxt=nrName(S.oDate+"T19:25");S.oAuto=true}try{e.target.blur()}catch(x){}render(true);return}
+    if(e.target.id==="aod"){S.aoDate=e.target.value;try{e.target.blur()}catch(x){}render(true);return}
     if(e.target.id==="abrSel"){S.abrRound=e.target.value==="cur"?null:+e.target.value;try{e.target.blur()}catch(x){}render(true);return}
     if(e.target.id==="admMode2"){S.asPlayer=!e.target.checked;try{sessionStorage.setItem("asPlayer",S.asPlayer?"1":"")}catch(x){}if(S.asPlayer&&["runde","spieler","runden","abr"].indexOf(S.tab)>-1)S.tab="start";render(true);return}
     if(e.target.id==="admMode"){S.asPlayer=!e.target.checked;try{sessionStorage.setItem("asPlayer",S.asPlayer?"1":"")}catch(x){}S.pedit=null;S.aedit=null;S.redit=null;render();return}
@@ -1298,7 +1330,7 @@ function makeDb(){
     if(typing()){try{document.activeElement.blur()}catch(x){}}
     var a=b.dataset.act,id=b.dataset.id,me=S.sess?(S.sess.role==="player"?S.sess.id:"admin"):null;
     if(a==="reload"){location.reload();return}
-    if(a==="abrnav"){var ar2=S.draws.filter(function(d){return d.round!==S.round||!S.active}).sort(function(x,y){return y.round-x.round}).map(function(d){return d.round}),al2=(S.active?[null]:[]).concat(ar2),ni=+b.dataset.i;if(ni>=0&&ni<al2.length){S.abrRound=al2[ni];render(true);try{window.scrollTo(0,0)}catch(x){}}return}
+    if(a==="abrnav"){var ar2=S.draws.filter(function(d){return (d.round!==S.round||!S.active)&&!d.old}).sort(rsort).map(function(d){return d.round}),al2=(S.active?[null]:[]).concat(ar2),ni=+b.dataset.i;if(ni>=0&&ni<al2.length){S.abrRound=al2[ni];render(true);try{window.scrollTo(0,0)}catch(x){}}return}
     if(a==="admtab"){if(!realAdmin())return;S.asPlayer=false;try{sessionStorage.setItem("asPlayer","")}catch(x){}S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.pushOpen=false;S.view=null;S.tab=b.dataset.t;if(S.tab==="spieler"){loadPw();loadPushList()}render(true);try{window.scrollTo(0,0)}catch(x){}return}
     if(a==="goarch"){S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.pushOpen=false;S.view=null;S.tab="arch";S.ptab="arch";render(true);try{window.scrollTo(0,0)}catch(x){}return}
     if(a==="gopush"){S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.pushOpen=true;pushRefresh();render(true);try{window.scrollTo(0,0)}catch(x){}return}
@@ -1602,6 +1634,35 @@ function makeDb(){
       }).catch(fail);
     }else if(a==="newopen"){
       S.newOpen=true;S.nrDate=toInput(nextSunday19());S.nrTxt=nrName(S.nrDate);S.nrAuto=true;render();
+    }else if(a==="oldopen"){
+      S.oldOpen=true;S.oDate=pastSats()[0];S.oTxt=null;S.oAuto=true;render();
+    }else if(a==="oldcancel"){
+      S.oldOpen=false;render();
+    }else if(a==="oldcreate"){
+      if(!isAdmin()||S.busy)return;
+      var od=S.oDate||pastSats()[0],on=String(S.oTxt==null?nrName(od+"T19:25"):S.oTxt).trim();
+      if(!on){note("Bitte einen Namen für die Runde eingeben.");return}
+      var onr=Math.max.apply(null,[S.round].concat(S.draws.map(function(d){return d.round})))+1,oq=od.split("-");
+      S.busy=true;
+      db.doc("draws/r"+onr).set({round:onr,numbers:[],draws:[],results:[],at:Date.now(),deadline:new Date(+oq[0],+oq[1]-1,+oq[2],19,25).getTime(),sk:od,old:true})
+        .then(function(){return setNames(onr,on)})
+        .then(function(){S.oldOpen=false;S.oTxt=null;S.editRound=onr;S.erTxt=on;S.aoR=onr;S.aosel=[];S.aoDate="";render();return note(on+" wurde im Archiv angelegt. Trag jetzt darunter die Ziehungen und die Spieler mit ihren Zahlen ein.")})
+        .catch(fail).then(function(){S.busy=false});
+    }else if(a==="aoopen"){S.aoR=+b.dataset.r;S.aosel=[];S.aoDate="";render();
+    }else if(a==="aoclose"){S.aoR=null;S.aosel=[];render();
+    }else if(a==="aonum"){var an=+b.dataset.n,aj=S.aosel.indexOf(an);if(aj>-1)S.aosel.splice(aj,1);else if(S.aosel.length<DRAW)S.aosel.push(an);render();
+    }else if(a==="aoadd"||a==="aodel"){
+      if(!isAdmin())return;
+      var ar=+b.dataset.r,ad0=rdoc(ar);if(!ad0)return;
+      var save=function(l){var u=union(l);return db.doc("draws/r"+ar).set(Object.assign({},ad0,{draws:l,numbers:u,results:ad0.results.map(function(x){return Object.assign({},x,{hits:hits(x.numbers,u)})})}))};
+      if(a==="aoadd"){
+        if(S.aosel.length!==DRAW||!S.aoDate)return;
+        var nl=(ad0.draws||[]).concat([{date:S.aoDate,numbers:S.aosel.slice().sort(function(x,y){return x-y})}]);
+        save(nl).then(function(){S.aosel=[];S.aoDate="";render()}).catch(fail);
+      }else{
+        var di2=+b.dataset.i,dx=(ad0.draws||[])[di2];if(!dx)return;
+        dlg({msg:"Ziehung vom "+fdate(dx.date)+" aus "+rname(ar)+" löschen?",cancel:true,ok:"Löschen"}).then(function(ok){if(!ok)return;return save(ad0.draws.filter(function(_,q){return q!==di2}))}).catch(fail);
+      }
     }else if(a==="newcancel"){
       S.newOpen=false;render();
     }else if(a==="newround"){
