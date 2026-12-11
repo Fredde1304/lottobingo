@@ -68,7 +68,7 @@ input[type=password],input[type=datetime-local],input[type=date]{background:var(
 button.pen{background:transparent;color:var(--tx);border:1px solid var(--line);border-radius:999px;width:36px;height:36px;padding:0;font-size:1.05rem;flex:0 0 auto}
 .admsw{display:inline-flex;align-items:center;gap:5px;margin-left:10px;padding:3px 10px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--tx);font-size:.85rem;font-weight:600;cursor:pointer;vertical-align:middle}.admsw input{width:17px;height:17px;margin:0}
 main input[type=text],main input[type=password]{font-size:16px}
-@media (max-width:440px){.drow{grid-template-columns:1.9rem auto minmax(0,1fr) auto !important}.drow .dd{padding-left:16px !important;width:3rem !important}.drow .nums{margin-left:16px !important}.drow .nums b{flex-basis:1.7rem !important;width:1.7rem !important}button.trash{padding:4px !important}}
+@media (max-width:440px){.drow{grid-template-columns:1.9rem auto minmax(0,1fr) auto !important}.drow .dd{padding-left:10px !important;width:auto !important;font-size:.88rem}.drow .nums{margin-left:10px !important}.drow .nums b{flex-basis:1.7rem !important;width:1.7rem !important}button.trash{padding:4px !important}}
 .sdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;vertical-align:1px;box-sizing:border-box}
 .sdot.on{background:#16a34a;box-shadow:0 0 0 3px rgba(22,163,74,.22)}.sdot.off{background:#dc2626;box-shadow:0 0 0 3px rgba(220,38,38,.2)}
 body.loginview .brand,body.loginview #sub{display:none}
@@ -123,7 +123,7 @@ body.modalopen{overflow:hidden}
 button.rbtn{width:40px;height:40px;padding:0;border-radius:999px;background:var(--acc);color:var(--acc-tx);display:inline-flex;align-items:center;justify-content:center;margin-left:6px;box-shadow:0 4px 12px rgba(36,87,214,.3)}
 button.rbtn.spin svg{animation:spin .8s linear infinite}button.rbtn:disabled{opacity:.8}
 .chk{font-size:.85rem;font-weight:600}.pst{display:inline-block;font-size:.78rem;margin-top:2px}.chk.run{color:var(--acc)}.chk.ok{color:var(--ok)}
-.drow.pend.flash{animation:pflash 1.2s ease-out}@keyframes pflash{0%{box-shadow:0 0 0 0 rgba(36,87,214,.5)}100%{box-shadow:0 0 0 12px rgba(36,87,214,0)}}.aodr .drow{grid-template-columns:1.3rem auto minmax(0,1fr) auto !important}.aodr .drow .dd{padding-left:2px !important;width:auto !important}.aodr .drow .nums{margin-left:6px !important;flex-wrap:nowrap}.aodr .drow .nums b{flex-basis:1.4rem !important;width:1.4rem !important;height:1.4rem;font-size:.72rem}
+.drow.pend.flash{animation:pflash 1.2s ease-out}@keyframes pflash{0%{box-shadow:0 0 0 0 rgba(36,87,214,.5)}100%{box-shadow:0 0 0 12px rgba(36,87,214,0)}}.aodr .drow{grid-template-columns:2rem minmax(0,1fr) auto !important;row-gap:4px}.aodr .drow .dn{grid-row:1/3;font-size:1.1rem}.aodr .drow .dd{grid-column:2;grid-row:1;padding-left:2px !important;width:auto !important}.aodr .drow .nums{grid-column:2;grid-row:2;margin-left:2px !important;flex-wrap:nowrap}.aodr .drow .trash{grid-column:3;grid-row:1/3}.aodr .drow .nums b{flex-basis:1.4rem !important;width:1.4rem !important;height:1.4rem;font-size:.72rem}
 .rl .pl{flex-wrap:wrap}
 .drow.pend .dn{opacity:.55}.drow.pend{background:repeating-linear-gradient(135deg,transparent 0 8px,rgba(36,87,214,.05) 8px 16px);border-radius:8px}
 .ovt tr.g1 td,.pt tr.g1 td{background:#f3d56b;color:#3b2a00}
@@ -558,10 +558,10 @@ function makeDb(){
       
       var st=S.checking?'<span class="chk run">Frage Quellen ab …</span>':(info+(fl&&!cmp.groups.length?'<span class="chk ok">✓ Gerade abgefragt – noch keine Zahlen</span>':'<span class="msg">Letzte Abfrage: '+lc+"</span>"));
       var ref='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M17.65 6.35A7.95 7.95 0 0 0 12 4a8 8 0 1 0 7.75 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>';
-      ph='<div class="drow pend'+(fl?" flash":"")+'"><div class="dn">'+(list.length+1)+'.</div><div class="dd">'+q[2]+"."+q[1]+'.</div><div class="pinfo"><b>Zahlen noch nicht da</b><br>'+st+'</div><button class="rbtn'+(S.checking?" spin":"")+'" data-act="pendcheck" title="Jetzt abfragen" aria-label="Zahlen jetzt abfragen"'+(S.checking?" disabled":"")+">"+ref+"</button></div>";}
+      ph='<div class="drow pend'+(fl?" flash":"")+'"><div class="dn">'+(list.length+1)+'.</div><div class="dd">'+q[2]+"."+q[1]+"."+q[0]+'</div><div class="pinfo"><b>Zahlen noch nicht da</b><br>'+st+'</div><button class="rbtn'+(S.checking?" spin":"")+'" data-act="pendcheck" title="Jetzt abfragen" aria-label="Zahlen jetzt abfragen"'+(S.checking?" disabled":"")+">"+ref+"</button></div>";}
     if(!list.length)return ph||'<p class="msg">Noch keine Ziehung.</p>';
     var r=list.map(function(x,i){return{x:x,i:i}}).sort(function(a,b){return (a.x.date||"")<(b.x.date||"")?1:(a.x.date||"")>(b.x.date||"")?-1:b.i-a.i}),h="";
-    var sd=function(x){if(!x)return "–";var q=x.split("-");return q[2]+"."+q[1]+"."};
+    var sd=function(x){if(!x)return "–";var q=x.split("-");return q[2]+"."+q[1]+"."+q[0]};
     var bin='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M9 3h6l1 2h4v2H4V5h4l1-2zm-3 6h12l-1 12H7L6 9zm4 2v8h2v-8h-2zm4 0v8h2v-8h-2z"/></svg>';
     h+=ph;
     r.forEach(function(o,pos){h+='<div class="drow"><div class="dn">'+(r.length-pos)+'.</div><div class="dd">'+sd(o.x.date)+srcBadge(o.x)+"</div>"+nums(o.x.numbers)+(adm?'<button class="trash admtrash" data-act="ddel" data-i="'+o.i+'" title="Ziehung löschen" aria-label="Ziehung vom '+fdate(o.x.date)+' löschen">'+bin+"</button>":"")+"</div>"});
@@ -601,7 +601,7 @@ function makeDb(){
     var dl=(d.draws||[]).map(function(x,i){return{x:x,i:i}}).sort(function(a,b){return (a.x.date||"")<(b.x.date||"")?-1:1});
     var h='<p class="msg" style="margin-top:12px"><b>Ziehungen</b></p><div class="aodr">';
     if(!dl.length)h+='<p class="msg">Noch keine Ziehung eingetragen.</p>';
-    dl.forEach(function(o,k){h+='<div class="drow"><div class="dn">'+(k+1)+'.</div><div class="dd">'+(o.x.date?sdShort(o.x.date):"–")+"</div>"+nums(o.x.numbers)+'<button class="trash admtrash" data-act="aodel" data-r="'+r+'" data-i="'+o.i+'" title="Ziehung löschen" aria-label="Ziehung löschen">'+bin+"</button></div>"});
+    dl.forEach(function(o,k){h+='<div class="drow"><div class="dn">'+(k+1)+'.</div><div class="dd">'+(o.x.date?o.x.date.split("-").reverse().join("."):"–")+"</div>"+nums(o.x.numbers)+'<button class="trash admtrash" data-act="aodel" data-r="'+r+'" data-i="'+o.i+'" title="Ziehung löschen" aria-label="Ziehung löschen">'+bin+"</button></div>"});
     h+="</div>";
     if(S.aoR!==r)return h+'<div class="row" style="margin-top:8px"><button class="sec" data-act="aoopen" data-r="'+r+'">➕ Ziehung eintragen</button></div>';
     var used={};(d.draws||[]).forEach(function(x){if(x.date)used[x.date]=1});
