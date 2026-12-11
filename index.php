@@ -694,7 +694,7 @@ function makeDb(){
     if(arc.length)h+='<div class="rlg">Abgeschlossen · '+arc.length+"</div>";
     arc.forEach(function(d){
       var n=d.draws?d.draws.length:0,pc=potCalc(d.results,n||(d.numbers&&d.numbers.length?1:0),d.numbers,d.round);
-      h+=tile(d.round,rname(d.round),"",[span(d.draws),n+" Ziehung"+(n===1?"":"en"),d.results.length+" Spieler",d.old?"nachgetragen, ohne Pott":n?"Pott "+eur(pc.pot):""],
+      h+=tile(d.round,rname(d.round),"",[span(d.draws),n+" Ziehung"+(n===1?"":"en"),d.results.length+" Spieler",n?"Pott "+eur(pc.pot)+(d.old?" · nachgetragen":""):d.old?"nachgetragen":""],
         '<button class="sec sm" data-act="viewround" data-r="'+d.round+'">👁 Ansehen</button><button class="sec sm" data-act="editround" data-r="'+d.round+'">✎ Bearbeiten</button>'+(d.old?"":'<button class="sec sm" data-act="reactivate" data-r="'+d.round+'">↺ Wieder aktivieren</button>'));
     });
     if(!S.active&&!arc.length)h+='<p class="msg">Noch keine Runden.</p>';
@@ -943,7 +943,7 @@ function makeDb(){
   }
   // part: "view" = Pott-Reiter (wie Spieler), "admin" = Rundenabrechnung, leer = beides (abgeschlossene Runden)
   function potHtml(round,pl,nDraws,drawn,final,part){
-    var mid=myId(),adm=isAdmin()&&part!=="view",h="";
+    var mid=myId(),adm=isAdmin()&&part!=="view",h="",od=rdoc(round),isOld=!!(od&&od.old);
     var P=potCalc(pl,nDraws,drawn,round);
     if(part==="admin"){
       h+='<div class="card adminonly"><h2>Übersicht</h2><div class="abrstats">'
@@ -961,7 +961,7 @@ function makeDb(){
       if(!P.n)return h+'<div class="card"><p class="msg">In dieser Runde spielt noch niemand mit.</p></div>'+potSettingsHtml();
     }else{
     h+='<div class="card"><h2>Pott – '+esc(rname(round))+'</h2><div class="big">'+eur(P.pot)+'</div><p class="msg">'+P.n+" Spieler × "+P.nDraws+" Ziehung"+(P.nDraws===1?"":"en")+" × "+eur(P.E)+" Einsatz</p>";
-    h+='<p class="msg">'+(final?"Die Runde ist beendet – das ist das Endergebnis.":"Live-Stand: Ändert sich mit jeder Ziehung.")+"</p>";
+    h+='<p class="msg">'+(isOld?"Nachgetragene Runde – sie wurde damals schon abgerechnet. Hier siehst du, was jeder gewonnen hat.":final?"Die Runde ist beendet – das ist das Endergebnis.":"Live-Stand: Ändert sich mit jeder Ziehung.")+"</p>";
     h+='<p class="msg">Verteilung: Platz 1 bekommt 70 %, Platz 2 bekommt 30 %. Bei mehreren Ersten wird der ganze Pott unter ihnen geteilt. Jeder bekommt seinen Gewinn abzüglich des eigenen Einsatzes.</p></div>';
     if(!P.n){return h+'<div class="card"><p class="msg">In dieser Runde spielt noch niemand mit.</p></div>'}
     h+='<div class="card"><h2>Stand</h2><p class="msg" style="margin-top:-4px">Einsatz je Spieler: '+eur(P.rows.length?P.rows[0].contrib:0)+'</p><table class="pt"><tr><th></th><th>Spieler</th><th>Treffer</th><th>Gewinn</th><th>Bilanz</th></tr>';
@@ -970,6 +970,7 @@ function makeDb(){
     });
     h+="</table></div>";
     }
+    if(isOld)return h; // nachgetragene Runden: schon abgerechnet, kein „Wer zahlt an wen“
     var reld=!!S.rel["r"+round];
     if(!adm&&!reld)return h; // „Wer zahlt an wen“ erst nach Freigabe zeigen
     var T=potTransfers(P.rows,round),man=S.pot.mode==="manual",cash=S.pot.mode==="cash",pd=(S.paid["r"+round])||{},paidN=0;
@@ -1110,7 +1111,7 @@ function makeDb(){
       var P=potCalc(d.results,nD,d.numbers,d.round),g1=P.rows.filter(function(r){return r.place===1}),g2=P.rows.filter(function(r){return r.place===2});
       var nm=function(rs){return rs.map(function(r){return esc(r.name)+' <span class="msg">('+r.hits+")</span>"}).join(", ")};
       h+='<button class="archcard" data-act="viewarch" data-r="'+d.round+'"><div class="ach"><b>'+esc(rname(d.round))+'</b><span class="achev">›</span></div>'
-        +'<div class="acm">'+(first?first+(last&&last!==first?" – "+last:"")+" · ":"")+nD+" Ziehung"+(nD===1?"":"en")+" · "+d.results.length+" Spieler"+(d.old?"":" · Pott "+eur(P.pot))+"</div>"
+        +'<div class="acm">'+(first?first+(last&&last!==first?" – "+last:"")+" · ":"")+nD+" Ziehung"+(nD===1?"":"en")+" · "+d.results.length+" Spieler"+(nD?" · Pott "+eur(P.pot):"")+"</div>"
         +(g1.length&&g1[0].hits>0?'<div class="acw"><span class="medal g">1</span><span class="acn">'+nm(g1)+"</span></div>":"")
         +(g2.length&&g2[0].hits>0?'<div class="acw"><span class="medal s">2</span><span class="acn">'+nm(g2)+"</span></div>":"")
         +"</button>";
@@ -1133,7 +1134,7 @@ function makeDb(){
       for(var n=1;n<=MAX;n++)if(u.indexOf(n)<0)cold[n]=(cold[n]||0)+1;
       var res=d.results.map(function(x){return{x:x,h:hits(x.numbers,u)}});
       var top=Math.max.apply(null,res.map(function(r){return r.h})),sec=Math.max.apply(null,res.map(function(r){return r.h<top?r.h:-1}));
-      var pc=!d.old&&dl.length?potCalc(d.results,dl.length,u,d.round):null;
+      var pc=dl.length?potCalc(d.results,dl.length,u,d.round):null;
       res.forEach(function(r){
         var p=pl(r.x);p.rounds++;p.hitsSum+=r.h;
         if(r.h===top)p.wins++;else if(r.h===sec)p.second++;
@@ -1239,7 +1240,7 @@ function makeDb(){
     rows.forEach(function(o){
       h+='<div class="hist"><div class="hh"><b>'+esc(rname(o.d.round))+'</b><span class="hcnt'+(o.pl===1?" g":o.pl===2?" s":"")+'">'+(o.pl===1?"🥇 ":o.pl===2?"🥈 ":"")+o.h+" Treffer</span></div>"
         +nums(o.x.numbers.slice().sort(function(a,b){return a-b}),o.d.numbers)
-        +(o.d.old?"":'<div class="msg" style="margin-top:4px">Bilanz: <span class="'+(o.net>0?"pos":o.net<0?"neg":"")+'">'+(o.net>0?"+":"")+eur(o.net)+"</span></div>")+"</div>";
+        +('<div class="msg" style="margin-top:4px">Bilanz: <span class="'+(o.net>0?"pos":o.net<0?"neg":"")+'">'+(o.net>0?"+":"")+eur(o.net)+"</span></div>")+"</div>";
     });
     return h+"</div>";
   }
@@ -1353,9 +1354,9 @@ function makeDb(){
     var h0='<div class="top" style="display:block"><div class="hrow">'+HB+'<span class="hello">Hallo <b>'+(me?esc(me.name):realAdmin()?esc(ADMINP.name):"…")+'</b> 👋'+gs.replace(/<div.*$/,"")+"</span></div>"+(gs.indexOf("<div")>-1?gs.slice(gs.indexOf("<div")):"")+"</div>",h=h0;
     if(vd){
       var r=vd.results.slice().sort(function(a,b){return hits(b.numbers,vd.numbers)-hits(a.numbers,vd.numbers)||String(a.name).localeCompare(String(b.name),"de")});
-      var VT=S.vtab==="pott"&&!vd.old?"pott":"ueb";
+      var VT=S.vtab==="pott"?"pott":"ueb";
       h+='<div class="archbar"><div class="ai">🔒</div><div class="at"><b>Beendete Runde</b><br><b style="font-weight:600;opacity:.9">'+esc(rname(vd.round))+'</b></div><button data-act="vback">'+(S.fromArch?"← Archiv":"Zur aktuellen Runde")+'</button></div>';
-      if(!vd.old)h+='<div class="tabs">'+[["ueb","Übersicht"],["pott","Pott"]].map(function(t){return '<button class="'+(VT===t[0]?"":"sec")+'" data-act="vtab" data-t="'+t[0]+'">'+t[1]+"</button>"}).join("")+'</div>';
+      h+='<div class="tabs">'+[["ueb","Übersicht"],["pott","Pott"]].map(function(t){return '<button class="'+(VT===t[0]?"":"sec")+'" data-act="vtab" data-t="'+t[0]+'">'+t[1]+"</button>"}).join("")+'</div>';
       var vdraws=vd.draws&&vd.draws.length?vd.draws:(vd.numbers.length?[{date:null,numbers:vd.numbers}]:[]);
       if(VT==="pott"){h+=potHtml(vd.round,vd.results,vdraws.length,vd.numbers,true,"view")}
       else{
@@ -1381,7 +1382,7 @@ function makeDb(){
       function impCard(){
         if(!S.loaded)return "";
         var pend=impPending();
-        return (pend.length>1?'<div class="card adminonly"><h2>📥 Alte Runden aus der Excel-Liste</h2><p class="msg">'+pend.length+' Runden warten auf die Übernahme. Alle kommen ohne Pott ins Archiv, die laufende Runde bleibt unberührt.</p><div class="row"><button data-act="impall">Alle '+pend.length+' übernehmen</button></div></div>':"")+pend.map(function(im){
+        return (pend.length>1?'<div class="card adminonly"><h2>📥 Alte Runden aus der Excel-Liste</h2><p class="msg">'+pend.length+' Runden warten auf die Übernahme. Alle kommen als schon abgerechnet ins Archiv, die laufende Runde bleibt unberührt.</p><div class="row"><button data-act="impall">Alle '+pend.length+' übernehmen</button></div></div>':"")+pend.map(function(im){
           return '<div class="card adminonly"><h2>📥 '+esc(im.name)+' übernehmen</h2><p class="msg">'+im.p.length+' Spieler, '+im.d.length+' Ziehungen ('+sdShort(im.d[0][0])+' – '+sdShort(im.d[im.d.length-1][0])+').</p><div class="row"><button class="sec" data-act="impx" data-k="'+im.d[0][0]+'">Nur diese übernehmen</button></div></div>';
         }).join("");
       }
