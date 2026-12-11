@@ -1192,12 +1192,7 @@ function makeDb(){
           +'<p class="msg" style="margin-top:12px">Name der Runde:</p><div class="row"><input type="text" id="orn" maxlength="50" placeholder="z. B. Oktober" value="'+esc(S.oTxt==null?nrName(S.oDate+"T19:25"):S.oTxt)+'"></div>'
           +'<div class="row" style="margin-top:12px"><button data-act="oldcreate">Runde anlegen</button><button class="sec" data-act="oldcancel">Abbrechen</button></div></div>';
       }
-      // Einmal-Import: alte Runde ab 13.06.2026 aus der Excel-Liste (Karte verschwindet nach dem Import)
-      function impCard(){
-        if(!S.loaded||S.draws.some(function(d){return (d.draws||[]).some(function(x){return x.date==="2026-06-13"})}))return "";
-        return '<div class="card adminonly"><h2>📥 Runde ab 13.06.2026 übernehmen</h2><p class="msg">Aus deiner Excel-Liste: 11 Spieler mit ihren Zahlen und 10 Ziehungen (13.06.–15.08.2026). Die Runde kommt ohne Pott ins Archiv, die laufende Runde bleibt unberührt.</p><div class="row"><button data-act="imp1">Jetzt übernehmen</button></div></div>';
-      }
-      var newCard=impCard()+newForm()+oldForm(),startCard=newCard;
+      var newCard=newForm()+oldForm(),startCard=newCard;
       var ov=overviewHtml(me)+'<div class="card"><h2>Ziehungen</h2>'+(S.lottoSrc&&S.lottoSrc.length?'<p class="msg" style="margin-top:-6px;font-size:.8rem">Unter dem Datum: wie viele Quellen (LOTTO Bayern, LOTTO Hessen, LOTTO.de) dieselben Zahlen melden, z. B. ✓ 3/3.</p>':"")+(isAdmin()&&S.active&&!S.ended?drawsListHtml(S.rdraws,true)+'<div class="row" style="margin-top:10px"><button class="sec" data-act="lottonow"'+(S.importing?" disabled":"")+'>'+(S.importing?"Frage Quellen ab …":"↻ Zahlen abrufen")+'</button></div>'+(function(){var sg=drawSugHtml(),mb=freeSaturdays().length?'<div class="row"><button class="sec admbtn" data-act="manopen">✎ Manuell eintragen</button></div>':"";return sg||mb?'<div class="admbox">'+sg+mb+"</div>":""})():drawsListHtml(S.rdraws,false)+(S.active&&!S.ended&&!pendingDraw()?'<div class="row" style="margin-top:10px;align-items:center"><button class="sec" data-act="pendcheck"'+(S.checking?" disabled":"")+'>'+(S.checking?"Frage Quellen ab …":"↻ Zahlen abrufen")+'</button>'+(!S.checking&&S.checkFlash&&Date.now()-S.checkFlash<4000?'<span class="chk ok">'+(S.checkAdded?"✓ Neue Zahlen übernommen":"✓ Abgefragt – keine neuen Zahlen")+"</span>":"")+'</div>':""))+"</div>"+gridHtml(false);
       function drawPage(){
         var tm=function(t){return t?new Date(t*1000).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+" Uhr":"–"};
@@ -1643,21 +1638,6 @@ function makeDb(){
       S.oldOpen=true;S.oDate=pastSats()[0];S.oTxt=null;S.oAuto=true;render();
     }else if(a==="oldcancel"){
       S.oldOpen=false;render();
-    }else if(a==="imp1"){
-      if(!isAdmin()||S.busy)return;
-      var IP=[["9f220skwzdfjepbg0b6a","Uwe",[4,5,7,8,13,14,20,31,48,49]],["zq2n0ah0zl7k242vhxne","Sabine",[1,8,12,19,28,33,35,40,44,48]],["628ef3d38929366da7a6","Kathi",[7,8,9,21,23,26,27,29,31,49]],["admin","Frederik",[2,5,9,13,20,22,31,39,41,47]],["bedf7d75a07a51f763b6","Elena",[3,7,12,17,22,26,34,39,44,48]],["89d74c6eaa047f0a8995","KlausGabi",[6,7,16,17,23,30,33,42,45,49]],["aaf3abdbff78adba8ce4","Stefanie",[1,2,5,6,7,16,24,34,37,49]],["47af65c511c2f24399ba","Horst",[8,10,15,19,26,28,31,33,45,49]],["c41e289d66dccd4f3f11","Maximilian",[7,12,17,19,23,28,31,34,42,48]],["ed7cc30a7e270933be56","Jacqueline",[1,3,12,15,19,24,33,37,40,41]],["b06effwzuxluolhc36c4","Ingrid",[1,3,6,13,17,19,23,26,35,47]]];
-      var ID=[["2026-06-13",[4,13,16,20,24,43]],["2026-06-20",[2,8,13,15,27,35]],["2026-06-27",[26,32,35,39,47,49]],["2026-07-04",[7,10,28,31,36,37]],["2026-07-11",[1,4,6,20,41,48]],["2026-07-18",[5,17,33,35,39,47]],["2026-07-25",[18,21,31,36,42,44]],["2026-08-01",[19,20,22,25,31,42]],["2026-08-08",[2,8,22,30,38,43]],["2026-08-15",[7,13,24,26,32,45]]];
-      var idr=ID.map(function(x){return{date:x[0],numbers:x[1]}}),iu=union(idr),miss1=[];
-      var ires=IP.map(function(x){var pl=allP().filter(function(p){return p.id===x[0]})[0]||allP().filter(function(p){return p.name.trim().toLowerCase()===x[1].toLowerCase()})[0];if(!pl)miss1.push(x[1]);return{id:pl?pl.id:null,name:pl?pl.name:x[1],numbers:x[2],hits:hits(x[2],iu)}});
-      dlg({msg:"Runde ab 13.06.2026 mit "+ires.length+" Spielern und "+idr.length+" Ziehungen ins Archiv übernehmen?"+(miss1.length?" Nicht gefunden (werden nur mit Namen eingetragen): "+miss1.join(", "):""),cancel:true,ok:"Übernehmen"}).then(function(ok){
-        if(!ok||S.busy)return;S.busy=true;
-        // leere, schon nachgetragene Runde ab 13.06. wiederverwenden statt eine zweite anzulegen
-        var emp=S.draws.filter(function(d){return d.old&&d.sk==="2026-06-13"&&!(d.draws||[]).length&&!d.results.length})[0];
-        var inr=emp?emp.round:Math.max.apply(null,[S.round].concat(S.draws.map(function(d){return d.round})))+1;
-        return db.doc("draws/r"+inr).set({round:inr,numbers:iu,draws:idr,results:ires,at:Date.now(),deadline:new Date(2026,5,13,19,25).getTime(),sk:"2026-06-13",old:true})
-          .then(function(){if(!emp)return setNames(inr,"Runde ab 13.06.2026")})
-          .then(function(){render();return note("Runde ab 13.06.2026 ist im Archiv. Horst hatte mit 10 Treffern Bingo.")});
-      }).catch(fail).then(function(){S.busy=false});
     }else if(a==="oldcreate"){
       if(!isAdmin()||S.busy)return;
       var od=S.oDate||pastSats()[0],on=String(S.oTxt==null?nrName(od+"T19:25"):S.oTxt).trim();
