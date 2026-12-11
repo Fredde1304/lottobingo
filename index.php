@@ -1295,7 +1295,7 @@ function makeDb(){
         +'<button class="ditem'+(!S.profileOpen&&!S.numsOpen&&!S.pushOpen&&!S.badgeOpen&&!(isAdmin()&&["runde","spieler","runden","abr"].indexOf(S.tab)>-1)&&!(isAdmin()?S.tab==="arch":S.ptab==="arch")?" on":"")+'" data-act="gohome">'+ic("home")+'Aktuelle Runde</button>'
         +'<button class="ditem'+(!S.profileOpen&&!S.numsOpen&&!S.pushOpen&&!S.badgeOpen&&(S.tab==="arch"||S.ptab==="arch")?" on":"")+'" data-act="goarch">'+ic("arch")+'Archiv</button>'
         +'<button class="ditem'+(S.numsOpen?" on":"")+'" data-act="gonums">'+ic("nums")+'Meine Zahlen</button>'
-        +'<button class="ditem'+(S.badgeOpen?" on":"")+'" data-act="gobadge">'+ic("badge")+'Abzeichen</button>'
+        +'<button class="ditem'+(S.badgeOpen?" on":"")+'" data-act="gobadge">'+ic("badge")+'Ruhmeshalle</button>'
         +'<button class="ditem'+(S.profileOpen?" on":"")+'" data-act="profile">'+ic("user")+'Mein Profil</button>'
         +'<button class="ditem'+(S.pushOpen?" on":"")+'" data-act="gopush">'+ic("bell")+'Mitteilungen</button>'
         +(realAdmin()?'<div class="dadmin"><div class="dadmh">'+ic("gear")+'Admin</div>'
@@ -1411,7 +1411,7 @@ function makeDb(){
     if(S.newpOpen&&isAdmin())h+='<div class="modal'+(S.npAnim?(S.npAnim=false," anim"):"")+'" data-modal="newp"><div class="mbox"><button class="mclose" data-act="newpclose" aria-label="Schließen">✕</button>'+newPlayerHtml()+"</div></div>";
     if(S.manOpen&&isAdmin()&&S.active&&!S.ended)h+='<div class="modal'+(S.manAnim?(S.manAnim=false," anim"):"")+'" data-modal="man"><div class="mbox"><button class="mclose" data-act="manopen" aria-label="Schließen">✕</button>'+adminHtml()[3]+'</div></div>';
     if(S.numsOpen&&S.sess){var nme=profMe();h='<div class="pghead">'+HB+'<button class="sec" data-act="profclose">← Zurück</button><h1>Meine Zahlen</h1></div>'+(nme?rejoinHtml(nme)+(S.active?playerHtml(nme):'<div class="card"><p class="msg">Zurzeit läuft keine Runde.</p></div>')+myHistoryHtml(nme):"")}
-    if(S.badgeOpen&&S.sess)h='<div class="pghead">'+HB+'<button class="sec" data-act="profclose">← Zurück</button><h1>Abzeichen</h1></div>'+badgesHtml();
+    if(S.badgeOpen&&S.sess)h='<div class="pghead">'+HB+'<button class="sec" data-act="profclose">← Zurück</button><h1>Ruhmeshalle</h1></div>'+badgesHtml();
     if(S.pushOpen&&S.sess)h='<div class="pghead">'+HB+'<button class="sec" data-act="profclose">← Zurück</button><h1>Mitteilungen</h1></div>'+pushHtml();
     if(S.profileOpen&&S.sess)h='<div class="pghead">'+HB+'<button class="sec" data-act="profclose">← Zurück</button><h1>Mein Profil</h1></div>'+profileHtml();
     // Eingabefelder nicht überschreiben, während jemand tippt (Server-Abgleich alle paar Sekunden)
