@@ -538,6 +538,8 @@ $protect = function ($old, $new) use ($col, $id) {
 };
 $data = isset($in->data) ? $in->data : null;
 $roundOld = ($col === 'config' && $id === 'round' && isset($db->config->round)) ? json_decode(json_encode($db->config->round)) : null;
+$fameOld = ($col === 'config' && $id === 'fame' && isset($db->config->fame)) ? json_decode(json_encode($db->config->fame)) : null;
+$fameWas = ($col === 'config' && $id === 'fame') ? isset($db->config->fame) : false;
 
 if ($op === 'add') {
     if (!is_object($data)) fail(400, 'Daten fehlen.');
@@ -571,4 +573,5 @@ flock($fp, LOCK_UN);
 fclose($fp);
 
 echo json_encode(['ok' => true, 'id' => $id]);
+if ($col === 'config' && $id === 'fame' && $fameWas && ($op === 'set' || $op === 'update') && isset($db->config->fame)) { lb_finish(); lbp_fame_event($dir, $fameOld, $db->config->fame); }
 if ($col === 'config' && $id === 'round' && ($op === 'set' || $op === 'update') && isset($db->config->round)) { lb_finish(); lbp_round_event($dir, $db, $roundOld, $db->config->round); }

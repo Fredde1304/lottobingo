@@ -1170,9 +1170,9 @@ function makeDb(){
       +'<circle cx="32" cy="44" r="25" fill="url(#mg'+id+')"/><circle cx="32" cy="44" r="19.5" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2" stroke-dasharray="3 2.2"/>'
       +'<text x="32" y="52.5" text-anchor="middle" font-size="22">'+emo+"</text></svg>";
   }
-  function badgesHtml(){
+  function fameData(){
     var st=badgeStats(),ps=st.P;
-    if(!st.n)return '<div class="card"><p class="msg">Noch keine abgeschlossenen Runden – hier erscheinen bald die ersten Abzeichen.</p></div>';
+    if(!st.n)return null;
     var B=[],nm=function(list){return list.map(function(p){return esc(p.name)}).join(", ")};
     function top(f,min){var v=ps.map(function(p){return{p:p,v:f(p)}}).filter(function(o){return o.v!=null&&(min==null||o.v>=min)});if(!v.length)return null;var m=Math.max.apply(null,v.map(function(o){return o.v}));return{v:m,list:v.filter(function(o){return o.v===m}).map(function(o){return o.p})}}
     function low(f){var v=ps.map(function(p){return{p:p,v:f(p)}}).filter(function(o){return o.v!=null});if(!v.length)return null;var m=Math.min.apply(null,v.map(function(o){return o.v}));return{v:m,list:v.filter(function(o){return o.v===m}).map(function(o){return o.p})}}
@@ -1195,9 +1195,29 @@ function makeDb(){
     if(lo)B.push({emo:"🐌",c1:"#d9d2c3",c2:"#8a7d63",title:"Pechvogel",who:lo.list,txt:"nur "+lo.v+" Treffer am Ende einer Runde"});
     // Gemeinschafts-Rekorde
     var G=[],dc=st.drawnCount,hot=Object.keys(dc).sort(function(a,b){return dc[b]-dc[a]||a-b})[0],cs=st.cold,coldN=Object.keys(cs).sort(function(a,b){return cs[b]-cs[a]||a-b})[0];
-    if(hot)G.push({emo:"🍀",c1:"#a5e39b",c2:"#3c9a3f",title:"Glückszahl",txt:"Die <b>"+hot+"</b> wurde "+dc[hot]+"× gezogen – öfter als jede andere"});
-    if(coldN)G.push({emo:"🧊",c1:"#cfeaff",c2:"#5a9fd6",title:"Eisblock",txt:"Die <b>"+coldN+"</b> fehlte in "+cs[coldN]+" von "+st.n+" Runden"});
-    if(st.longest)G.push({emo:"⏳",c1:"#f3d9a4",c2:"#b07a2a",title:"Marathon-Runde",txt:esc(rname(st.longest.r))+": "+st.longest.n+" Ziehungen bis zum Ende"});
+    if(hot)G.push({k:hot,emo:"🍀",c1:"#a5e39b",c2:"#3c9a3f",title:"Glückszahl",txt:"Die <b>"+hot+"</b> wurde "+dc[hot]+"× gezogen – öfter als jede andere"});
+    if(coldN)G.push({k:coldN,emo:"🧊",c1:"#cfeaff",c2:"#5a9fd6",title:"Eisblock",txt:"Die <b>"+coldN+"</b> fehlte in "+cs[coldN]+" von "+st.n+" Runden"});
+    if(st.longest)G.push({k:rname(st.longest.r),emo:"⏳",c1:"#f3d9a4",c2:"#b07a2a",title:"Marathon-Runde",txt:esc(rname(st.longest.r))+": "+st.longest.n+" Ziehungen bis zum Ende"});
+    return{st:st,B:B,G:G};
+  }
+  // Kurzfassung der Ruhmeshalle: wer hält welches Abzeichen (für die Mitteilung bei Änderungen)
+  function fameSig(){
+    var F=fameData();if(!F)return null;var m={};
+    F.B.forEach(function(b){m[b.emo+" "+b.title]=b.who.map(function(p){return p.name}).sort(function(a,c){return a.localeCompare(c,"de")}).join(", ")});
+    F.G.forEach(function(b){m[b.emo+" "+b.title]=String(b.k)});
+    return m;
+  }
+  // Nur Admins gleichen ab: ändert sich etwas, wird config/fame neu geschrieben, der Server schickt dann die Mitteilung
+  function fameCheck(){
+    if(!db||!realAdmin()||!S.loaded||!S.drawsLoaded||!S.roundLoaded||!S.namesLoaded||!S.fameLoaded||S.fameBusy)return;
+    var m=fameSig();if(!m)return;var cur=JSON.stringify(m);
+    if(cur===S.fameCur)return;
+    S.fameBusy=true;db.doc("config/fame").set({m:m,at:Date.now()}).then(function(){S.fameCur=cur}).catch(function(){}).then(function(){S.fameBusy=false});
+  }
+  function badgesHtml(){
+    var F=fameData();
+    if(!F)return '<div class="card"><p class="msg">Noch keine abgeschlossenen Runden – hier erscheinen bald die ersten Abzeichen.</p></div>';
+    var st=F.st,B=F.B,G=F.G,nm=function(list){return list.map(function(p){return esc(p.name)}).join(", ")};
     var card=function(b,i,grp){
       var mine=!grp&&st.meKey&&b.who.some(function(p){return p.k===st.meKey});
       return '<div class="bdg'+(mine?" mine":"")+'">'+medalSvg(b.emo,b.c1,b.c2,(grp?"g":"b")+i)+'<div class="bdg-t">'+b.title+"</div>"+(grp?"":'<div class="bdg-w">'+nm(b.who)+"</div>")+'<div class="bdg-d">'+b.txt+"</div>"+(mine?'<div class="bdg-me">Das bist du! 🎉</div>':"")+"</div>"};
@@ -2021,7 +2041,12 @@ function makeDb(){
     window.addEventListener("pageshow",function(e){if(e.persisted)ping()});
     db.collection("players").orderBy("created").onSnapshot(function(s){S.players=s.docs.map(function(d){return Object.assign({id:d.id},d.data())});S.loaded=true;render()});
     db.collection("tips").onSnapshot(function(s){var m={};s.docs.forEach(function(d){m[d.id]=d.data()});S.tips=m;S.tipsLoaded=true;render()});
-    db.collection("draws").onSnapshot(function(s){S.draws=s.docs.map(function(d){return d.data()}).filter(function(d){return d&&d.results});render()});
+    db.collection("draws").onSnapshot(function(s){S.draws=s.docs.map(function(d){return d.data()}).filter(function(d){return d&&d.results});S.drawsLoaded=true;render()});
+    db.doc("config/fame").onSnapshot(function(s){var o=s.exists?s.data():{};S.fameCur=o.m?JSON.stringify(o.m):null;S.fameLoaded=true});
+    setInterval(function(){if(!document.hidden)fameCheck()},5000);
+    // Tipp auf die Ruhmeshallen-Mitteilung öffnet direkt die Ruhmeshalle
+    var goHash=function(){if(location.hash!=="#ruhm")return;S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.pushOpen=false;S.badgeOpen=true;try{history.replaceState(null,"",location.pathname+location.search)}catch(x){}render(true);try{window.scrollTo(0,0)}catch(x){}};
+    goHash();window.addEventListener("hashchange",goHash);
     db.doc("config/round").onSnapshot(function(s){var o=s.exists?s.data():{};S.roundLoaded=true;S.round=o.n||1;S.active=o.active!==false;S.ended=o.ended===true;S.deadline=o.deadline||null;S.rE=o.e>0?o.e:null;S.rdraws=o.draws||(o.drawn&&o.drawn.length?[{date:null,numbers:o.drawn}]:[]);S.drawn=union(S.rdraws);render()});
     db.doc("config/admin").onSnapshot(function(s){var o=s.exists?s.data():{};if(o.name){ADMINP.name=o.name;ADMIN=o.name.trim().toLowerCase()}if(o.ph)HASH=o.ph;ADMINP.paypal=o.paypal||"";ADMINP.ppmail=o.ppmail||"";render()});
     db.doc("config/pot").onSnapshot(function(s){S.pot=(s.exists&&s.data())||{};render()});
