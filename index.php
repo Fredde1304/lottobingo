@@ -579,6 +579,10 @@ function makeDb(){
     return h;
   }
   // Runden zeitlich sortieren (nachgetragene alte Runden landen an der richtigen Stelle)
+  var IMPORTS=[
+    {name:"Runde ab 14.03.2026",p:[["9f220skwzdfjepbg0b6a","Uwe",[4,5,7,8,13,14,20,31,48,49]],["zq2n0ah0zl7k242vhxne","Sabine",[1,8,12,19,28,33,35,40,44,48]],["628ef3d38929366da7a6","Kathi",[7,8,9,21,23,26,27,29,31,49]],["admin","Frederik",[2,5,9,13,20,22,31,39,41,47]],["bedf7d75a07a51f763b6","Elena",[3,7,12,17,22,26,34,39,44,48]],["89d74c6eaa047f0a8995","KlausGabi",[6,7,16,17,23,30,33,42,45,49]],["aaf3abdbff78adba8ce4","Stefanie",[1,2,5,6,7,16,24,34,37,49]],["47af65c511c2f24399ba","Horst",[8,10,15,19,26,28,31,33,45,49]],["c41e289d66dccd4f3f11","Maximilian",[7,12,17,19,23,28,31,34,42,48]],["ed7cc30a7e270933be56","Jacqueline",[1,3,12,15,19,24,33,37,40,41]],["b06effwzuxluolhc36c4","Ingrid",[1,3,6,13,17,19,23,26,35,47]]],d:[["2026-03-14",[19,20,28,32,44,45]],["2026-03-21",[2,7,19,24,29,43]],["2026-03-28",[5,20,24,33,34,42]],["2026-04-04",[6,15,18,23,28,48]],["2026-04-11",[17,23,32,33,34,46]],["2026-04-18",[18,28,34,37,44,48]],["2026-04-25",[6,12,15,20,35,49]],["2026-05-02",[1,5,9,20,21,32]],["2026-05-09",[2,3,12,36,39,43]],["2026-05-16",[7,11,20,23,27,30]],["2026-05-23",[2,6,8,11,14,39]],["2026-05-30",[3,10,14,27,41,48]],["2026-06-06",[8,16,17,23,30,32]]]},
+    {name:"Runde ab 29.11.2025",p:[["9f220skwzdfjepbg0b6a","Uwe",[4,5,7,8,13,14,20,31,48,49]],["zq2n0ah0zl7k242vhxne","Sabine",[1,8,12,19,28,33,35,40,44,48]],["628ef3d38929366da7a6","Kathi",[7,8,9,21,23,26,27,29,31,49]],["admin","Frederik",[2,5,9,13,20,22,31,39,41,47]],["bedf7d75a07a51f763b6","Elena",[3,7,12,17,22,26,34,39,44,48]],["89d74c6eaa047f0a8995","KlausGabi",[6,7,16,17,23,30,33,42,45,49]],["aaf3abdbff78adba8ce4","Stefanie",[1,2,5,6,7,16,24,34,37,49]],["47af65c511c2f24399ba","Horst",[8,10,15,19,26,28,31,33,45,49]],["1b88fd70a445c6559a43","Ina",[5,7,8,11,21,25,26,30,33,42]],["c41e289d66dccd4f3f11","Maximilian",[7,12,17,19,23,28,31,34,42,48]],["ed7cc30a7e270933be56","Jacqueline",[1,3,12,15,19,24,33,37,40,41]],["b06effwzuxluolhc36c4","Ingrid",[1,3,6,13,17,19,23,26,35,47]]],d:[["2025-11-29",[1,13,16,22,25,44]],["2025-12-06",[15,26,27,33,35,37]],["2025-12-13",[6,11,21,32,37,45]],["2025-12-20",[12,23,32,33,40,42]],["2025-12-27",[7,10,27,28,38,46]],["2026-01-03",[3,8,11,12,16,46]],["2026-01-10",[1,4,7,9,13,29]],["2026-01-17",[12,21,22,37,46,49]],["2026-01-24",[1,7,28,32,47,49]],["2026-01-31",[8,19,30,37,38,49]],["2026-02-07",[7,11,20,25,28,49]],["2026-02-14",[3,9,19,20,40,43]],["2026-02-21",[2,8,9,29,39,44]],["2026-02-28",[1,6,19,33,44,45]],["2026-03-07",[5,16,20,38,39,41]]]}
+  ];
   function rkey(d){var ds=(d.draws||[]).map(function(x){return x.date}).filter(Boolean).sort();return ds[0]||d.sk||(d.deadline?ymd(new Date(d.deadline)):(d.at?ymd(new Date(d.at)):""))}
   function rsort(a,b){var x=rkey(a),y=rkey(b);return x<y?1:x>y?-1:b.round-a.round}
   function pastSats(){var o=[],d=new Date();d.setHours(12,0,0,0);while(d.getDay()!==6)d.setDate(d.getDate()-1);for(var i=0;i<156;i++){o.push(ymd(d));d.setDate(d.getDate()-7)}return o}
@@ -1192,10 +1196,12 @@ function makeDb(){
           +'<p class="msg" style="margin-top:12px">Name der Runde:</p><div class="row"><input type="text" id="orn" maxlength="50" placeholder="z. B. Oktober" value="'+esc(S.oTxt==null?nrName(S.oDate+"T19:25"):S.oTxt)+'"></div>'
           +'<div class="row" style="margin-top:12px"><button data-act="oldcreate">Runde anlegen</button><button class="sec" data-act="oldcancel">Abbrechen</button></div></div>';
       }
-      // Einmal-Import: alte Runde ab 14.03.2026 aus der Excel-Liste (Karte verschwindet nach dem Import)
+      // Einmal-Import alter Runden aus der Excel-Liste (Karte verschwindet nach dem Import)
       function impCard(){
-        if(!S.loaded||S.draws.some(function(d){return (d.draws||[]).some(function(x){return x.date==="2026-03-14"})}))return "";
-        return '<div class="card adminonly"><h2>📥 Runde ab 14.03.2026 übernehmen</h2><p class="msg">Aus deiner Excel-Liste: 11 Spieler mit ihren Zahlen und 13 Ziehungen (14.03.–06.06.2026). Die Runde kommt ohne Pott ins Archiv, die laufende Runde bleibt unberührt.</p><div class="row"><button data-act="imp2">Jetzt übernehmen</button></div></div>';
+        if(!S.loaded)return "";
+        return IMPORTS.filter(function(im){return !S.draws.some(function(d){return (d.draws||[]).some(function(x){return x.date===im.d[0][0]})})}).map(function(im){
+          return '<div class="card adminonly"><h2>📥 '+esc(im.name)+' übernehmen</h2><p class="msg">Aus deiner Excel-Liste: '+im.p.length+' Spieler mit ihren Zahlen und '+im.d.length+' Ziehungen ('+sdShort(im.d[0][0])+' – '+sdShort(im.d[im.d.length-1][0])+'). Die Runde kommt ohne Pott ins Archiv, die laufende Runde bleibt unberührt.</p><div class="row"><button data-act="impx" data-k="'+im.d[0][0]+'">Jetzt übernehmen</button></div></div>';
+        }).join("");
       }
       var newCard=impCard()+newForm()+oldForm(),startCard=newCard;
       var ov=overviewHtml(me)+'<div class="card"><h2>Ziehungen</h2>'+(S.lottoSrc&&S.lottoSrc.length?'<p class="msg" style="margin-top:-6px;font-size:.8rem">Unter dem Datum: wie viele Quellen (LOTTO Bayern, LOTTO Hessen, LOTTO.de) dieselben Zahlen melden, z. B. ✓ 3/3.</p>':"")+(isAdmin()&&S.active&&!S.ended?drawsListHtml(S.rdraws,true)+'<div class="row" style="margin-top:10px"><button class="sec" data-act="lottonow"'+(S.importing?" disabled":"")+'>'+(S.importing?"Frage Quellen ab …":"↻ Zahlen abrufen")+'</button></div>'+(function(){var sg=drawSugHtml(),mb=freeSaturdays().length?'<div class="row"><button class="sec admbtn" data-act="manopen">✎ Manuell eintragen</button></div>':"";return sg||mb?'<div class="admbox">'+sg+mb+"</div>":""})():drawsListHtml(S.rdraws,false)+(S.active&&!S.ended&&!pendingDraw()?'<div class="row" style="margin-top:10px;align-items:center"><button class="sec" data-act="pendcheck"'+(S.checking?" disabled":"")+'>'+(S.checking?"Frage Quellen ab …":"↻ Zahlen abrufen")+'</button>'+(!S.checking&&S.checkFlash&&Date.now()-S.checkFlash<4000?'<span class="chk ok">'+(S.checkAdded?"✓ Neue Zahlen übernommen":"✓ Abgefragt – keine neuen Zahlen")+"</span>":"")+'</div>':""))+"</div>"+gridHtml(false);
@@ -1643,19 +1649,20 @@ function makeDb(){
       S.oldOpen=true;S.oDate=pastSats()[0];S.oTxt=null;S.oAuto=true;render();
     }else if(a==="oldcancel"){
       S.oldOpen=false;render();
-    }else if(a==="imp2"){
+    }else if(a==="impx"){
       if(!isAdmin()||S.busy)return;
-      var IP=[["9f220skwzdfjepbg0b6a","Uwe",[4,5,7,8,13,14,20,31,48,49]],["zq2n0ah0zl7k242vhxne","Sabine",[1,8,12,19,28,33,35,40,44,48]],["628ef3d38929366da7a6","Kathi",[7,8,9,21,23,26,27,29,31,49]],["admin","Frederik",[2,5,9,13,20,22,31,39,41,47]],["bedf7d75a07a51f763b6","Elena",[3,7,12,17,22,26,34,39,44,48]],["89d74c6eaa047f0a8995","KlausGabi",[6,7,16,17,23,30,33,42,45,49]],["aaf3abdbff78adba8ce4","Stefanie",[1,2,5,6,7,16,24,34,37,49]],["47af65c511c2f24399ba","Horst",[8,10,15,19,26,28,31,33,45,49]],["c41e289d66dccd4f3f11","Maximilian",[7,12,17,19,23,28,31,34,42,48]],["ed7cc30a7e270933be56","Jacqueline",[1,3,12,15,19,24,33,37,40,41]],["b06effwzuxluolhc36c4","Ingrid",[1,3,6,13,17,19,23,26,35,47]]];
-      var ID=[["2026-03-14",[19,20,28,32,44,45]],["2026-03-21",[2,7,19,24,29,43]],["2026-03-28",[5,20,24,33,34,42]],["2026-04-04",[6,15,18,23,28,48]],["2026-04-11",[17,23,32,33,34,46]],["2026-04-18",[18,28,34,37,44,48]],["2026-04-25",[6,12,15,20,35,49]],["2026-05-02",[1,5,9,20,21,32]],["2026-05-09",[2,3,12,36,39,43]],["2026-05-16",[7,11,20,23,27,30]],["2026-05-23",[2,6,8,11,14,39]],["2026-05-30",[3,10,14,27,41,48]],["2026-06-06",[8,16,17,23,30,32]]];
-      var idr=ID.map(function(x){return{date:x[0],numbers:x[1]}}),iu=union(idr),miss1=[];
-      var ires=IP.map(function(x){var pl=allP().filter(function(p){return p.id===x[0]})[0]||allP().filter(function(p){return p.name.trim().toLowerCase()===x[1].toLowerCase()})[0];if(!pl)miss1.push(x[1]);return{id:pl?pl.id:null,name:pl?pl.name:x[1],numbers:x[2],hits:hits(x[2],iu)}});
-      dlg({msg:"Runde ab 14.03.2026 mit "+ires.length+" Spielern und "+idr.length+" Ziehungen ins Archiv übernehmen?"+(miss1.length?" Nicht gefunden (werden nur mit Namen eingetragen): "+miss1.join(", "):""),cancel:true,ok:"Übernehmen"}).then(function(ok){
+      var im=IMPORTS.filter(function(x){return x.d[0][0]===b.dataset.k})[0];if(!im)return;
+      var idr=im.d.map(function(x){return{date:x[0],numbers:x[1]}}),iu=union(idr),miss1=[];
+      var ires=im.p.map(function(x){var pl=allP().filter(function(p){return p.id===x[0]})[0]||allP().filter(function(p){return p.name.trim().toLowerCase()===x[1].toLowerCase()})[0];if(!pl)miss1.push(x[1]);return{id:pl?pl.id:null,name:pl?pl.name:x[1],numbers:x[2],hits:hits(x[2],iu)}});
+      var win=ires.filter(function(x){return x.hits===PICK}).map(function(x){return x.name});
+      dlg({msg:im.name+" mit "+ires.length+" Spielern und "+idr.length+" Ziehungen ins Archiv übernehmen?"+(miss1.length?" Nicht gefunden (werden nur mit Namen eingetragen): "+miss1.join(", "):""),cancel:true,ok:"Übernehmen"}).then(function(ok){
         if(!ok||S.busy)return;S.busy=true;
-        var emp=S.draws.filter(function(d){return d.old&&d.sk==="2026-03-14"&&!(d.draws||[]).length&&!d.results.length})[0];
+        var sk=im.d[0][0],q=sk.split("-");
+        var emp=S.draws.filter(function(d){return d.old&&d.sk===sk&&!(d.draws||[]).length&&!d.results.length})[0];
         var inr=emp?emp.round:Math.max.apply(null,[S.round].concat(S.draws.map(function(d){return d.round})))+1;
-        return db.doc("draws/r"+inr).set({round:inr,numbers:iu,draws:idr,results:ires,at:Date.now(),deadline:new Date(2026,2,14,19,25).getTime(),sk:"2026-03-14",old:true})
-          .then(function(){if(!emp)return setNames(inr,"Runde ab 14.03.2026")})
-          .then(function(){render();return note("Runde ab 14.03.2026 ist im Archiv. Klaus/Gabi und Stefanie hatten mit 10 Treffern Bingo.")});
+        return db.doc("draws/r"+inr).set({round:inr,numbers:iu,draws:idr,results:ires,at:Date.now(),deadline:new Date(+q[0],+q[1]-1,+q[2],19,25).getTime(),sk:sk,old:true})
+          .then(function(){if(!emp)return setNames(inr,im.name)})
+          .then(function(){render();return note(im.name+" ist im Archiv."+(win.length?" Bingo mit 10 Treffern: "+win.join(" und ")+".":""))});
       }).catch(fail).then(function(){S.busy=false});
     }else if(a==="oldcreate"){
       if(!isAdmin()||S.busy)return;
