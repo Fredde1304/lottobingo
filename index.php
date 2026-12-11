@@ -262,6 +262,7 @@ a.paybtn{display:inline-block;background:#0070ba;color:#fff;font-weight:800;text
 button.copybtn{padding:7px 12px;border-radius:999px;font-size:.85rem}
 .ppl{font-size:.78rem;color:var(--mut);margin-top:2px;overflow:hidden;text-overflow:ellipsis}
 .pushchip{display:inline-block;vertical-align:1px;font-size:.7rem;font-weight:800;border-radius:6px;padding:1px 5px;margin-left:2px}.pushchip.on{background:rgba(22,163,74,.16);color:#16a34a}.pushchip.off{opacity:.45}
+.pic{flex:0 0 auto;display:flex;align-items:center;gap:5px}.pic .ppchip,.pic .pushchip{vertical-align:0;margin:0}.pic .pushchip{width:36px;padding:1px 0;text-align:center;white-space:nowrap;box-sizing:border-box}.pic{padding-left:2px}
 .ppchip{display:inline-block;vertical-align:1px;font-size:.66rem;font-weight:800;font-style:italic;letter-spacing:.01em;color:#fff;background:#0070ba;border-radius:6px;padding:2px 6px}
 .ppchip.off{position:relative;background:#b3bac2;color:#eef1f4}
 .ppchip.off::after{content:"";position:absolute;left:-2px;right:-2px;top:50%;height:2px;background:#e0322b;border-radius:1px;transform:rotate(-14deg)}
@@ -792,7 +793,7 @@ function makeDb(){
     var h="";
     h+="<!--SPLIT-->";
     h+='<div class="card adminonly"><h2>Mitspieler verwalten</h2><div class="row" style="justify-content:space-between;align-items:center"><p class="msg" style="margin:0">Nur angelegte Spieler können sich anmelden und mitspielen.</p><button data-act="newp">➕ Neuer Spieler</button></div>';
-    var prow=function(id,name,badge){return '<div class="prow"><div class="pn"><b>'+esc(name)+'</b>'+pushChip(id)+(payOf(id)?' <span class="ppchip" title="PayPal hinterlegt">PayPal</span>':' <span class="ppchip off" title="Kein PayPal hinterlegt" aria-label="Kein PayPal hinterlegt">PayPal</span>')+(badge?' <span class="badge">Admin</span>':"")+(payOf(id)?'<div class="ppl">'+[payMe(pPers(id)),payMail(pPers(id))].filter(Boolean).map(esc).join(" · ")+'</div>':"")+'</div><div class="ps">'+onStat(id)+'</div><button class="pen" data-act="pedit" data-id="'+esc(id)+'" title="Bearbeiten" aria-label="'+esc(name)+' bearbeiten">✎</button></div>'+(S.pedit===id?peditHtml(id):"")};
+    var prow=function(id,name,badge){return '<div class="prow"><div class="pic">'+(payOf(id)?'<span class="ppchip" title="PayPal hinterlegt">PayPal</span>':'<span class="ppchip off" title="Kein PayPal hinterlegt" aria-label="Kein PayPal hinterlegt">PayPal</span>')+(pushChip(id).trim()||'<span class="pushchip"></span>')+'</div><div class="pn"><b>'+esc(name)+'</b>'+(badge?' <span class="badge">Admin</span>':"")+(payOf(id)?'<div class="ppl">'+[payMe(pPers(id)),payMail(pPers(id))].filter(Boolean).map(esc).join(" · ")+'</div>':"")+'</div><div class="ps">'+onStat(id)+'</div><button class="pen" data-act="pedit" data-id="'+esc(id)+'" title="Bearbeiten" aria-label="'+esc(name)+' bearbeiten">✎</button></div>'+(S.pedit===id?peditHtml(id):"")};
     h+=prow("admin",ADMINP.name,true);
     var onT=function(p){var o=S.online[p.id];if(!o)return -1;var now=Date.now()/1000-(S.onDelta||0);return (!o.off&&now-o.t<13)?1e12+o.t:o.t};
     S.players.slice().sort(function(a,b){return onT(b)-onT(a)||a.name.localeCompare(b.name,"de")}).forEach(function(p){
