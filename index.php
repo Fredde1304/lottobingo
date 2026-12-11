@@ -176,7 +176,14 @@ button.ditem{display:flex !important;align-items:center}
 .ict .ic{width:20px;height:20px;stroke-width:2.2}
 .dadmh .ict{width:auto;height:auto;background:none;margin-right:6px;color:inherit}.dadmh .ic{width:14px;height:14px}
 .ic-home{--icc:79,110,200}.ic-arch{--icc:176,130,60}.ic-nums{--icc:40,150,140}.ic-user{--icc:130,100,190}.ic-bell{--icc:200,95,110}
-.ic-users{--icc:176,130,60}.ic-rounds{--icc:176,130,60}.ic-money{--icc:176,130,60}.ic-logout{--icc:120,128,140}
+.ic-users{--icc:176,130,60}.ic-rounds{--icc:176,130,60}.ic-money{--icc:176,130,60}.ic-logout{--icc:120,128,140}.ic-badge{--icc:212,150,30}
+.bdg-hero{display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,rgba(246,196,69,.18),rgba(212,135,15,.06))}
+.bdg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:12px}
+.bdg{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:12px 10px 14px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px}
+.bdg.mine{border-color:#e0a82e;box-shadow:0 0 0 2px rgba(224,168,46,.35)}
+.bdg .medal-svg{filter:drop-shadow(0 3px 6px rgba(0,0,0,.18));margin-bottom:2px}
+.bdg-t{font-weight:800;font-size:.95rem}.bdg-w{font-weight:700;color:var(--acc);font-size:.92rem;line-height:1.25}
+.bdg-d{font-size:.8rem;color:var(--mut);line-height:1.3}.bdg-me{margin-top:4px;font-size:.75rem;font-weight:800;color:#b7790f}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ict{background:rgba(var(--icc),.2);color:rgba(var(--icc),1);filter:brightness(1.35)}}
 button.ditem{display:block;width:100%;text-align:left;background:transparent !important;color:var(--tx);border-radius:12px;padding:13px 14px;font-weight:650;font-size:1rem;box-shadow:none !important}
 button.ditem.on{background:var(--bg) !important;color:var(--acc)}
@@ -480,7 +487,7 @@ function makeDb(){
   function nextSunday19(){var d=new Date();d.setHours(19,25,0,0);while(d.getDay()!==6||d.getTime()<=Date.now())d.setDate(d.getDate()+1);return d.getTime()}
   function sha(t){return crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("")})}
   function phash(name,pw){return sha("tg2:"+name.trim().toLowerCase()+":"+pw)}
-  function setSess(v){S.sess=v;S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.pushOpen=false;S.manOpen=false;document.body.classList.remove("modalopen");S.tab="start";S.ptab="ueb";S.view=null;S.newOpen=false;S.editRound=null;S.pedit=null;S.aedit=null;S.redit=null;S.asPlayer=false;try{sessionStorage.removeItem("asPlayer")}catch(e){}if(v)setTimeout(function(){ping()},0);S.apw=null;S.pwl=null;S.cpOpen=false;S.cpOld=S.cpNew=S.cpNew2="";S.aedit=null;S.asel=[];S.redit=null;S.err="";S.choosing=false;S.picking=false;S.sel=[];try{if(v)localStorage.setItem("sess",JSON.stringify(v));else localStorage.removeItem("sess")}catch(e){}render()}
+  function setSess(v){S.sess=v;S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.pushOpen=false;S.badgeOpen=false;S.manOpen=false;document.body.classList.remove("modalopen");S.tab="start";S.ptab="ueb";S.view=null;S.newOpen=false;S.editRound=null;S.pedit=null;S.aedit=null;S.redit=null;S.asPlayer=false;try{sessionStorage.removeItem("asPlayer")}catch(e){}if(v)setTimeout(function(){ping()},0);S.apw=null;S.pwl=null;S.cpOpen=false;S.cpOld=S.cpNew=S.cpNew2="";S.aedit=null;S.asel=[];S.redit=null;S.err="";S.choosing=false;S.picking=false;S.sel=[];try{if(v)localStorage.setItem("sess",JSON.stringify(v));else localStorage.removeItem("sess")}catch(e){}render()}
   function saveRound(patch){return db.doc("config/round").set(Object.assign({n:S.round,deadline:S.deadline,draws:S.rdraws,active:S.active,ended:S.ended},patch))}
   function setNames(n,name){var m=Object.assign({},S.names);m[n]=name;return db.doc("config/names").set({m:m})}
   function dlg(o){return new Promise(function(res){if(document.getElementById("dlgW")){res(o.input?null:false);return}var w=document.createElement("div");w.id="dlgW";w.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50";w.innerHTML='<div class="card" style="max-width:420px;width:100%;margin:0"><p>'+esc(o.msg)+"</p>"+(o.input?'<input type="'+(o.pw?"password":"text")+'" id="dlgIn" value="'+esc(o.def||"")+'">':"")+'<div class="row" style="margin-top:12px"><button id="dlgOk">'+(o.ok||"OK")+"</button>"+(o.cancel?'<button class="sec" id="dlgNo">Abbrechen</button>':"")+"</div></div>";document.body.appendChild(w);var inp=w.querySelector("#dlgIn");if(inp){inp.focus();inp.onkeydown=function(e){if(e.key==="Enter")w.querySelector("#dlgOk").click()}}function done(v){w.remove();res(v)}w.querySelector("#dlgOk").onclick=function(){done(o.input?inp.value:true)};var n=w.querySelector("#dlgNo");if(n)n.onclick=function(){done(o.input?null:false)}})}
@@ -490,7 +497,7 @@ function makeDb(){
   function myId(){return S.sess?(S.sess.role==="admin"?"admin":S.sess.id):null}
   function ping(off){var id=myId();if(!id)return Promise.resolve();return post({op:"ping",id:id,off:!!off}).catch(function(){})}
   function pingOff(){var id=myId();if(!id)return;var body=JSON.stringify({op:"ping",id:id,off:true});try{if(navigator.sendBeacon&&navigator.sendBeacon("api.php",new Blob([body],{type:"text/plain"})))return}catch(e){}try{fetch("api.php",{method:"POST",headers:{"Content-Type":"application/json"},body:body,keepalive:true})}catch(e){}}
-  var ICONS={home:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>',arch:'<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9"/><path d="M10 13h4"/>',nums:'<path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',bell:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 14.5c2.5.5 4 2.5 4 5.5"/>',rounds:'<path d="M20 12a8 8 0 0 1-14.5 4.6"/><path d="M4 12A8 8 0 0 1 18.5 7.4"/><path d="M19 3v4.5h-4.5"/><path d="M5 21v-4.5h4.5"/>',money:'<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9h.01M18 15h.01"/>',logout:'<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 16l-4-4 4-4"/><path d="M6 12h10"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/>'};
+  var ICONS={badge:'<circle cx="12" cy="15" r="6"/><path d="M8.5 10.2 6 3h4l2 4.5L14 3h4l-2.5 7.2"/><path d="m12 12.5.9 1.8 2 .3-1.4 1.4.3 2-1.8-.9-1.8.9.3-2-1.4-1.4 2-.3z"/>',home:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>',arch:'<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9"/><path d="M10 13h4"/>',nums:'<path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',bell:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 14.5c2.5.5 4 2.5 4 5.5"/>',rounds:'<path d="M20 12a8 8 0 0 1-14.5 4.6"/><path d="M4 12A8 8 0 0 1 18.5 7.4"/><path d="M19 3v4.5h-4.5"/><path d="M5 21v-4.5h4.5"/>',money:'<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9h.01M18 15h.01"/>',logout:'<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 16l-4-4 4-4"/><path d="M6 12h10"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/>'};
   function ic(n){return '<span class="ict ic-'+n+'"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[n]||"")+"</svg></span>"}
   function loadPushList(){if(!isAdmin())return;adminPost({op:"pushlist"}).then(function(j){var n=j.subs||{};if(JSON.stringify(n)!==JSON.stringify(S.pushIds||{})){S.pushIds=n;render(true)}}).catch(function(){})}
   function pushChip(id){if(!S.pushIds)return "";var x=S.pushIds[id];if(!x)return ' <span class="pushchip off" title="Mitteilungen aus">🔕</span>';var ad=x.n-x.ios;return ' <span class="pushchip on" title="Mitteilungen an – '+x.n+" Gerät"+(x.n===1?"":"e")+(x.ios?" ("+x.ios+" Apple"+(ad?", "+ad+" andere":"")+")":"")+'">🔔'+(x.n>1?" "+x.n:"")+"</span>"}
@@ -1104,6 +1111,85 @@ function makeDb(){
     return h;
   }
   // Meine Zahlen: Ergebnisse aus früheren Runden
+  // ---------- Abzeichen: Rekorde und Kuriositäten aus allen abgeschlossenen Runden ----------
+  function badgeStats(){
+    var rounds=S.draws.filter(function(d){return !(S.active&&d.round===S.round)&&d.results&&d.results.length}).slice().sort(function(a,b){return -rsort(a,b)});
+    var P={},key=function(x){return x.id||("n:"+String(x.name||"").trim().toLowerCase())};
+    var dn=function(x){var p=x.id?allP().filter(function(q){return q.id===x.id})[0]:null;return p?p.name:(x.name||"?")};
+    var me=profMe(),meKey=me?me.id:null;
+    function pl(x){var k=key(x);if(!P[k])P[k]={k:k,name:dn(x),rounds:0,wins:0,second:0,nine:0,hitsSum:0,pay:0,payRounds:0,minHits:null,minR:null,best:null,fast:null,streak:0,bestStreak:0,lastNums:null,lastIdx:-2,numHits:{}};return P[k]}
+    var drawnCount={},longest=null,cold={};
+    rounds.forEach(function(d,ri){
+      var dl=d.draws&&d.draws.length?chrono(d.draws):(d.numbers&&d.numbers.length?[{date:null,numbers:d.numbers}]:[]);
+      var u=union(dl);if(!longest||dl.length>longest.n)longest={n:dl.length,r:d.round};
+      dl.forEach(function(x){x.numbers.forEach(function(n){drawnCount[n]=(drawnCount[n]||0)+1})});
+      for(var n=1;n<=MAX;n++)if(u.indexOf(n)<0)cold[n]=(cold[n]||0)+1;
+      var res=d.results.map(function(x){return{x:x,h:hits(x.numbers,u)}});
+      var top=Math.max.apply(null,res.map(function(r){return r.h})),sec=Math.max.apply(null,res.map(function(r){return r.h<top?r.h:-1}));
+      var pc=!d.old&&dl.length?potCalc(d.results,dl.length,u):null;
+      res.forEach(function(r){
+        var p=pl(r.x);p.rounds++;p.hitsSum+=r.h;
+        if(r.h===top)p.wins++;else if(r.h===sec)p.second++;
+        if(r.h===PICK-1&&r.h!==top)p.nine++;
+        if(p.minHits===null||r.h<p.minHits){p.minHits=r.h;p.minR=d.round}
+        // treueste Zahlen: gleiche 10 Zahlen in aufeinanderfolgenden Runden
+        var sig=r.x.numbers.slice().sort(function(a,b){return a-b}).join(",");
+        p.streak=(p.lastNums===sig&&p.lastIdx===ri-1)?p.streak+1:1;p.lastNums=sig;p.lastIdx=ri;if(p.streak>p.bestStreak)p.bestStreak=p.streak;
+        // je Ziehung: meiste eigene Zahlen an einem Samstag, und wie schnell Bingo
+        var got=[];
+        dl.forEach(function(x,i){
+          var t=x.numbers.filter(function(n){return r.x.numbers.indexOf(n)>-1});
+          t.forEach(function(n){p.numHits[n]=(p.numHits[n]||0)+1;if(got.indexOf(n)<0)got.push(n)});
+          if(!p.best||t.length>p.best.n)p.best={n:t.length,date:x.date,r:d.round};
+          if(got.length===PICK&&(!p.fast||i+1<p.fast.n)&&!r.fastDone){r.fastDone=1;p.fast={n:i+1,r:d.round}}
+        });
+        if(pc){var row=pc.rows.filter(function(q){return (q.id&&q.id===r.x.id)||(!q.id&&q.name===r.x.name)})[0];if(row){p.pay+=row.pay;p.payRounds++}}
+      });
+    });
+    return{P:Object.keys(P).map(function(k){return P[k]}),n:rounds.length,drawnCount:drawnCount,longest:longest,cold:cold,meKey:meKey};
+  }
+  function medalSvg(emo,c1,c2,id,big){
+    var w=big?92:64;
+    return '<svg class="medal-svg" viewBox="0 0 64 72" width="'+w+'" height="'+Math.round(w*72/64)+'" aria-hidden="true"><defs><linearGradient id="mg'+id+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+c1+'"/><stop offset="1" stop-color="'+c2+'"/></linearGradient></defs>'
+      +'<path d="M18 2h10l6 18h-10z" fill="'+c2+'" opacity=".85"/><path d="M46 2H36l-6 18h10z" fill="'+c1+'" opacity=".85"/>'
+      +'<circle cx="32" cy="44" r="25" fill="url(#mg'+id+')"/><circle cx="32" cy="44" r="19.5" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2" stroke-dasharray="3 2.2"/>'
+      +'<text x="32" y="52.5" text-anchor="middle" font-size="22">'+emo+"</text></svg>";
+  }
+  function badgesHtml(){
+    var st=badgeStats(),ps=st.P;
+    if(!st.n)return '<div class="card"><p class="msg">Noch keine abgeschlossenen Runden – hier erscheinen bald die ersten Abzeichen.</p></div>';
+    var B=[],nm=function(list){return list.map(function(p){return esc(p.name)}).join(", ")};
+    function top(f,min){var v=ps.map(function(p){return{p:p,v:f(p)}}).filter(function(o){return o.v!=null&&(min==null||o.v>=min)});if(!v.length)return null;var m=Math.max.apply(null,v.map(function(o){return o.v}));return{v:m,list:v.filter(function(o){return o.v===m}).map(function(o){return o.p})}}
+    function low(f){var v=ps.map(function(p){return{p:p,v:f(p)}}).filter(function(o){return o.v!=null});if(!v.length)return null;var m=Math.min.apply(null,v.map(function(o){return o.v}));return{v:m,list:v.filter(function(o){return o.v===m}).map(function(o){return o.p})}}
+    function add(emo,c1,c2,title,t,txt){if(!t)return;B.push({emo:emo,c1:c1,c2:c2,title:title,who:t.list,txt:txt(t)})}
+    add("👑","#f6c445","#d4870f","Bingo-König",top(function(p){return p.wins},1),function(t){return t.v+" Runde"+(t.v===1?"":"n")+" gewonnen"});
+    add("💰","#6fd08c","#1f8a4c","Goldgrube",top(function(p){return p.payRounds?p.pay:null},1),function(t){return eur(t.v)+" aus dem Pott kassiert"});
+    var fc=0,fl=[];ps.forEach(function(p){Object.keys(p.numHits).forEach(function(n){var c=p.numHits[n];if(c>fc){fc=c;fl=[]}if(c===fc)fl.push({p:p,n:+n})})});
+    if(fc){var fns=fl.map(function(o){return o.n}).filter(function(n,i,a){return a.indexOf(n)===i});
+      B.push({emo:"🎯",c1:"#ff8a7a",c2:"#d9343b",title:"Zahlenflüsterer",who:fl.map(function(o){return o.p}).filter(function(p,i,a){return a.indexOf(p)===i}),txt:"Niemand hat eine Zahl öfter getroffen: "+(fns.length===1?"die <b>"+fns[0]+"</b>":fl.map(function(o){return esc(o.p.name)+" die <b>"+o.n+"</b>"}).join(", "))+" – "+fc+"×"})}
+    add("🥈","#e3e7ee","#8f9bab","Ewiger Zweiter",top(function(p){return p.second},1),function(t){return t.v+"× auf Platz 2"});
+    add("😬","#ffd36b","#e0811b","So knapp!",top(function(p){return p.nine},1),function(t){return t.v+"× mit 9 Treffern leer ausgegangen"});
+    var fast=low(function(p){return p.fast?p.fast.n:null});
+    if(fast)B.push({emo:"⚡",c1:"#9fd0ff",c2:"#2d6fd6",title:"Blitz-Bingo",who:fast.list,txt:"Bingo nach nur "+fast.v+" Ziehungen"});
+    var bs=top(function(p){return p.best?p.best.n:null},1);
+    if(bs)B.push({emo:"🔥",c1:"#ffb36b",c2:"#e2531b",title:"Samstags-Kracher",who:bs.list,txt:bs.v+" eigene Zahlen in einer einzigen Ziehung"+(bs.list.length===1&&bs.list[0].best.date?" ("+sdShort(bs.list[0].best.date)+")":"")});
+    add("🎟️","#c6a8ff","#7646d6","Dauerbrenner",top(function(p){return p.rounds},1),function(t){return "bei "+t.v+" Runden dabei"});
+    add("📈","#8be3d6","#14968a","Trefferquote",top(function(p){return p.rounds>=3?Math.round(p.hitsSum/p.rounds*10)/10:null}),function(t){return String(t.v).replace(".",",")+" Treffer im Schnitt pro Runde"});
+    add("💍","#ffc2dd","#d4528e","Treue Seele",top(function(p){return p.bestStreak},2),function(t){return t.v+" Runden in Folge mit denselben Zahlen"});
+    var lo=low(function(p){return p.minHits});
+    if(lo)B.push({emo:"🐌",c1:"#d9d2c3",c2:"#8a7d63",title:"Pechvogel",who:lo.list,txt:"nur "+lo.v+" Treffer am Ende einer Runde"});
+    // Gemeinschafts-Rekorde
+    var G=[],dc=st.drawnCount,hot=Object.keys(dc).sort(function(a,b){return dc[b]-dc[a]||a-b})[0],cs=st.cold,coldN=Object.keys(cs).sort(function(a,b){return cs[b]-cs[a]||a-b})[0];
+    if(hot)G.push({emo:"🍀",c1:"#a5e39b",c2:"#3c9a3f",title:"Glückszahl",txt:"Die <b>"+hot+"</b> wurde "+dc[hot]+"× gezogen – öfter als jede andere"});
+    if(coldN)G.push({emo:"🧊",c1:"#cfeaff",c2:"#5a9fd6",title:"Eisblock",txt:"Die <b>"+coldN+"</b> fehlte in "+cs[coldN]+" von "+st.n+" Runden"});
+    if(st.longest)G.push({emo:"⏳",c1:"#f3d9a4",c2:"#b07a2a",title:"Marathon-Runde",txt:esc(rname(st.longest.r))+": "+st.longest.n+" Ziehungen bis zum Ende"});
+    var card=function(b,i,grp){
+      var mine=!grp&&st.meKey&&b.who.some(function(p){return p.k===st.meKey});
+      return '<div class="bdg'+(mine?" mine":"")+'">'+medalSvg(b.emo,b.c1,b.c2,(grp?"g":"b")+i)+'<div class="bdg-t">'+b.title+"</div>"+(grp?"":'<div class="bdg-w">'+nm(b.who)+"</div>")+'<div class="bdg-d">'+b.txt+"</div>"+(mine?'<div class="bdg-me">Das bist du! 🎉</div>':"")+"</div>"};
+    return '<div class="card bdg-hero">'+medalSvg("🏆","#ffe08a","#d4870f","hero",true)+'<div><h2 style="margin:0">Ruhmeshalle</h2><p class="msg" style="margin:4px 0 0">Rekorde aus '+st.n+" abgeschlossenen Runden. Nicht ganz ernst gemeint 😉</p></div></div>"
+      +'<div class="card"><h2>Abzeichen</h2><div class="bdg-grid">'+B.map(function(b,i){return card(b,i)}).join("")+"</div></div>"
+      +'<div class="card"><h2>Rekorde der Gemeinschaft</h2><div class="bdg-grid">'+G.map(function(b,i){return card(b,i,true)}).join("")+"</div></div>";
+  }
   function myHistoryHtml(me){
     if(!me)return "";var low=me.name.trim().toLowerCase();
     var list=S.draws.filter(function(d){return !(S.active&&d.round===S.round)}).sort(rsort);
@@ -1206,9 +1292,10 @@ function makeDb(){
     sub.innerHTML="";
     var HB='<span id="hdrR"><button class="hamb'+(S.menuOpen?" on":"")+'" data-act="menu" aria-label="Menü" aria-expanded="'+(S.menuOpen?"true":"false")+'"><span></span><span></span><span></span></button>'+(S.menuOpen?(function(){var an=S.menuAnim?(S.menuAnim=false," anim"):"",pm=profMe();
       return '<div class="drawer-bg'+an+'"></div><nav class="drawer'+an+'" aria-label="Menü"><div class="dhead"><img src="logo.svg?v=3" alt="" width="44" height="44"><div><b>Lotto-Bingo</b><br><span class="msg">'+(pm?"Hallo "+esc(pm.name):"")+'</span></div><button class="dclose" data-act="menu" aria-label="Menü schließen">✕</button></div>'
-        +'<button class="ditem'+(!S.profileOpen&&!S.numsOpen&&!S.pushOpen&&!(isAdmin()&&["runde","spieler","runden","abr"].indexOf(S.tab)>-1)&&!(isAdmin()?S.tab==="arch":S.ptab==="arch")?" on":"")+'" data-act="gohome">'+ic("home")+'Aktuelle Runde</button>'
-        +'<button class="ditem'+(!S.profileOpen&&!S.numsOpen&&!S.pushOpen&&(S.tab==="arch"||S.ptab==="arch")?" on":"")+'" data-act="goarch">'+ic("arch")+'Archiv</button>'
+        +'<button class="ditem'+(!S.profileOpen&&!S.numsOpen&&!S.pushOpen&&!S.badgeOpen&&!(isAdmin()&&["runde","spieler","runden","abr"].indexOf(S.tab)>-1)&&!(isAdmin()?S.tab==="arch":S.ptab==="arch")?" on":"")+'" data-act="gohome">'+ic("home")+'Aktuelle Runde</button>'
+        +'<button class="ditem'+(!S.profileOpen&&!S.numsOpen&&!S.pushOpen&&!S.badgeOpen&&(S.tab==="arch"||S.ptab==="arch")?" on":"")+'" data-act="goarch">'+ic("arch")+'Archiv</button>'
         +'<button class="ditem'+(S.numsOpen?" on":"")+'" data-act="gonums">'+ic("nums")+'Meine Zahlen</button>'
+        +'<button class="ditem'+(S.badgeOpen?" on":"")+'" data-act="gobadge">'+ic("badge")+'Abzeichen</button>'
         +'<button class="ditem'+(S.profileOpen?" on":"")+'" data-act="profile">'+ic("user")+'Mein Profil</button>'
         +'<button class="ditem'+(S.pushOpen?" on":"")+'" data-act="gopush">'+ic("bell")+'Mitteilungen</button>'
         +(realAdmin()?'<div class="dadmin"><div class="dadmh">'+ic("gear")+'Admin</div>'
@@ -1324,6 +1411,7 @@ function makeDb(){
     if(S.newpOpen&&isAdmin())h+='<div class="modal'+(S.npAnim?(S.npAnim=false," anim"):"")+'" data-modal="newp"><div class="mbox"><button class="mclose" data-act="newpclose" aria-label="Schließen">✕</button>'+newPlayerHtml()+"</div></div>";
     if(S.manOpen&&isAdmin()&&S.active&&!S.ended)h+='<div class="modal'+(S.manAnim?(S.manAnim=false," anim"):"")+'" data-modal="man"><div class="mbox"><button class="mclose" data-act="manopen" aria-label="Schließen">✕</button>'+adminHtml()[3]+'</div></div>';
     if(S.numsOpen&&S.sess){var nme=profMe();h='<div class="pghead">'+HB+'<button class="sec" data-act="profclose">← Zurück</button><h1>Meine Zahlen</h1></div>'+(nme?rejoinHtml(nme)+(S.active?playerHtml(nme):'<div class="card"><p class="msg">Zurzeit läuft keine Runde.</p></div>')+myHistoryHtml(nme):"")}
+    if(S.badgeOpen&&S.sess)h='<div class="pghead">'+HB+'<button class="sec" data-act="profclose">← Zurück</button><h1>Abzeichen</h1></div>'+badgesHtml();
     if(S.pushOpen&&S.sess)h='<div class="pghead">'+HB+'<button class="sec" data-act="profclose">← Zurück</button><h1>Mitteilungen</h1></div>'+pushHtml();
     if(S.profileOpen&&S.sess)h='<div class="pghead">'+HB+'<button class="sec" data-act="profclose">← Zurück</button><h1>Mein Profil</h1></div>'+profileHtml();
     // Eingabefelder nicht überschreiben, während jemand tippt (Server-Abgleich alle paar Sekunden)
@@ -1401,11 +1489,12 @@ function makeDb(){
     var a=b.dataset.act,id=b.dataset.id,me=S.sess?(S.sess.role==="player"?S.sess.id:"admin"):null;
     if(a==="reload"){location.reload();return}
     if(a==="abrnav"){var ar2=S.draws.filter(function(d){return (d.round!==S.round||!S.active)&&!d.old}).sort(rsort).map(function(d){return d.round}),al2=(S.active?[null]:[]).concat(ar2),ni=+b.dataset.i;if(ni>=0&&ni<al2.length){S.abrRound=al2[ni];render(true);try{window.scrollTo(0,0)}catch(x){}}return}
-    if(a==="admtab"){if(!realAdmin())return;S.asPlayer=false;try{sessionStorage.setItem("asPlayer","")}catch(x){}S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.pushOpen=false;S.view=null;S.tab=b.dataset.t;if(S.tab==="spieler"){loadPw();loadPushList()}render(true);try{window.scrollTo(0,0)}catch(x){}return}
-    if(a==="goarch"){S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.pushOpen=false;S.view=null;S.tab="arch";S.ptab="arch";render(true);try{window.scrollTo(0,0)}catch(x){}return}
+    if(a==="admtab"){if(!realAdmin())return;S.asPlayer=false;try{sessionStorage.setItem("asPlayer","")}catch(x){}S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.pushOpen=false;S.badgeOpen=false;S.view=null;S.tab=b.dataset.t;if(S.tab==="spieler"){loadPw();loadPushList()}render(true);try{window.scrollTo(0,0)}catch(x){}return}
+    if(a==="goarch"){S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.pushOpen=false;S.badgeOpen=false;S.view=null;S.tab="arch";S.ptab="arch";render(true);try{window.scrollTo(0,0)}catch(x){}return}
     if(a==="gopush"){S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.pushOpen=true;pushRefresh();render(true);try{window.scrollTo(0,0)}catch(x){}return}
-    if(a==="gonums"){S.menuOpen=false;S.profileOpen=false;S.numsOpen=true;S.pushOpen=false;S.picking=false;S.choosing=false;S.sel=[];render(true);try{window.scrollTo(0,0)}catch(x){}return}
-    if(a==="gohome"){S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.pushOpen=false;S.picking=false;S.choosing=false;S.tab="start";S.ptab="ueb";S.view=null;render(true);try{window.scrollTo(0,0)}catch(x){}return}
+    if(a==="gobadge"){S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.pushOpen=false;S.badgeOpen=true;render(true);try{window.scrollTo(0,0)}catch(x){}return}
+    if(a==="gonums"){S.menuOpen=false;S.profileOpen=false;S.numsOpen=true;S.pushOpen=false;S.badgeOpen=false;S.picking=false;S.choosing=false;S.sel=[];render(true);try{window.scrollTo(0,0)}catch(x){}return}
+    if(a==="gohome"){S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.pushOpen=false;S.badgeOpen=false;S.picking=false;S.choosing=false;S.tab="start";S.ptab="ueb";S.view=null;render(true);try{window.scrollTo(0,0)}catch(x){}return}
     if(a==="menu"){S.menuOpen=!S.menuOpen;S.menuAnim=S.menuOpen;render(true);return}
     if(a==="pushon"){
       if(!pushSup()||S.pushBusy)return;S.pushBusy=true;
@@ -1431,8 +1520,8 @@ function makeDb(){
       post({op:"pushtest",endpoint:ep,kind:b.dataset.k||""}).then(function(){return note(b.dataset.k==="draw"?"Test „Neue Ziehung“ ist unterwegs – sie sollte gleich erscheinen.":b.dataset.k==="end"?"Test „Runde beendet“ ist unterwegs – sie sollte gleich erscheinen.":"Test-Mitteilung ist unterwegs – sie sollte gleich erscheinen.")}).catch(fail);
       return;
     }
-    if(a==="profile"){pushRefresh();var pm=profMe();S.menuOpen=false;S.numsOpen=false;S.pushOpen=false;S.prPay=payMe(pm);S.prMail=payMail(pm);S.prNotify=!!(pm&&pm.notify);S.prNmail=pm&&pm.nmail?pm.nmail:(payMail(pm)||"");document.body.classList.remove("drawopen");S.profileOpen=true;try{window.scrollTo(0,0)}catch(x){}S.prName=pm?pm.name:"";S.cpNew=S.cpNew2="";render(true);return}
-    if(a==="profclose"){S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.pushOpen=false;S.picking=false;S.choosing=false;S.sel=[];render(true);try{window.scrollTo(0,0)}catch(x){}return}
+    if(a==="profile"){pushRefresh();var pm=profMe();S.menuOpen=false;S.numsOpen=false;S.pushOpen=false;S.badgeOpen=false;S.prPay=payMe(pm);S.prMail=payMail(pm);S.prNotify=!!(pm&&pm.notify);S.prNmail=pm&&pm.nmail?pm.nmail:(payMail(pm)||"");document.body.classList.remove("drawopen");S.profileOpen=true;try{window.scrollTo(0,0)}catch(x){}S.prName=pm?pm.name:"";S.cpNew=S.cpNew2="";render(true);return}
+    if(a==="profclose"){S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.pushOpen=false;S.badgeOpen=false;S.picking=false;S.choosing=false;S.sel=[];render(true);try{window.scrollTo(0,0)}catch(x){}return}
     if(a==="prpay"){
       var pp0=profMe();if(!pp0||!db)return;var pv=payClean(S.prPay),pm2=String(S.prMail||"").trim();
       if(pv.indexOf("@")>-1){note("Bitte keine E-Mail-Adresse, sondern deinen PayPal.me-Namen eintragen (z. B. MaxMuster). Den findest du in PayPal unter Profil → PayPal.me.");return}
@@ -1539,11 +1628,11 @@ function makeDb(){
     if(a==="manopen"){S.manOpen=!S.manOpen;S.manAnim=S.manOpen;if(!S.manOpen)S.dsel=[];render();return}
     if(a==="lottosug"){if(isAdmin())takeSug(b.dataset.d,b.dataset.k);return}
     if(a==="gopot"){if(isAdmin())S.tab="pott";else S.ptab="pott";render();return}
-    if(a==="tab"){S.tab=b.dataset.t;S.manOpen=false;S.profileOpen=false;S.numsOpen=false;S.pushOpen=false;if(S.tab==="spieler"){loadOnline();loadPw();loadPushList()}S.pedit=null;S.aedit=null;S.redit=null;S.asel=[];render();return}
+    if(a==="tab"){S.tab=b.dataset.t;S.manOpen=false;S.profileOpen=false;S.numsOpen=false;S.pushOpen=false;S.badgeOpen=false;if(S.tab==="spieler"){loadOnline();loadPw();loadPushList()}S.pedit=null;S.aedit=null;S.redit=null;S.asel=[];render();return}
     if(a==="viewarch"){S.view=+b.dataset.r;S.vtab="ueb";S.fromArch=true;render(true);try{window.scrollTo(0,0)}catch(x){}return}
     if(a==="vtab"){S.vtab=b.dataset.t;render(true);return}
     if(a==="vback"){S.view=null;S.vtab="ueb";if(S.fromArch){S.tab="arch";S.ptab="arch"}S.fromArch=false;render(true);return}
-    if(a==="ptab"){S.numsOpen=false;S.pushOpen=false;S.profileOpen=false;S.ptab=b.dataset.t;S.cpOld=S.cpNew=S.cpNew2="";render();return}
+    if(a==="ptab"){S.numsOpen=false;S.pushOpen=false;S.badgeOpen=false;S.profileOpen=false;S.ptab=b.dataset.t;S.cpOld=S.cpNew=S.cpNew2="";render();return}
     if(a==="viewround"){S.view=+b.dataset.r;S.tab="start";render();return}
     if(a==="login"){
       var nm=S.ln.trim(),low=nm.toLowerCase();if(!nm||!S.lpw){S.err="Bitte Name und Passwort eingeben.";render();return}
