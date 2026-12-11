@@ -1194,7 +1194,7 @@ function makeDb(){
       }
       // Einmal-Import: alte Runde ab 13.06.2026 aus der Excel-Liste (Karte verschwindet nach dem Import)
       function impCard(){
-        if(!S.loaded||S.draws.some(function(d){return d.sk==="2026-06-13"||(d.draws||[]).some(function(x){return x.date==="2026-06-13"})}))return "";
+        if(!S.loaded||S.draws.some(function(d){return (d.draws||[]).some(function(x){return x.date==="2026-06-13"})}))return "";
         return '<div class="card adminonly"><h2>📥 Runde ab 13.06.2026 übernehmen</h2><p class="msg">Aus deiner Excel-Liste: 11 Spieler mit ihren Zahlen und 10 Ziehungen (13.06.–15.08.2026). Die Runde kommt ohne Pott ins Archiv, die laufende Runde bleibt unberührt.</p><div class="row"><button data-act="imp1">Jetzt übernehmen</button></div></div>';
       }
       var newCard=impCard()+newForm()+oldForm(),startCard=newCard;
@@ -1651,9 +1651,11 @@ function makeDb(){
       var ires=IP.map(function(x){var pl=allP().filter(function(p){return p.id===x[0]})[0]||allP().filter(function(p){return p.name.trim().toLowerCase()===x[1].toLowerCase()})[0];if(!pl)miss1.push(x[1]);return{id:pl?pl.id:null,name:pl?pl.name:x[1],numbers:x[2],hits:hits(x[2],iu)}});
       dlg({msg:"Runde ab 13.06.2026 mit "+ires.length+" Spielern und "+idr.length+" Ziehungen ins Archiv übernehmen?"+(miss1.length?" Nicht gefunden (werden nur mit Namen eingetragen): "+miss1.join(", "):""),cancel:true,ok:"Übernehmen"}).then(function(ok){
         if(!ok||S.busy)return;S.busy=true;
-        var inr=Math.max.apply(null,[S.round].concat(S.draws.map(function(d){return d.round})))+1;
+        // leere, schon nachgetragene Runde ab 13.06. wiederverwenden statt eine zweite anzulegen
+        var emp=S.draws.filter(function(d){return d.old&&d.sk==="2026-06-13"&&!(d.draws||[]).length&&!d.results.length})[0];
+        var inr=emp?emp.round:Math.max.apply(null,[S.round].concat(S.draws.map(function(d){return d.round})))+1;
         return db.doc("draws/r"+inr).set({round:inr,numbers:iu,draws:idr,results:ires,at:Date.now(),deadline:new Date(2026,5,13,19,25).getTime(),sk:"2026-06-13",old:true})
-          .then(function(){return setNames(inr,"Runde ab 13.06.2026")})
+          .then(function(){if(!emp)return setNames(inr,"Runde ab 13.06.2026")})
           .then(function(){render();return note("Runde ab 13.06.2026 ist im Archiv. Horst hatte mit 10 Treffern Bingo.")});
       }).catch(fail).then(function(){S.busy=false});
     }else if(a==="oldcreate"){
