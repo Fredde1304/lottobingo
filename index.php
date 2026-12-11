@@ -1132,7 +1132,7 @@ function makeDb(){
     var P={},key=function(x){return x.id||("n:"+String(x.name||"").trim().toLowerCase())};
     var dn=function(x){var p=x.id?allP().filter(function(q){return q.id===x.id})[0]:null;return p?p.name:(x.name||"?")};
     var me=profMe(),meKey=me?me.id:null;
-    function pl(x){var k=key(x);if(!P[k])P[k]={k:k,name:dn(x),rounds:0,wins:0,second:0,nine:0,hitsSum:0,pay:0,won:0,payRounds:0,minHits:null,minR:null,best:null,fast:null,streak:0,bestStreak:0,lastNums:null,lastIdx:-2,numHits:{}};return P[k]}
+    function pl(x){var k=key(x);if(!P[k])P[k]={k:k,name:dn(x),rounds:0,wins:0,second:0,nine:0,hitsSum:0,pay:0,net:0,payRounds:0,minHits:null,minR:null,best:null,fast:null,streak:0,bestStreak:0,lastNums:null,lastIdx:-2,numHits:{}};return P[k]}
     var drawnCount={},longest=null,cold={};
     rounds.forEach(function(d,ri){
       var dl=d.draws&&d.draws.length?chrono(d.draws):(d.numbers&&d.numbers.length?[{date:null,numbers:d.numbers}]:[]);
@@ -1158,7 +1158,7 @@ function makeDb(){
           if(!p.best||t.length>p.best.n)p.best={n:t.length,date:x.date,r:d.round};
           if(got.length===PICK&&(!p.fast||i+1<p.fast.n)&&!r.fastDone){r.fastDone=1;p.fast={n:i+1,r:d.round}}
         });
-        if(pc){var row=pc.rows.filter(function(q){return (q.id&&q.id===r.x.id)||(!q.id&&q.name===r.x.name)})[0];if(row){p.pay+=row.pay;if(row.net>0)p.won+=row.net;p.payRounds++}}
+        if(pc){var row=pc.rows.filter(function(q){return (q.id&&q.id===r.x.id)||(!q.id&&q.name===r.x.name)})[0];if(row){p.pay+=row.pay;p.net+=row.net;p.payRounds++}}
       });
     });
     return{P:Object.keys(P).map(function(k){return P[k]}),n:rounds.length,drawnCount:drawnCount,longest:longest,cold:cold,meKey:meKey};
@@ -1178,7 +1178,7 @@ function makeDb(){
     function low(f){var v=ps.map(function(p){return{p:p,v:f(p)}}).filter(function(o){return o.v!=null});if(!v.length)return null;var m=Math.min.apply(null,v.map(function(o){return o.v}));return{v:m,list:v.filter(function(o){return o.v===m}).map(function(o){return o.p})}}
     function add(emo,c1,c2,title,t,txt){if(!t)return;B.push({emo:emo,c1:c1,c2:c2,title:title,who:t.list,txt:txt(t)})}
     add("👑","#f6c445","#d4870f","Bingo-König",top(function(p){return p.wins},1),function(t){return t.v+" Runde"+(t.v===1?"":"n")+" gewonnen"});
-    add("💰","#6fd08c","#1f8a4c","Goldgrube",top(function(p){return p.payRounds?p.won:null},1),function(t){return eur(t.v)+" Gewinn – nach Abzug des eigenen Einsatzes"});
+    add("💰","#6fd08c","#1f8a4c","Goldgrube",top(function(p){return p.payRounds?p.net:null},1),function(t){return "+"+eur(t.v)+" Gewinn – alle Auszahlungen minus alle Einsätze"});
     var fc=0,fl=[];ps.forEach(function(p){Object.keys(p.numHits).forEach(function(n){var c=p.numHits[n];if(c>fc){fc=c;fl=[]}if(c===fc)fl.push({p:p,n:+n})})});
     if(fc){var fns=fl.map(function(o){return o.n}).filter(function(n,i,a){return a.indexOf(n)===i});
       B.push({emo:"🎯",c1:"#ff8a7a",c2:"#d9343b",title:"Zahlenflüsterer",who:fl.map(function(o){return o.p}).filter(function(p,i,a){return a.indexOf(p)===i}),txt:"Niemand hat eine Zahl öfter getroffen: "+(fns.length===1?"die <b>"+fns[0]+"</b>":fl.map(function(o){return esc(o.p.name)+" die <b>"+o.n+"</b>"}).join(", "))+" – "+fc+"×"})}
