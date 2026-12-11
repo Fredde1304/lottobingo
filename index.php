@@ -953,7 +953,7 @@ function makeDb(){
         +'<div class="abrsv"><span>Einsatz je Ziehung</span><b>'+eur(P.E)+'</b></div></div>'
         +'<p class="msg" style="margin:8px 0 0">'+(final?"Endstand – die Runde ist abgeschlossen.":"Live-Stand – ändert sich mit jeder Ziehung.")+"</p>";
       if(P.n&&P.nDraws){
-        h+='<details class="abrbil"><summary>Gewinner &amp; Bilanz je Spieler</summary><table class="pt"><tr><th></th><th>Spieler</th><th>Treffer</th><th>Gewinn</th><th>Bilanz</th></tr>';
+        h+='<details class="abrbil"'+(S.abrbilOpen?" open":"")+'><summary>Gewinner &amp; Bilanz je Spieler</summary><table class="pt"><tr><th></th><th>Spieler</th><th>Treffer</th><th>Gewinn</th><th>Bilanz</th></tr>';
         P.rows.forEach(function(r){h+='<tr class="'+(r.place===1?"g1":r.place===2?"g2":"")+'"><td>'+(r.place===1?"🥇":r.place===2?"🥈":"")+"</td><td>"+esc(r.name)+"</td><td>"+r.hits+"</td><td>"+(r.pay?eur(r.pay):"–")+'</td><td class="'+(r.net>0?"pos":r.net<0?"neg":"")+'">'+(r.net>0?"+":"")+eur(r.net)+"</td></tr>"});
         h+="</table></details>";
       }
@@ -1222,7 +1222,7 @@ function makeDb(){
     h+='<table class="bil"><tr><th></th><th>Spieler</th><th>Einsatz</th><th>Gewinn</th><th>Bilanz</th></tr>';
     list.forEach(function(p,i){h+='<tr class="'+(p.id&&p.id===mid?"mine":"")+'"><td class="rk">'+(i+1)+'.</td><td class="nm">'+esc(p.name)+'<div class="msg" style="font-weight:400;font-size:.75rem">'+p.rounds+" Runde"+(p.rounds===1?"":"n")+(p.wins?" · "+p.wins+"× Geld gewonnen":"")+'</div></td><td>'+eur(p.contrib)+'</td><td>'+eur(p.pay)+'</td><td class="bnet '+(p.net>0?"pos":p.net<0?"neg":"")+'">'+(p.net>0?"+":"")+eur(p.net)+"</td></tr>"});
     h+="</table>";
-    h+='<details class="bild"><summary>Bilanz je Runde anzeigen</summary><table class="bil"><tr><th></th><th>Runde</th><th>Pott</th><th>Einsatz/Ziehung</th></tr>'+per.slice().reverse().map(function(l){return '<tr><td></td><td class="nm">'+esc(rname(l.r))+'<div class="msg" style="font-weight:400;font-size:.75rem">'+list.filter(function(p){return l.rows[p.k]>0}).map(function(p){return esc(p.name)+" +"+eur(l.rows[p.k])}).join(", ")+'</div></td><td>'+eur(l.pot)+'</td><td>'+eur(l.E)+"</td></tr>"}).join("")+"</table></details>";
+    h+='<details class="bild"'+(S.bildOpen?" open":"")+'><summary>Bilanz je Runde anzeigen</summary><table class="bil"><tr><th></th><th>Runde</th><th>Pott</th><th>Einsatz/Ziehung</th></tr>'+per.slice().reverse().map(function(l){return '<tr><td></td><td class="nm">'+esc(rname(l.r))+'<div class="msg" style="font-weight:400;font-size:.75rem">'+list.filter(function(p){return l.rows[p.k]>0}).map(function(p){return esc(p.name)+" +"+eur(l.rows[p.k])}).join(", ")+'</div></td><td>'+eur(l.pot)+'</td><td>'+eur(l.E)+"</td></tr>"}).join("")+"</table></details>";
     return h+"</div>";
   }
   function myHistoryHtml(me){
@@ -1495,7 +1495,7 @@ function makeDb(){
   document.addEventListener("keydown",function(e){
     if(e.key==="Enter"&&(e.target.id==="ln"||e.target.id==="lpw")){var b=document.querySelector('[data-act="login"]');if(b)b.click()}
   });
-  document.addEventListener("toggle",function(e){var t=e.target;if(t&&t.classList&&t.classList.contains("zpaid")&&t.dataset.zk){S.zOpen=S.zOpen||{};S.zOpen[t.dataset.zk]=t.open}},true);
+  document.addEventListener("toggle",function(e){var t=e.target;if(t&&t.classList&&t.classList.contains("bild"))S.bildOpen=t.open;if(t&&t.classList&&t.classList.contains("abrbil"))S.abrbilOpen=t.open;if(t&&t.classList&&t.classList.contains("zpaid")&&t.dataset.zk){S.zOpen=S.zOpen||{};S.zOpen[t.dataset.zk]=t.open}},true);
   document.addEventListener("change",function(e){
     if(e.target.dataset&&e.target.dataset.paid!=null){
       if(!db||!(isAdmin()||(e.target.dataset.to&&e.target.dataset.to===myId()))){e.target.checked=!e.target.checked;return}
