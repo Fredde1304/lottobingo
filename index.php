@@ -151,6 +151,9 @@ button.logout{padding:7px 12px;font-size:.88rem;border-radius:999px}.hello{font-
 button.rndbtn{border-radius:999px;padding:7px 14px;font-weight:600}
 #hdrR{position:relative}
 button.hamb{width:42px;height:42px;padding:0;border-radius:12px;background:var(--card);border:1px solid var(--line);display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-shadow:var(--sh) !important}
+button.hamb.hasnew{position:relative}button.hamb.hasnew::after{content:"";position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:#e0322b;border:2px solid var(--card)}
+.newdot{display:inline-block;margin-left:6px;font-size:.66rem;font-weight:800;color:#fff;background:#e0322b;border-radius:999px;padding:1px 7px;vertical-align:1px}
+.famenew .fnl{padding:4px 0;font-size:.92rem}
 button.hamb span{display:block;width:18px;height:2px;border-radius:2px;background:var(--tx);transition:transform .2s,opacity .2s}
 button.hamb.on span:nth-child(1){transform:translateY(6px) rotate(45deg)}button.hamb.on span:nth-child(2){opacity:0}button.hamb.on span:nth-child(3){transform:translateY(-6px) rotate(-45deg)}
 .menu{position:absolute;left:0;top:50px;z-index:45;min-width:190px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 34px rgba(16,24,40,.18);padding:6px;display:flex;flex-direction:column;gap:2px;animation:mpop .15s ease-out}
@@ -1207,21 +1210,24 @@ function makeDb(){
     F.G.forEach(function(b){m[b.emo+" "+b.title]=String(b.k)});
     return m;
   }
-  // Nur Admins gleichen ab: ändert sich etwas, wird config/fame neu geschrieben, der Server schickt dann die Mitteilung
-  function fameCheck(){
-    if(!db||!realAdmin()||!S.loaded||!S.drawsLoaded||!S.roundLoaded||!S.namesLoaded||!S.fameLoaded||S.fameBusy)return;
-    var m=fameSig();if(!m)return;var cur=JSON.stringify(m);
-    if(cur===S.fameCur)return;
-    S.fameBusy=true;db.doc("config/fame").set({m:m,at:Date.now()}).then(function(){S.fameCur=cur}).catch(function(){}).then(function(){S.fameBusy=false});
+  // „Neu in der Ruhmeshalle“: Stand beim letzten Besuch liegt auf dem Gerät, Unterschiede werden in der App markiert
+  function fameDiff(){
+    if(!S.loaded||!S.drawsLoaded||!S.namesLoaded||!S.sess)return [];
+    var m=fameSig();if(!m)return [];
+    var k="fameSeen:"+(myId()||"x"),seen=null;try{seen=JSON.parse(localStorage.getItem(k)||"null")}catch(e){}
+    if(!seen){try{localStorage.setItem(k,JSON.stringify(m))}catch(e){}return []}
+    return Object.keys(m).filter(function(t){return m[t]&&m[t]!==seen[t]}).map(function(t){return{t:t,v:m[t],was:seen[t]||""}});
   }
+  function fameSeen(){var m=fameSig();if(m)try{localStorage.setItem("fameSeen:"+(myId()||"x"),JSON.stringify(m))}catch(e){}}
   function badgesHtml(){
     var F=fameData();
     if(!F)return '<div class="card"><p class="msg">Noch keine abgeschlossenen Runden – hier erscheinen bald die ersten Abzeichen.</p></div>';
     var st=F.st,B=F.B,G=F.G,nm=function(list){return list.map(function(p){return esc(p.name)}).join(", ")};
+    var nw=S.fameShow&&S.fameShow.length?'<div class="card famenew"><h2>✨ Neu seit deinem letzten Besuch</h2>'+S.fameShow.map(function(d){return '<div class="fnl"><b>'+esc(d.t)+':</b> '+esc(d.v)+(d.was?' <span class="msg">(vorher '+esc(d.was)+")</span>":' <span class="msg">(neu)</span>')+"</div>"}).join("")+"</div>":"";
     var card=function(b,i,grp){
       var mine=!grp&&st.meKey&&b.who.some(function(p){return p.k===st.meKey});
       return '<div class="bdg'+(mine?" mine":"")+'">'+medalSvg(b.emo,b.c1,b.c2,(grp?"g":"b")+i)+'<div class="bdg-t">'+b.title+"</div>"+(grp?"":'<div class="bdg-w">'+nm(b.who)+"</div>")+'<div class="bdg-d">'+b.txt+"</div>"+(mine?'<div class="bdg-me">Das bist du! 🎉</div>':"")+"</div>"};
-    return '<div class="card bdg-hero">'+medalSvg("🏆","#ffe08a","#d4870f","hero",true)+'<div><h2 style="margin:0">Ruhmeshalle</h2><p class="msg" style="margin:4px 0 0">Rekorde aus '+st.n+" abgeschlossenen Runden. Nicht ganz ernst gemeint 😉</p></div></div>"
+    return nw+'<div class="card bdg-hero">'+medalSvg("🏆","#ffe08a","#d4870f","hero",true)+'<div><h2 style="margin:0">Ruhmeshalle</h2><p class="msg" style="margin:4px 0 0">Rekorde aus '+st.n+" abgeschlossenen Runden. Nicht ganz ernst gemeint 😉</p></div></div>"
       +'<div class="card"><h2>Abzeichen</h2><div class="bdg-grid">'+B.map(function(b,i){return card(b,i)}).join("")+"</div></div>"
       +'<div class="card"><h2>Rekorde der Gemeinschaft</h2><div class="bdg-grid">'+G.map(function(b,i){return card(b,i,true)}).join("")+"</div></div>";
   }
@@ -1362,12 +1368,13 @@ function makeDb(){
     var opts='<option value="cur">'+(S.active?esc(rname(S.round))+(S.ended?"":" (aktuell)"):"Keine laufende Runde")+"</option>";
     S.draws.filter(function(d){return d.round!==S.round}).sort(rsort).forEach(function(d){opts+='<option value="'+d.round+'"'+(vd&&vd.round===d.round?" selected":"")+">"+esc(rname(d.round))+"</option>"});
     sub.innerHTML="";
-    var HB='<span id="hdrR"><button class="hamb'+(S.menuOpen?" on":"")+'" data-act="menu" aria-label="Menü" aria-expanded="'+(S.menuOpen?"true":"false")+'"><span></span><span></span><span></span></button>'+(S.menuOpen?(function(){var an=S.menuAnim?(S.menuAnim=false," anim"):"",pm=profMe();
+    var FD=fameDiff();
+    var HB='<span id="hdrR"><button class="hamb'+(S.menuOpen?" on":"")+(FD.length&&!S.badgeOpen?" hasnew":"")+'" data-act="menu" aria-label="Menü" aria-expanded="'+(S.menuOpen?"true":"false")+'"><span></span><span></span><span></span></button>'+(S.menuOpen?(function(){var an=S.menuAnim?(S.menuAnim=false," anim"):"",pm=profMe();
       return '<div class="drawer-bg'+an+'"></div><nav class="drawer'+an+'" aria-label="Menü"><div class="dhead"><img src="logo.svg?v=3" alt="" width="44" height="44"><div><b>Lotto-Bingo</b><br><span class="msg">'+(pm?"Hallo "+esc(pm.name):"")+'</span></div><button class="dclose" data-act="menu" aria-label="Menü schließen">✕</button></div>'
         +'<button class="ditem'+(!S.profileOpen&&!S.numsOpen&&!S.pushOpen&&!S.badgeOpen&&!(isAdmin()&&["runde","spieler","runden","abr","bilanz"].indexOf(S.tab)>-1)&&!(isAdmin()?S.tab==="arch":S.ptab==="arch")?" on":"")+'" data-act="gohome">'+ic("home")+'Aktuelle Runde</button>'
         +'<button class="ditem'+(!S.profileOpen&&!S.numsOpen&&!S.pushOpen&&!S.badgeOpen&&(S.tab==="arch"||S.ptab==="arch")?" on":"")+'" data-act="goarch">'+ic("arch")+'Archiv</button>'
         +'<button class="ditem'+(S.numsOpen?" on":"")+'" data-act="gonums">'+ic("nums")+'Meine Zahlen</button>'
-        +'<button class="ditem'+(S.badgeOpen?" on":"")+'" data-act="gobadge">'+ic("badge")+'Ruhmeshalle</button>'
+        +'<button class="ditem'+(S.badgeOpen?" on":"")+'" data-act="gobadge">'+ic("badge")+'Ruhmeshalle'+(FD.length?' <span class="newdot">Neu</span>':"")+'</button>'
         +'<button class="ditem'+(S.profileOpen?" on":"")+'" data-act="profile">'+ic("user")+'Mein Profil</button>'
         +'<button class="ditem'+(S.pushOpen?" on":"")+'" data-act="gopush">'+ic("bell")+'Mitteilungen</button>'
         +(realAdmin()?'<div class="dadmin"><div class="dadmh">'+ic("gear")+'Admin</div>'
@@ -1556,7 +1563,7 @@ function makeDb(){
     if(a==="admtab"){if(!realAdmin())return;S.asPlayer=false;try{sessionStorage.setItem("asPlayer","")}catch(x){}S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.pushOpen=false;S.badgeOpen=false;S.view=null;S.tab=b.dataset.t;if(S.tab==="spieler"){loadPw();loadPushList()}render(true);try{window.scrollTo(0,0)}catch(x){}return}
     if(a==="goarch"){S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.pushOpen=false;S.badgeOpen=false;S.view=null;S.tab="arch";S.ptab="arch";render(true);try{window.scrollTo(0,0)}catch(x){}return}
     if(a==="gopush"){S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.pushOpen=true;pushRefresh();render(true);try{window.scrollTo(0,0)}catch(x){}return}
-    if(a==="gobadge"){S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.pushOpen=false;S.badgeOpen=true;render(true);try{window.scrollTo(0,0)}catch(x){}return}
+    if(a==="gobadge"){S.fameShow=fameDiff();fameSeen();S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.pushOpen=false;S.badgeOpen=true;render(true);try{window.scrollTo(0,0)}catch(x){}return}
     if(a==="gonums"){S.menuOpen=false;S.profileOpen=false;S.numsOpen=true;S.pushOpen=false;S.badgeOpen=false;S.picking=false;S.choosing=false;S.sel=[];render(true);try{window.scrollTo(0,0)}catch(x){}return}
     if(a==="gohome"){S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.pushOpen=false;S.badgeOpen=false;S.picking=false;S.choosing=false;S.tab="start";S.ptab="ueb";S.view=null;render(true);try{window.scrollTo(0,0)}catch(x){}return}
     if(a==="menu"){S.menuOpen=!S.menuOpen;S.menuAnim=S.menuOpen;render(true);return}
@@ -2042,11 +2049,6 @@ function makeDb(){
     db.collection("players").orderBy("created").onSnapshot(function(s){S.players=s.docs.map(function(d){return Object.assign({id:d.id},d.data())});S.loaded=true;render()});
     db.collection("tips").onSnapshot(function(s){var m={};s.docs.forEach(function(d){m[d.id]=d.data()});S.tips=m;S.tipsLoaded=true;render()});
     db.collection("draws").onSnapshot(function(s){S.draws=s.docs.map(function(d){return d.data()}).filter(function(d){return d&&d.results});S.drawsLoaded=true;render()});
-    db.doc("config/fame").onSnapshot(function(s){var o=s.exists?s.data():{};S.fameCur=o.m?JSON.stringify(o.m):null;S.fameLoaded=true});
-    setInterval(function(){if(!document.hidden)fameCheck()},5000);
-    // Tipp auf die Ruhmeshallen-Mitteilung öffnet direkt die Ruhmeshalle
-    var goHash=function(){if(location.hash!=="#ruhm")return;S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.pushOpen=false;S.badgeOpen=true;try{history.replaceState(null,"",location.pathname+location.search)}catch(x){}render(true);try{window.scrollTo(0,0)}catch(x){}};
-    goHash();window.addEventListener("hashchange",goHash);
     db.doc("config/round").onSnapshot(function(s){var o=s.exists?s.data():{};S.roundLoaded=true;S.round=o.n||1;S.active=o.active!==false;S.ended=o.ended===true;S.deadline=o.deadline||null;S.rE=o.e>0?o.e:null;S.rdraws=o.draws||(o.drawn&&o.drawn.length?[{date:null,numbers:o.drawn}]:[]);S.drawn=union(S.rdraws);render()});
     db.doc("config/admin").onSnapshot(function(s){var o=s.exists?s.data():{};if(o.name){ADMINP.name=o.name;ADMIN=o.name.trim().toLowerCase()}if(o.ph)HASH=o.ph;ADMINP.paypal=o.paypal||"";ADMINP.ppmail=o.ppmail||"";render()});
     db.doc("config/pot").onSnapshot(function(s){S.pot=(s.exists&&s.data())||{};render()});

@@ -170,20 +170,4 @@ function lbp_round_event($dir, $db, $old, $new) {
         lbp_send($dir, $m);
     }
 }
-
-// Ruhmeshalle: geänderte Abzeichen an alle melden ($old/$new: {m: {"👑 Bingo-König": "Elli", ...}})
-function lbp_fame_event($dir, $old, $new) {
-    $o = (is_object($old) && isset($old->m) && is_object($old->m)) ? (array)$old->m : [];
-    $n = (is_object($new) && isset($new->m) && is_object($new->m)) ? (array)$new->m : [];
-    if (!$o || !$n) return;
-    $lines = [];
-    foreach ($n as $k => $v) {
-        $v = (string)$v; $was = isset($o[$k]) ? (string)$o[$k] : '';
-        if ($v === $was || $v === '') continue;
-        $lines[] = $k . ': ' . $v . ($was !== '' ? ' (vorher ' . $was . ')' : ' (neu)');
-    }
-    if (!$lines) return;
-    $body = count($lines) > 4 ? implode("\n", array_slice($lines, 0, 4)) . "\n… und " . (count($lines) - 4) . ' weitere' : implode("\n", $lines);
-    lbp_send($dir, ['title' => 'Neues in der Ruhmeshalle 🏆', 'body' => $body, 'tag' => 'fame', 'url' => './#ruhm']);
-}
 }
