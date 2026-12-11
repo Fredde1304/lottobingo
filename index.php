@@ -21,7 +21,8 @@
 :root[data-theme="dark"]{--bg:#14171a;--card:#1e2226;--tx:#e8eaed;--mut:#9aa3ad;--line:#333a41;--acc:#6f95ff;--acc-tx:#0b1220;--ok:#7cb6ff;--bad:#ffa45c}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *,*::before,*::after{box-sizing:inherit}
-body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+@font-face{font-family:"LB Emoji";src:url("emoji.woff?v=1") format("woff");font-display:swap;unicode-range:U+2699,U+26A0,U+2795,U+1F389,U+1F3B1,U+1F3B2,U+1F441,U+1F44B,U+1F4B8,U+1F4F1,U+1F512,U+1F514,U+1F515,U+1F911,U+1F947,U+1F948}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji","LB Emoji"}
 main{max-width:680px;margin:0 auto;padding:16px}
 h1{font-size:1.4rem;margin:0 0 4px}h2{font-size:1.05rem;margin:0 0 10px}
 .brand{display:flex;align-items:center;gap:12px;margin:0 0 6px}.brand img{width:52px;height:52px;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.18)}.brand h1{margin:0}
@@ -91,6 +92,7 @@ body.loginview main{position:relative;z-index:1}
 .login{min-height:calc(100vh - 60px);min-height:calc(100dvh - 60px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 0}
 .llogo{width:132px;height:132px;border-radius:30px;box-shadow:0 14px 34px rgba(67,56,202,.35);margin-bottom:22px}
 .ltitle{font-size:2.1rem;font-weight:800;margin:0;letter-spacing:-.02em}.lsub{color:var(--mut);margin:4px 0 30px;font-weight:600}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.login .lcard{background:rgba(255,255,255,.92)}}
 .login .lcard{width:100%;max-width:340px;display:flex;flex-direction:column;gap:12px}
 .login .lcard input{width:100%;padding:15px 16px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--tx);font-size:16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
 .login .lcard input:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px rgba(36,87,214,.18)}
