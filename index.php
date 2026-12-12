@@ -663,7 +663,8 @@ function makeDb(){
   function curPlayersHtml(){
     var h='<p class="msg" style="margin-top:12px"><b>Zahlen der Mitspieler</b></p>';
     h+='<div class="apl">';
-    allP().forEach(function(p){
+    // erst wer mitmacht, dann wer aussetzt – jeweils alphabetisch
+    allP().slice().sort(function(a,b){return (joined(b.id)?1:0)-(joined(a.id)?1:0)||a.name.localeCompare(b.name,"de")}).forEach(function(p){
       h+='<div class="aprow'+(joined(p.id)?"":" notin")+'"><button class="aped" data-act="aedit" data-id="'+esc(p.id)+'" title="Bearbeiten" aria-label="'+esc(p.name)+' bearbeiten">✎</button><div class="apc"><b>'+esc(p.name)+"</b>"+(joined(p.id)?nums(tipOf(p.id).numbers.slice().sort(function(a,b){return a-b}),S.drawn):'<span class="msg">nicht dabei</span>')+"</div></div>"+(S.aedit===p.id?aEditHtml(p.id):"");
     });
     return h+"</div>";
@@ -692,7 +693,7 @@ function makeDb(){
     if(!d.results.length)h+='<p class="msg">Niemand war dabei.</p>';
     else{
       h+='<div class="apl">';
-      d.results.forEach(function(x,i){
+      d.results.map(function(x,i){return{x:x,i:i}}).sort(function(a,b){return String(a.x.name||"").localeCompare(String(b.x.name||""),"de")}).forEach(function(o){var x=o.x,i=o.i;
         h+='<div class="aprow"><button class="aped" data-act="redit" data-r="'+r+'" data-i="'+i+'" title="Bearbeiten" aria-label="'+esc(x.name)+' bearbeiten">✎</button><div class="apc"><b>'+esc(x.name)+"</b>"+nums(x.numbers.slice().sort(function(a,b){return a-b}),d.numbers)+"</div></div>"+(E&&E.i===i?ed(i):"");
       });
       h+="</div>";
