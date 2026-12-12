@@ -761,7 +761,8 @@ function makeDb(){
   function ymd(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
   function freeSaturdays(){
     var used={};S.rdraws.forEach(function(d){if(d.date)used[d.date]=1});
-    var end=new Date();end.setHours(12,0,0,0);while(end.getDay()!==6)end.setDate(end.getDate()+1); // kommender Samstag (heute, wenn Samstag)
+    var now=new Date(),end=new Date(now);end.setHours(12,0,0,0);while(end.getDay()!==6)end.setDate(end.getDate()-1); // letzter Samstag (heute, wenn Samstag)
+    if(end.toDateString()===now.toDateString()&&now.getHours()*60+now.getMinutes()<19*60+25)end.setDate(end.getDate()-7); // heutige Ziehung erst ab 19:25 Uhr
     var start;
     if(S.deadline){start=new Date(S.deadline);start.setHours(12,0,0,0);while(start.getDay()!==6)start.setDate(start.getDate()+1)}
     else{start=new Date(end);start.setDate(start.getDate()-7*12)}
