@@ -202,6 +202,8 @@ if ($in->op === 'lotto') {
         return trim((string)$x);
     };
     $force = !empty($in->force);
+    // wer hat abgerufen? (Spieler-ID, "admin" oder "cron" für den geplanten Server-Abruf)
+    $by = $cron ? 'cron' : ((isset($in->by) && is_string($in->by) && preg_match('/^[A-Za-z0-9_-]{1,64}$/', $in->by)) ? $in->by : '');
 
     $SOURCES = [
         // 1) LOTTO Bayern – offizielle Gewinnzahlen-Seite (Zahlen stehen direkt im Seiteninhalt)
@@ -355,7 +357,9 @@ if ($in->op === 'lotto') {
                     $nums = array_map('intval', explode(',', $key));
                     $sv = new stdClass();
                     foreach ($srcMap as $sid => $arr) if (isset($arr[$k]) && is_array($arr[$k])) $sv->$sid = (implode(',', $arr[$k]) === $key);
-                    $r->draws[] = (object)['date' => $k, 'numbers' => $nums, 'src' => $sv];
+                    $nd = (object)['date' => $k, 'numbers' => $nums, 'src' => $sv, 'at' => time() * 1000];
+                    if ($by !== '' && ($by === 'cron' || $by === 'admin' || isset($db->players->$by))) $nd->by = $by;
+                    $r->draws[] = $nd;
                     $added[] = ['date' => $k, 'numbers' => $nums, 'count' => $g[$key], 'total' => count($out)];
                 }
                 if ($added) {

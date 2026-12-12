@@ -119,6 +119,7 @@ body.loginview main{position:relative;z-index:1}
 @keyframes mfade{from{opacity:0}to{opacity:1}}@keyframes mpop{from{transform:translateY(10px) scale(.98);opacity:0}to{transform:none;opacity:1}}
 body.modalopen{overflow:hidden}
 .srcb{display:block;font-size:.68rem;font-weight:600;line-height:1.2;margin-top:2px;white-space:nowrap}.srcb.ok{color:var(--ok)}.srcb.warn{color:var(--bad)}.srcb.none{color:var(--mut);font-weight:500}
+.dby{display:block;font-size:.66rem;font-weight:500;line-height:1.2;margin-top:1px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:7rem}
 .drow.pend .pinfo{font-size:.9rem;line-height:1.3}
 button.rbtn{width:40px;height:40px;padding:0;border-radius:999px;background:var(--acc);color:var(--acc-tx);display:inline-flex;align-items:center;justify-content:center;margin-left:6px;box-shadow:0 4px 12px rgba(36,87,214,.3)}
 button.rbtn.spin svg{animation:spin .8s linear infinite}button.rbtn:disabled{opacity:.8}
@@ -567,6 +568,14 @@ function makeDb(){
     var same=ids.filter(function(id){return res[id]}),ok=same.length===ids.length;
     return '<span class="srcb '+(ok?"ok":"warn")+'" title="Bestätigt von: '+esc(same.map(function(id){return SRCN[id]}).join(", ")||"keiner")+'">'+(ok?"✓ ":"⚠ ")+same.length+"/"+ids.length+"</span>";
   }
+  // wer hat die Zahlen abgerufen bzw. eingetragen
+  function byLine(d){
+    if(!d||!d.by)return "";
+    var who=d.by==="cron"?"Automatik":d.by==="admin"?"Admin":pname(d.by);
+    var t=d.at?new Date(d.at).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"})+" Uhr":"";
+    var verb=d.man?"Eingetragen":"Abgerufen";
+    return '<span class="dby" title="'+esc(verb+" von "+who+(t?" am "+t:""))+'">'+(d.man?"✎ ":"↻ ")+esc(who)+"</span>";
+  }
   function loadSources(){if(!S.sess)return;post({op:"lotto"}).then(function(j){if(j.sources){S.lottoSrc=j.sources;render()}}).catch(function(){})}
   function pendingDraw(){
     if(!S.active||S.ended)return null;
@@ -593,7 +602,7 @@ function makeDb(){
     var sd=function(x){if(!x)return "–";var q=x.split("-");return q[2]+"."+q[1]+"."+q[0]};
     var bin='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M9 3h6l1 2h4v2H4V5h4l1-2zm-3 6h12l-1 12H7L6 9zm4 2v8h2v-8h-2zm4 0v8h2v-8h-2z"/></svg>';
     h+=ph;
-    r.forEach(function(o,pos){h+='<div class="drow"><div class="dn">'+(r.length-pos)+'.</div><div class="dd">'+sd(o.x.date)+srcBadge(o.x)+"</div>"+nums(o.x.numbers)+(adm?'<button class="trash admtrash" data-act="ddel" data-i="'+o.i+'" title="Ziehung löschen" aria-label="Ziehung vom '+fdate(o.x.date)+' löschen">'+bin+"</button>":"")+"</div>"});
+    r.forEach(function(o,pos){h+='<div class="drow"><div class="dn">'+(r.length-pos)+'.</div><div class="dd">'+sd(o.x.date)+srcBadge(o.x)+byLine(o.x)+"</div>"+nums(o.x.numbers)+(adm?'<button class="trash admtrash" data-act="ddel" data-i="'+o.i+'" title="Ziehung löschen" aria-label="Ziehung vom '+fdate(o.x.date)+' löschen">'+bin+"</button>":"")+"</div>"});
     return h;
   }
   function drawSugHtml(){
@@ -763,7 +772,7 @@ function makeDb(){
   function importLotto(manual){
     if(!db||!realAdmin()||!S.active||S.ended||S.importing)return Promise.resolve();
     S.importing=true;render();
-    return post({op:"lotto",force:!!manual,apply:true}).then(function(j){
+    return post({op:"lotto",force:!!manual,apply:true,by:myId()}).then(function(j){
       S.lastCheck=Date.now();S.lottoSrc=j.sources||[];
       var add=j.added||[];
       return (add.length?db.reload():Promise.resolve()).then(function(){
@@ -784,13 +793,13 @@ function makeDb(){
     if(!due.length)return;
     if(!win&&S.lastAuto&&Date.now()-S.lastAuto<10*60000)return; // außerhalb des Samstagabends nur alle 10 Minuten
     S.autoBusy=true;S.lastAuto=Date.now();
-    post({op:"lotto",force:win,apply:true}).then(function(j){S.lastCheck=Date.now();if(j.sources)S.lottoSrc=j.sources;if(j.added&&j.added.length)return db.reload()}).catch(function(){}).then(function(){S.autoBusy=false;render()});
+    post({op:"lotto",force:win,apply:true,by:myId()}).then(function(j){S.lastCheck=Date.now();if(j.sources)S.lottoSrc=j.sources;if(j.added&&j.added.length)return db.reload()}).catch(function(){}).then(function(){S.autoBusy=false;render()});
   }
   function takeSug(d,k){
     var c=lottoCompare(d),g=c.groups[+k];if(!g||freeSaturdays().indexOf(d)<0)return;
     dlg({msg:"Ziehung vom "+fdate(d)+" mit den Zahlen "+g.n.join(", ")+" übernehmen? ("+g.by.length+" von "+c.total+" Quellen)",cancel:true,ok:"Übernehmen"}).then(function(ok){
       if(!ok)return;
-      var l=S.rdraws.concat([{date:d,numbers:g.n.slice()}]);S.rdraws=l;S.drawn=union(l);
+      var l=S.rdraws.concat([{date:d,numbers:g.n.slice(),by:myId(),at:Date.now(),man:true}]);S.rdraws=l;S.drawn=union(l);
       S.lottoOpen=(S.lottoOpen||[]).filter(function(y){return y!==d});
       var w=bingoWinners();if(w.length)S.ended=true;render();
       return saveRound(w.length?{draws:l,ended:true}:{draws:l}).then(function(){if(w.length)return note(bingoMsg(w))});
@@ -1698,7 +1707,7 @@ function makeDb(){
     if(a==="pendcheck"){
       if(S.checking||S.autoBusy)return;
       S.checking=true;render(true);
-      post({op:"lotto",force:true,apply:true}).then(function(j){S.lastCheck=Date.now();if(j.sources)S.lottoSrc=j.sources;S.checkAdded=j.added?j.added.length:0;if(S.checkAdded)return db.reload()})
+      post({op:"lotto",force:true,apply:true,by:myId()}).then(function(j){S.lastCheck=Date.now();if(j.sources)S.lottoSrc=j.sources;S.checkAdded=j.added?j.added.length:0;if(S.checkAdded)return db.reload()})
         .catch(function(){S.lastCheck=Date.now()})
         .then(function(){S.checking=false;S.checkFlash=Date.now();render(true);setTimeout(function(){render()},4100)});
       return;
@@ -1858,7 +1867,7 @@ function makeDb(){
       var dn=S.dsel.slice().sort(function(x,y){return x-y}),dd=S.ddate;
       dlg({msg:"Ziehung vom "+fdate(dd)+" mit den Zahlen "+dn.join(", ")+" speichern?",cancel:true,ok:"Bestätigen"}).then(function(ok){
         if(!ok)return;
-        var l=S.rdraws.concat([{date:dd,numbers:dn}]);S.rdraws=l;S.drawn=union(l);S.dsel=[];S.manOpen=false;
+        var l=S.rdraws.concat([{date:dd,numbers:dn,by:myId(),at:Date.now(),man:true}]);S.rdraws=l;S.drawn=union(l);S.dsel=[];S.manOpen=false;
         var w=bingoWinners();if(w.length)S.ended=true;render();
         return saveRound(w.length?{draws:l,ended:true}:{draws:l}).then(function(){if(w.length)return note(bingoMsg(w))});
       }).catch(fail);
