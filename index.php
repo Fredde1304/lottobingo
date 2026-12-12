@@ -120,7 +120,7 @@ body.loginview main{position:relative;z-index:1}
 body.modalopen{overflow:hidden}
 .srcb{display:block;font-size:.68rem;font-weight:600;line-height:1.2;margin-top:2px;white-space:nowrap}.srcb.ok{color:var(--ok)}.srcb.warn{color:var(--bad)}.srcb.none{color:var(--mut);font-weight:500}
 .rldraws{margin:8px 0 4px}.rldraws .drow{margin-bottom:6px}
-.drow.hasi{position:relative;padding-left:1.6rem !important}.drow.hasi>.dinfo{position:absolute;left:2px;top:50%;transform:translateY(-50%)}.dinfo{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;width:1rem;height:1rem;border-radius:50%;border:1.5px solid var(--mut);color:var(--mut);font:italic 700 .62rem/1 Georgia,serif;flex:none;box-sizing:border-box}.dinfo:active{background:var(--line)}
+.ddbtn{all:unset;cursor:pointer;display:block;font:inherit;color:inherit;text-align:left;-webkit-tap-highlight-color:transparent}.ddbtn:active{opacity:.6}
 .drow.pend .pinfo{font-size:.9rem;line-height:1.3}
 button.rbtn{width:40px;height:40px;padding:0;border-radius:999px;background:var(--acc);color:var(--acc-tx);display:inline-flex;align-items:center;justify-content:center;margin-left:6px;box-shadow:0 4px 12px rgba(36,87,214,.3)}
 button.rbtn.spin svg{animation:spin .8s linear infinite}button.rbtn:disabled{opacity:.8}
@@ -571,7 +571,7 @@ function makeDb(){
     var same=ids.filter(function(id){return res[id]}),ok=same.length===ids.length;
     return '<span class="srcb '+(ok?"ok":"warn")+'" title="Bestätigt von: '+esc(same.map(function(id){return SRCN[id]}).join(", ")||"keiner")+'">'+(ok?"✓ ":"⚠ ")+same.length+"/"+ids.length+"</span>";
   }
-  // ⓘ-Knopf: wer hat die Zahlen wann abgerufen bzw. eingetragen
+  // Tipp auf Datum/Quellenanzeige: wer hat die Zahlen wann abgerufen bzw. eingetragen
   function byInfo(d){
     if(!d||!d.date)return "";
     var m;
@@ -580,7 +580,7 @@ function makeDb(){
       var t=d.at?new Date(d.at).toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric"})+" um "+new Date(d.at).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})+" Uhr":"";
       m=(d.by==="cron"?"Automatisch vom Server abgerufen":(d.man?"Manuell eingetragen von ":"Abgerufen von ")+who)+(t?" am "+t:"")+".";
     }else m="Für diese Ziehung ist nicht gespeichert, wer die Zahlen abgerufen hat (eingetragen vor dem Update).";
-    return '<button class="dinfo" data-act="dinfo" data-msg="'+esc(m).replace(/"/g,"&quot;")+'" title="Wer hat die Zahlen abgerufen?" aria-label="Info zur Ziehung vom '+fdate(d.date)+'">i</button>';
+    return esc(m).replace(/"/g,"&quot;");
   }
   function loadSources(){if(!S.sess)return;post({op:"lotto"}).then(function(j){if(j.sources){S.lottoSrc=j.sources;render()}}).catch(function(){})}
   function pendingDraw(){
@@ -608,7 +608,7 @@ function makeDb(){
     var sd=function(x){if(!x)return "–";var q=x.split("-");return q[2]+"."+q[1]+"."+q[0]};
     var bin='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M9 3h6l1 2h4v2H4V5h4l1-2zm-3 6h12l-1 12H7L6 9zm4 2v8h2v-8h-2zm4 0v8h2v-8h-2z"/></svg>';
     h+=ph;
-    r.forEach(function(o,pos){h+='<div class="drow'+(o.x.date?" hasi":"")+'">'+byInfo(o.x)+'<div class="dn">'+(r.length-pos)+'.</div><div class="dd">'+sd(o.x.date)+srcBadge(o.x)+"</div>"+nums(o.x.numbers)+(adm?'<button class="trash admtrash" data-act="ddel" data-i="'+o.i+'" title="Ziehung löschen" aria-label="Ziehung vom '+fdate(o.x.date)+' löschen">'+bin+"</button>":"")+"</div>"});
+    r.forEach(function(o,pos){h+='<div class="drow"><div class="dn">'+(r.length-pos)+'.</div><div class="dd">'+(o.x.date?'<button class="ddbtn" data-act="dinfo" data-msg="'+byInfo(o.x)+'" title="Wer hat die Zahlen abgerufen?">'+sd(o.x.date)+srcBadge(o.x)+"</button>":sd(o.x.date))+"</div>"+nums(o.x.numbers)+(adm?'<button class="trash admtrash" data-act="ddel" data-i="'+o.i+'" title="Ziehung löschen" aria-label="Ziehung vom '+fdate(o.x.date)+' löschen">'+bin+"</button>":"")+"</div>"});
     return h;
   }
   function drawSugHtml(){
