@@ -120,7 +120,8 @@ body.loginview main{position:relative;z-index:1}
 body.modalopen{overflow:hidden}
 .srcb{display:block;font-size:.68rem;font-weight:600;line-height:1.2;margin-top:2px;white-space:nowrap}.srcb.ok{color:var(--ok)}.srcb.warn{color:var(--bad)}.srcb.none{color:var(--mut);font-weight:500}
 .rldraws{margin:8px 0 4px}.rldraws .drow{margin-bottom:6px}
-.aplt td[colspan]{padding-top:0}.aplbtn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:4px;font:inherit;color:inherit;max-width:100%;-webkit-tap-highlight-color:transparent}.aplbtn:active{opacity:.6}.aped{display:inline-flex;align-items:center;justify-content:center;width:1.25rem;height:1.25rem;border-radius:6px;border:1.5px dashed #d6a756;color:#b7791f;font-size:.72rem;flex:none}
+.aprow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.apl .aprow:first-child{border-top:0}.aprow.notin .apc{opacity:.6}.apc{flex:1;min-width:0}.apc>b{display:block;margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.apc .nums{gap:3px;max-width:none;width:100%;justify-content:flex-start;flex-wrap:nowrap}.apc .nums b{flex:1 1 0;width:auto;min-width:0;max-width:2.4rem;font-size:.9rem;padding:3px 0}
+button.aped{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;width:2rem;height:2rem;border-radius:8px;border:2px dashed #d6a756;background:rgba(245,158,11,.08);color:#b7791f;font-size:.95rem;flex:none;box-sizing:border-box;-webkit-tap-highlight-color:transparent}button.aped:active{background:rgba(245,158,11,.2)}
 .ddbtn{all:unset;cursor:pointer;display:block;font:inherit;color:inherit;text-align:left;-webkit-tap-highlight-color:transparent}.ddbtn:active{opacity:.6}
 .drow.pend .pinfo{font-size:.9rem;line-height:1.3}
 button.rbtn{width:40px;height:40px;padding:0;border-radius:999px;background:var(--acc);color:var(--acc-tx);display:inline-flex;align-items:center;justify-content:center;margin-left:6px;box-shadow:0 4px 12px rgba(36,87,214,.3)}
@@ -661,11 +662,11 @@ function makeDb(){
   function pickGrid(act){var h='<p class="msg">Wähle '+PICK+" Zahlen ("+S.asel.length+"/"+PICK+').</p><div class="grid">';for(var i=1;i<=MAX;i++)h+='<button data-act="'+act+'" data-n="'+i+'" class="'+(S.asel.indexOf(i)>-1?"on":"")+'">'+i+"</button>";return h+"</div>"}
   function curPlayersHtml(){
     var h='<p class="msg" style="margin-top:12px"><b>Zahlen der Mitspieler</b></p>';
-    h+='<table class="ovt aplt">';
+    h+='<div class="apl">';
     allP().forEach(function(p){
-      h+='<tr'+(joined(p.id)?"":' class="notin"')+'><td class="nm"><button class="aplbtn" data-act="aedit" data-id="'+esc(p.id)+'" title="Bearbeiten"><span class="aped">✎</span><span class="nmt">'+esc(p.name)+'</span></button></td><td>'+(joined(p.id)?nums(tipOf(p.id).numbers.slice().sort(function(a,b){return a-b}),S.drawn):'<span class="msg">nicht dabei</span>')+'</td></tr>'+(S.aedit===p.id?'<tr><td colspan="2">'+aEditHtml(p.id)+"</td></tr>":"");
+      h+='<div class="aprow'+(joined(p.id)?"":" notin")+'"><button class="aped" data-act="aedit" data-id="'+esc(p.id)+'" title="Bearbeiten" aria-label="'+esc(p.name)+' bearbeiten">✎</button><div class="apc"><b>'+esc(p.name)+"</b>"+(joined(p.id)?nums(tipOf(p.id).numbers.slice().sort(function(a,b){return a-b}),S.drawn):'<span class="msg">nicht dabei</span>')+"</div></div>"+(S.aedit===p.id?aEditHtml(p.id):"");
     });
-    return h+"</table>";
+    return h+"</div>";
   }
   function pastDrawsHtml(r){
     var d=rdoc(r);if(!d)return "";
@@ -690,11 +691,11 @@ function makeDb(){
     function ed(i){return '<div class="card" style="margin:8px 0 0">'+pickGrid("rnum")+'<div class="row stickybar"><button data-act="rsave"'+(S.asel.length===PICK?"":" disabled")+'>Speichern</button><button class="sec" data-act="rclr">Auswahl leeren</button>'+(i!=null?'<button class="del" data-act="rrm" data-r="'+r+'" data-i="'+i+'">Aus Runde entfernen</button>':"")+'<button class="sec" data-act="rclose">Schließen</button></div></div>'}
     if(!d.results.length)h+='<p class="msg">Niemand war dabei.</p>';
     else{
-      h+='<table class="ovt aplt">';
+      h+='<div class="apl">';
       d.results.forEach(function(x,i){
-        h+='<tr><td class="nm"><button class="aplbtn" data-act="redit" data-r="'+r+'" data-i="'+i+'" title="Bearbeiten"><span class="aped">✎</span><span class="nmt">'+esc(x.name)+'</span></button></td><td>'+nums(x.numbers.slice().sort(function(a,b){return a-b}),d.numbers)+'</td></tr>'+(E&&E.i===i?'<tr><td colspan="2">'+ed(i)+"</td></tr>":"");
+        h+='<div class="aprow"><button class="aped" data-act="redit" data-r="'+r+'" data-i="'+i+'" title="Bearbeiten" aria-label="'+esc(x.name)+' bearbeiten">✎</button><div class="apc"><b>'+esc(x.name)+"</b>"+nums(x.numbers.slice().sort(function(a,b){return a-b}),d.numbers)+"</div></div>"+(E&&E.i===i?ed(i):"");
       });
-      h+="</table>";
+      h+="</div>";
     }
     var miss=allP().filter(function(p){return !d.results.some(function(x){return x.id===p.id||(!x.id&&x.name&&x.name.trim().toLowerCase()===p.name.trim().toLowerCase())})});
     if(E&&E.pid){var pn=allP().filter(function(p){return p.id===E.pid})[0];h+='<p class="msg" style="margin-top:10px">Neu in dieser Runde: <b>'+esc(pn?pn.name:"")+"</b></p>"+ed(null)}
