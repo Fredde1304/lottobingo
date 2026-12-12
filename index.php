@@ -120,7 +120,7 @@ body.loginview main{position:relative;z-index:1}
 body.modalopen{overflow:hidden}
 .srcb{display:block;font-size:.68rem;font-weight:600;line-height:1.2;margin-top:2px;white-space:nowrap}.srcb.ok{color:var(--ok)}.srcb.warn{color:var(--bad)}.srcb.none{color:var(--mut);font-weight:500}
 .rldraws{margin:8px 0 4px}.rldraws .drow{margin-bottom:6px}
-.aplt td.aplb{width:1%;padding-left:8px;text-align:right;white-space:nowrap}.aplt td[colspan]{padding-top:0}.aplt .nums{flex-wrap:wrap}
+.aplt td[colspan]{padding-top:0}.aplbtn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:4px;font:inherit;color:inherit;max-width:100%;-webkit-tap-highlight-color:transparent}.aplbtn:active{opacity:.6}.aped{display:inline-flex;align-items:center;justify-content:center;width:1.25rem;height:1.25rem;border-radius:6px;border:1.5px dashed #d6a756;color:#b7791f;font-size:.72rem;flex:none}
 .ddbtn{all:unset;cursor:pointer;display:block;font:inherit;color:inherit;text-align:left;-webkit-tap-highlight-color:transparent}.ddbtn:active{opacity:.6}
 .drow.pend .pinfo{font-size:.9rem;line-height:1.3}
 button.rbtn{width:40px;height:40px;padding:0;border-radius:999px;background:var(--acc);color:var(--acc-tx);display:inline-flex;align-items:center;justify-content:center;margin-left:6px;box-shadow:0 4px 12px rgba(36,87,214,.3)}
@@ -663,7 +663,7 @@ function makeDb(){
     var h='<p class="msg" style="margin-top:12px"><b>Zahlen der Mitspieler</b></p>';
     h+='<table class="ovt aplt">';
     allP().forEach(function(p){
-      h+='<tr'+(joined(p.id)?"":' class="notin"')+'><td class="nm"><span class="nmt">'+esc(p.name)+'</span></td><td>'+(joined(p.id)?nums(tipOf(p.id).numbers.slice().sort(function(a,b){return a-b}),S.drawn):'<span class="msg">nicht dabei</span>')+'</td><td class="aplb"><button class="sec sm" data-act="aedit" data-id="'+esc(p.id)+'">✎ Bearbeiten</button></td></tr>'+(S.aedit===p.id?'<tr><td colspan="3">'+aEditHtml(p.id)+"</td></tr>":"");
+      h+='<tr'+(joined(p.id)?"":' class="notin"')+'><td class="nm"><button class="aplbtn" data-act="aedit" data-id="'+esc(p.id)+'" title="Bearbeiten"><span class="aped">✎</span><span class="nmt">'+esc(p.name)+'</span></button></td><td>'+(joined(p.id)?nums(tipOf(p.id).numbers.slice().sort(function(a,b){return a-b}),S.drawn):'<span class="msg">nicht dabei</span>')+'</td></tr>'+(S.aedit===p.id?'<tr><td colspan="2">'+aEditHtml(p.id)+"</td></tr>":"");
     });
     return h+"</table>";
   }
@@ -692,7 +692,7 @@ function makeDb(){
     else{
       h+='<table class="ovt aplt">';
       d.results.forEach(function(x,i){
-        h+='<tr><td class="nm"><span class="nmt">'+esc(x.name)+'</span></td><td>'+nums(x.numbers.slice().sort(function(a,b){return a-b}),d.numbers)+'</td><td class="aplb"><button class="sec sm" data-act="redit" data-r="'+r+'" data-i="'+i+'">✎ Bearbeiten</button></td></tr>'+(E&&E.i===i?'<tr><td colspan="3">'+ed(i)+"</td></tr>":"");
+        h+='<tr><td class="nm"><button class="aplbtn" data-act="redit" data-r="'+r+'" data-i="'+i+'" title="Bearbeiten"><span class="aped">✎</span><span class="nmt">'+esc(x.name)+'</span></button></td><td>'+nums(x.numbers.slice().sort(function(a,b){return a-b}),d.numbers)+'</td></tr>'+(E&&E.i===i?'<tr><td colspan="2">'+ed(i)+"</td></tr>":"");
       });
       h+="</table>";
     }
