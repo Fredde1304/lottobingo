@@ -119,7 +119,7 @@ body.loginview main{position:relative;z-index:1}
 @keyframes mfade{from{opacity:0}to{opacity:1}}@keyframes mpop{from{transform:translateY(10px) scale(.98);opacity:0}to{transform:none;opacity:1}}
 body.modalopen{overflow:hidden}
 .srcb{display:block;font-size:.68rem;font-weight:600;line-height:1.2;margin-top:2px;white-space:nowrap}.srcb.ok{color:var(--ok)}.srcb.warn{color:var(--bad)}.srcb.none{color:var(--mut);font-weight:500}
-.dby{display:block;font-size:.66rem;font-weight:500;line-height:1.2;margin-top:1px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:7rem}
+.dmeta{display:flex;align-items:center;gap:5px;margin-top:2px}.dmeta .srcb{margin-top:0}.dinfo{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;width:1rem;height:1rem;border-radius:50%;border:1.5px solid var(--mut);color:var(--mut);font:italic 700 .62rem/1 Georgia,serif;flex:none;box-sizing:border-box}.dinfo:active{background:var(--line)}
 .drow.pend .pinfo{font-size:.9rem;line-height:1.3}
 button.rbtn{width:40px;height:40px;padding:0;border-radius:999px;background:var(--acc);color:var(--acc-tx);display:inline-flex;align-items:center;justify-content:center;margin-left:6px;box-shadow:0 4px 12px rgba(36,87,214,.3)}
 button.rbtn.spin svg{animation:spin .8s linear infinite}button.rbtn:disabled{opacity:.8}
@@ -568,13 +568,16 @@ function makeDb(){
     var same=ids.filter(function(id){return res[id]}),ok=same.length===ids.length;
     return '<span class="srcb '+(ok?"ok":"warn")+'" title="Bestätigt von: '+esc(same.map(function(id){return SRCN[id]}).join(", ")||"keiner")+'">'+(ok?"✓ ":"⚠ ")+same.length+"/"+ids.length+"</span>";
   }
-  // wer hat die Zahlen abgerufen bzw. eingetragen
-  function byLine(d){
-    if(!d||!d.by)return "";
-    var who=d.by==="cron"?"Automatik":d.by==="admin"?"Admin":pname(d.by);
-    var t=d.at?new Date(d.at).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"})+" Uhr":"";
-    var verb=d.man?"Eingetragen":"Abgerufen";
-    return '<span class="dby" title="'+esc(verb+" von "+who+(t?" am "+t:""))+'">'+(d.man?"✎ ":"↻ ")+esc(who)+"</span>";
+  // ⓘ-Knopf: wer hat die Zahlen wann abgerufen bzw. eingetragen
+  function byInfo(d){
+    if(!d||!d.date)return "";
+    var m;
+    if(d.by){
+      var who=d.by==="admin"?"Admin":pname(d.by);
+      var t=d.at?new Date(d.at).toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric"})+" um "+new Date(d.at).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})+" Uhr":"";
+      m=(d.by==="cron"?"Automatisch vom Server abgerufen":(d.man?"Manuell eingetragen von ":"Abgerufen von ")+who)+(t?" am "+t:"")+".";
+    }else m="Für diese Ziehung ist nicht gespeichert, wer die Zahlen abgerufen hat (eingetragen vor dem Update).";
+    return '<button class="dinfo" data-act="dinfo" data-msg="'+esc(m).replace(/"/g,"&quot;")+'" title="Wer hat die Zahlen abgerufen?" aria-label="Info zur Ziehung vom '+fdate(d.date)+'">i</button>';
   }
   function loadSources(){if(!S.sess)return;post({op:"lotto"}).then(function(j){if(j.sources){S.lottoSrc=j.sources;render()}}).catch(function(){})}
   function pendingDraw(){
@@ -602,7 +605,7 @@ function makeDb(){
     var sd=function(x){if(!x)return "–";var q=x.split("-");return q[2]+"."+q[1]+"."+q[0]};
     var bin='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M9 3h6l1 2h4v2H4V5h4l1-2zm-3 6h12l-1 12H7L6 9zm4 2v8h2v-8h-2zm4 0v8h2v-8h-2z"/></svg>';
     h+=ph;
-    r.forEach(function(o,pos){h+='<div class="drow"><div class="dn">'+(r.length-pos)+'.</div><div class="dd">'+sd(o.x.date)+srcBadge(o.x)+byLine(o.x)+"</div>"+nums(o.x.numbers)+(adm?'<button class="trash admtrash" data-act="ddel" data-i="'+o.i+'" title="Ziehung löschen" aria-label="Ziehung vom '+fdate(o.x.date)+' löschen">'+bin+"</button>":"")+"</div>"});
+    r.forEach(function(o,pos){h+='<div class="drow"><div class="dn">'+(r.length-pos)+'.</div><div class="dd">'+sd(o.x.date)+(o.x.date?'<span class="dmeta">'+srcBadge(o.x)+byInfo(o.x)+"</span>":"")+"</div>"+nums(o.x.numbers)+(adm?'<button class="trash admtrash" data-act="ddel" data-i="'+o.i+'" title="Ziehung löschen" aria-label="Ziehung vom '+fdate(o.x.date)+' löschen">'+bin+"</button>":"")+"</div>"});
     return h;
   }
   function drawSugHtml(){
@@ -1575,6 +1578,7 @@ function makeDb(){
     if(typing()){try{document.activeElement.blur()}catch(x){}}
     var a=b.dataset.act,id=b.dataset.id,me=S.sess?(S.sess.role==="player"?S.sess.id:"admin"):null;
     if(a==="reload"){location.reload();return}
+    if(a==="dinfo"){note(b.dataset.msg||"");return}
     if(a==="abrnav"){var ar2=S.draws.filter(function(d){return (d.round!==S.round||!S.active)&&!d.old}).sort(rsort).map(function(d){return d.round}),al2=(S.active?[null]:[]).concat(ar2),ni=+b.dataset.i;if(ni>=0&&ni<al2.length){S.abrRound=al2[ni];render(true);try{window.scrollTo(0,0)}catch(x){}}return}
     if(a==="admtab"){if(!realAdmin())return;S.asPlayer=false;try{sessionStorage.setItem("asPlayer","")}catch(x){}S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.pushOpen=false;S.badgeOpen=false;S.view=null;S.tab=b.dataset.t;if(S.tab==="spieler"){loadPw();loadPushList()}render(true);try{window.scrollTo(0,0)}catch(x){}return}
     if(a==="goarch"){S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.pushOpen=false;S.badgeOpen=false;S.view=null;S.tab="arch";S.ptab="arch";render(true);try{window.scrollTo(0,0)}catch(x){}return}
