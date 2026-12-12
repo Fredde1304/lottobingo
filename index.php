@@ -120,7 +120,7 @@ body.loginview main{position:relative;z-index:1}
 body.modalopen{overflow:hidden}
 .srcb{display:block;font-size:.68rem;font-weight:600;line-height:1.2;margin-top:2px;white-space:nowrap}.srcb.ok{color:var(--ok)}.srcb.warn{color:var(--bad)}.srcb.none{color:var(--mut);font-weight:500}
 .rldraws{margin:8px 0 4px}.rldraws .drow{margin-bottom:6px}
-.eh{font-size:1rem;margin:16px 0 6px}.aped.ins{width:1.6rem !important;height:1.6rem !important;font-size:1.05rem !important;border-radius:7px !important;margin-right:6px;vertical-align:middle}
+.admbox.tight{padding:4px 2px;margin:0 -10px}.aped.ins{width:1.45rem !important;height:1.45rem !important;font-size:.95rem !important;border-radius:6px !important;border-width:1.5px !important;margin-right:5px;vertical-align:middle}td.nm .aped.ins{display:flex;margin:0 0 2px}
 button.aped{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;width:2rem;height:2rem;border-radius:8px;border:2px dashed #d6a756;background:rgba(245,158,11,.08);color:#b7791f;font-size:1.35rem;line-height:1;flex:none;box-sizing:border-box;-webkit-tap-highlight-color:transparent}button.aped:active{background:rgba(245,158,11,.2)}
 .ddbtn{all:unset;cursor:pointer;display:block;font:inherit;color:inherit;text-align:left;-webkit-tap-highlight-color:transparent}.ddbtn:active{opacity:.6}
 .drow.pend .pinfo{font-size:.9rem;line-height:1.3}
@@ -661,7 +661,7 @@ function makeDb(){
   function rdoc(r){return S.draws.filter(function(d){return d.round===r})[0]||null}
   function pickGrid(act){var h='<p class="msg">Wähle '+PICK+" Zahlen ("+S.asel.length+"/"+PICK+').</p><div class="grid">';for(var i=1;i<=MAX;i++)h+='<button data-act="'+act+'" data-n="'+i+'" class="'+(S.asel.indexOf(i)>-1?"on":"")+'">'+i+"</button>";return h+"</div>"}
   function curPlayersHtml(){
-    var h='<h3 class="eh">Spieler</h3><div class="admbox"><span class="aotag">✎ Zum Ändern auf den Stift tippen</span><table class="ovt">';
+    var h='<div class="admbox tight"><table class="ovt">';
     // erst wer mitmacht, dann wer aussetzt – jeweils alphabetisch
     allP().slice().sort(function(a,b){return (joined(b.id)?1:0)-(joined(a.id)?1:0)||a.name.localeCompare(b.name,"de")}).forEach(function(p){
       var j=joined(p.id);
@@ -675,7 +675,7 @@ function makeDb(){
     var bin='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M9 3h6l1 2h4v2H4V5h4l1-2zm-3 6h12l-1 12H7L6 9zm4 2v8h2v-8h-2zm4 0v8h2v-8h-2z"/></svg>';
     var dl=(d.draws||[]).map(function(x,i){return{x:x,i:i}}).sort(function(a,b){return (a.x.date||"")<(b.x.date||"")?1:-1});
     var sd=function(x){if(!x)return "–";var q=x.split("-");return q[2]+"."+q[1]+"."+q[0]};
-    var h='<h3 class="eh">Ziehungen</h3>';
+    var h='';
     if(!dl.length)h+='<p class="msg">Noch keine Ziehung eingetragen.</p>';
     dl.forEach(function(o,k){h+='<div class="drow"><div class="dn">'+(dl.length-k)+'.</div><div class="dd">'+(o.x.date?'<button class="ddbtn" data-act="dinfo" data-msg="'+byInfo(o.x)+'" title="Wer hat die Zahlen abgerufen?">'+sd(o.x.date)+srcBadge(o.x)+"</button>":sd(o.x.date))+"</div>"+nums(o.x.numbers)+'<button class="trash admtrash" data-act="aodel" data-r="'+r+'" data-i="'+o.i+'" title="Ziehung löschen" aria-label="Ziehung löschen">'+bin+"</button></div>"});
     if(S.aoR!==r)return h+'<div class="admbox"><div class="row"><button class="sec admbtn" data-act="aoopen" data-r="'+r+'">➕ Ziehung eintragen</button></div></div>';
@@ -688,11 +688,11 @@ function makeDb(){
     return h+'</div><div class="row stickybar"><button data-act="aoadd" data-r="'+r+'"'+(S.aosel.length===DRAW&&S.aoDate?"":" disabled")+'>Ziehung speichern</button><button class="sec" data-act="aoclose">Schließen</button></div></div>';
   }
   function pastPlayersHtml(r){
-    var d=rdoc(r),h=pastDrawsHtml(r)+'<h3 class="eh">Spieler</h3>';
+    var d=rdoc(r),h='';
     if(!d)return h+'<p class="msg">Für diese Runde sind keine Daten gespeichert.</p>';
     var E=S.redit&&S.redit.r===r?S.redit:null;
     function ed(i){return '<div class="card" style="margin:8px 0 0">'+pickGrid("rnum")+'<div class="row stickybar"><button data-act="rsave"'+(S.asel.length===PICK?"":" disabled")+'>Speichern</button><button class="sec" data-act="rclr">Auswahl leeren</button>'+(i!=null?'<button class="del" data-act="rrm" data-r="'+r+'" data-i="'+i+'">Aus Runde entfernen</button>':"")+'<button class="sec" data-act="rclose">Schließen</button></div></div>'}
-    h+='<div class="admbox"><span class="aotag">✎ Zum Ändern auf den Stift tippen</span>';
+    h+='<div class="admbox tight">';
     if(!d.results.length)h+='<p class="msg">Niemand war dabei.</p>';
     else{
       h+='<table class="ovt">';
@@ -708,20 +708,23 @@ function makeDb(){
     }
     return h+"</div>";
   }
-  function editPanel(r){
-    var cur=(r===S.round&&S.active),h='<div class="card" style="margin:8px 0 0;background:var(--bg)"><div class="admbox" style="margin-top:0"><span class="aotag">⚙︎ Runde verwalten</span><p class="msg">Name der Runde:</p><div class="row"><input type="text" id="er" maxlength="50" value="'+esc(S.erTxt)+'"></div>';
+  // Runde bearbeiten: eigene Ansicht in voller Breite, aufgebaut wie die aktuelle Runde
+  function editPage(r){
+    var cur=(r===S.round&&S.active);
+    var h='<div class="card"><div class="row" style="justify-content:space-between;align-items:center;margin:0"><h2 style="margin:0">'+esc(rname(r))+'</h2><button class="sec sm" data-act="editround" data-r="'+r+'">← Alle Runden</button></div>';
+    h+='<div class="admbox"><p class="msg" style="margin-top:0">Name der Runde:</p><div class="row"><input type="text" id="er" maxlength="50" value="'+esc(S.erTxt)+'"></div>';
     if(cur)h+='<p class="msg" style="margin-top:12px">Spielbeginn / Tippabgabe bis:</p><div class="row"><input type="datetime-local" id="dl" value="'+esc(S.dlTxt)+'"></div>';
     h+='<div class="row" style="margin-top:12px"><button data-act="saveedit">Name'+(cur?" / Datum":"")+' speichern</button>';
     if(cur)h+=(S.ended?'<button class="sec" data-act="restartround">Wieder starten</button>':'<button class="sec" data-act="endround">Beenden</button>');
-    h+='<button class="del" data-act="'+(cur?"delcurrent":"delround")+'" data-r="'+r+'">Löschen</button><button class="sec" data-act="editround" data-r="'+r+'">Schließen</button></div></div>';
-    if(cur)h+='<h3 class="eh">Ziehungen</h3>'+(S.rdraws.length?drawsListHtml(S.rdraws.slice(),true):'<p class="msg">Noch keine Ziehung.</p>');
-    h+=cur?curPlayersHtml():pastPlayersHtml(r);
-    return h+"</div>";
+    h+='<button class="del" data-act="'+(cur?"delcurrent":"delround")+'" data-r="'+r+'">Löschen</button></div></div></div>';
+    h+='<div class="card"><h2>Ziehungen</h2>'+(cur?drawsListHtml(S.rdraws.slice(),true):pastDrawsHtml(r))+"</div>";
+    h+='<div class="card"><h2>Spieler</h2>'+(cur?curPlayersHtml():pastPlayersHtml(r))+"</div>";
+    return h;
   }
   function roundsListHtml(){
     var sd=function(x){var q=String(x||"").split("-");return q.length===3?q[2]+"."+q[1]+".":""};
     var span=function(list){var ds=(list||[]).map(function(x){return x.date}).filter(Boolean).sort();if(!ds.length)return "";var a=ds[0],b=ds[ds.length-1];return a===b?sd(a)+a.slice(0,4):sd(a)+"–"+sd(b)+b.slice(0,4)};
-    var tile=function(r,name,chip,meta,btns,extra){return '<div class="rl"><div class="rlh"><b>'+esc(name)+"</b>"+chip+'</div><div class="rlm">'+meta.filter(Boolean).join(" · ")+"</div>"+(extra||"")+'<div class="rla">'+btns+"</div>"+(S.editRound===r?editPanel(r):"")+"</div>"};
+    var tile=function(r,name,chip,meta,btns,extra){return '<div class="rl"><div class="rlh"><b>'+esc(name)+"</b>"+chip+'</div><div class="rlm">'+meta.filter(Boolean).join(" · ")+"</div>"+(extra||"")+'<div class="rla">'+btns+"</div></div>"};
     var h='<div class="card adminonly"><h2>Alle Runden</h2>';
     if(S.active){
       var np=allP().filter(function(p){return joined(p.id)}),pc=potCalc(np.map(function(p){return{id:p.id,name:p.name,numbers:tipOf(p.id).numbers}}),S.rdraws.length,S.drawn,S.round);
@@ -1484,7 +1487,8 @@ function makeDb(){
         var admT={runde:"Ziehung",spieler:"Spieler",runden:"Runden",abr:"Abrechnung",bilanz:"Gesamtbilanz"}[T];
         if(admT)h+='<div class="admhead">'+admT+"</div>";
         if(adm){
-          h+=T==="spieler"?ad[1]:(S.active?newCard:startCard)+roundsListHtml();
+          if(T==="runden"&&S.editRound!=null&&!((S.editRound===S.round&&S.active)||rdoc(S.editRound)))S.editRound=null;
+          h+=T==="spieler"?ad[1]:S.editRound!=null?editPage(S.editRound):(S.active?newCard:startCard)+roundsListHtml();
         }else if(T==="runde"){h+=drawPage()}
         else if(T==="pott"){h+=S.active?curPotHtml("view"):none}
         else if(T==="arch"){h+=archiveHtml()}
@@ -1980,7 +1984,7 @@ function makeDb(){
         return jobs.reduce(function(q,f){return q.then(f)},Promise.resolve()).then(function(){S.view=null;S.editRound=null;render();return note(rname(rr)+" ist wieder die aktuelle Runde."+(dl&&dl<Date.now()?" Die Tippabgabe ist gesperrt, weil die Frist abgelaufen ist. Wenn noch getippt werden soll, stell unter „Bearbeiten“ eine neue Frist ein.":""))});
       }).catch(fail).then(function(){S.busy=false});
     }else if(a==="editround"){
-      var er0=+b.dataset.r;S.editRound=S.editRound===er0?null:er0;S.redit=null;S.aedit=null;S.asel=[];S.erTxt=rname(er0);S.dlTxt=S.deadline?toInput(S.deadline):"";render();
+      var er0=+b.dataset.r;S.editRound=S.editRound===er0?null:er0;S.redit=null;S.aedit=null;S.asel=[];S.erTxt=rname(er0);S.dlTxt=S.deadline?toInput(S.deadline):"";render();try{window.scrollTo(0,0)}catch(x){}
     }else if(a==="saveedit"){
       var er1=S.editRound,nm1=(S.erTxt||"").trim(),jobs=[];
       if(er1==null)return;
