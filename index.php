@@ -120,6 +120,7 @@ body.loginview main{position:relative;z-index:1}
 body.modalopen{overflow:hidden}
 .srcb{display:block;font-size:.68rem;font-weight:600;line-height:1.2;margin-top:2px;white-space:nowrap}.srcb.ok{color:var(--ok)}.srcb.warn{color:var(--bad)}.srcb.none{color:var(--mut);font-weight:500}
 .rldraws{margin:8px 0 4px}.rldraws .drow{margin-bottom:6px}
+.aplt td.aplb{width:1%;padding-left:8px;text-align:right;white-space:nowrap}.aplt td[colspan]{padding-top:0}.aplt .nums{flex-wrap:wrap}
 .ddbtn{all:unset;cursor:pointer;display:block;font:inherit;color:inherit;text-align:left;-webkit-tap-highlight-color:transparent}.ddbtn:active{opacity:.6}
 .drow.pend .pinfo{font-size:.9rem;line-height:1.3}
 button.rbtn{width:40px;height:40px;padding:0;border-radius:999px;background:var(--acc);color:var(--acc-tx);display:inline-flex;align-items:center;justify-content:center;margin-left:6px;box-shadow:0 4px 12px rgba(36,87,214,.3)}
@@ -660,10 +661,11 @@ function makeDb(){
   function pickGrid(act){var h='<p class="msg">Wähle '+PICK+" Zahlen ("+S.asel.length+"/"+PICK+').</p><div class="grid">';for(var i=1;i<=MAX;i++)h+='<button data-act="'+act+'" data-n="'+i+'" class="'+(S.asel.indexOf(i)>-1?"on":"")+'">'+i+"</button>";return h+"</div>"}
   function curPlayersHtml(){
     var h='<p class="msg" style="margin-top:12px"><b>Zahlen der Mitspieler</b></p>';
+    h+='<table class="ovt aplt">';
     allP().forEach(function(p){
-      h+='<div class="pl"><div><b>'+esc(p.name)+"</b> · "+(joined(p.id)?'<span class="in">dabei</span><br>'+nums(tipOf(p.id).numbers,S.drawn):'<span class="pend">nicht dabei</span>')+'</div><button class="sec" data-act="aedit" data-id="'+esc(p.id)+'">Zahlen</button></div>'+(S.aedit===p.id?aEditHtml(p.id):"");
+      h+='<tr'+(joined(p.id)?"":' class="notin"')+'><td class="nm"><span class="nmt">'+esc(p.name)+'</span></td><td>'+(joined(p.id)?nums(tipOf(p.id).numbers.slice().sort(function(a,b){return a-b}),S.drawn):'<span class="msg">nicht dabei</span>')+'</td><td class="aplb"><button class="sec sm" data-act="aedit" data-id="'+esc(p.id)+'">✎ Bearbeiten</button></td></tr>'+(S.aedit===p.id?'<tr><td colspan="3">'+aEditHtml(p.id)+"</td></tr>":"");
     });
-    return h;
+    return h+"</table>";
   }
   function pastDrawsHtml(r){
     var d=rdoc(r);if(!d)return "";
@@ -685,13 +687,17 @@ function makeDb(){
     var d=rdoc(r),h=pastDrawsHtml(r)+'<p class="msg" style="margin-top:12px"><b>Zahlen der Mitspieler</b></p>';
     if(!d)return h+'<p class="msg">Für diese Runde sind keine Daten gespeichert.</p>';
     var E=S.redit&&S.redit.r===r?S.redit:null;
-    function ed(){return '<div class="card" style="margin:8px 0 0">'+pickGrid("rnum")+'<div class="row stickybar"><button data-act="rsave"'+(S.asel.length===PICK?"":" disabled")+'>Speichern</button><button class="sec" data-act="rclr">Auswahl leeren</button><button class="sec" data-act="rclose">Schließen</button></div></div>'}
+    function ed(i){return '<div class="card" style="margin:8px 0 0">'+pickGrid("rnum")+'<div class="row stickybar"><button data-act="rsave"'+(S.asel.length===PICK?"":" disabled")+'>Speichern</button><button class="sec" data-act="rclr">Auswahl leeren</button>'+(i!=null?'<button class="del" data-act="rrm" data-r="'+r+'" data-i="'+i+'">Aus Runde entfernen</button>':"")+'<button class="sec" data-act="rclose">Schließen</button></div></div>'}
     if(!d.results.length)h+='<p class="msg">Niemand war dabei.</p>';
-    d.results.forEach(function(x,i){
-      h+='<div class="pl"><div><b>'+esc(x.name)+"</b> – "+hits(x.numbers,d.numbers)+" Treffer<br>"+nums(x.numbers,d.numbers)+'</div><span class="row"><button class="sec" data-act="redit" data-r="'+r+'" data-i="'+i+'">Zahlen</button><button class="del" data-act="rrm" data-r="'+r+'" data-i="'+i+'">Entfernen</button></span></div>'+(E&&E.i===i?ed():"");
-    });
+    else{
+      h+='<table class="ovt aplt">';
+      d.results.forEach(function(x,i){
+        h+='<tr><td class="nm"><span class="nmt">'+esc(x.name)+'</span></td><td>'+nums(x.numbers.slice().sort(function(a,b){return a-b}),d.numbers)+'</td><td class="aplb"><button class="sec sm" data-act="redit" data-r="'+r+'" data-i="'+i+'">✎ Bearbeiten</button></td></tr>'+(E&&E.i===i?'<tr><td colspan="3">'+ed(i)+"</td></tr>":"");
+      });
+      h+="</table>";
+    }
     var miss=allP().filter(function(p){return !d.results.some(function(x){return x.id===p.id||(!x.id&&x.name&&x.name.trim().toLowerCase()===p.name.trim().toLowerCase())})});
-    if(E&&E.pid){var pn=allP().filter(function(p){return p.id===E.pid})[0];h+='<p class="msg" style="margin-top:10px">Neu in dieser Runde: <b>'+esc(pn?pn.name:"")+"</b></p>"+ed()}
+    if(E&&E.pid){var pn=allP().filter(function(p){return p.id===E.pid})[0];h+='<p class="msg" style="margin-top:10px">Neu in dieser Runde: <b>'+esc(pn?pn.name:"")+"</b></p>"+ed(null)}
     else if(miss.length){
       h+='<div class="row" style="margin-top:10px"><select id="radd" style="width:auto;flex:1">'+miss.map(function(p){return '<option value="'+esc(p.id)+'"'+(S.raddSel===p.id?" selected":"")+">"+esc(p.name)+"</option>"}).join("")+'</select><button class="sec" data-act="raddgo" data-r="'+r+'">Spieler hinzufügen</button></div>';
     }
@@ -703,8 +709,7 @@ function makeDb(){
     h+='<div class="row" style="margin-top:12px"><button data-act="saveedit">Name'+(cur?" / Datum":"")+' speichern</button>';
     if(cur)h+=(S.ended?'<button class="sec" data-act="restartround">Wieder starten</button>':'<button class="sec" data-act="endround">Beenden</button>');
     h+='<button class="del" data-act="'+(cur?"delcurrent":"delround")+'" data-r="'+r+'">Löschen</button><button class="sec" data-act="editround" data-r="'+r+'">Schließen</button></div>';
-    var dl=cur?S.rdraws:((S.draws.filter(function(d){return d.round===r})[0]||{}).draws||[]);
-    h+='<p class="msg" style="margin-top:14px"><b>Gezogene Zahlen</b></p>'+(dl.length?'<div class="rldraws">'+drawsListHtml(dl.slice(),false)+"</div>":'<p class="msg">Noch keine Ziehung.</p>');
+    if(cur)h+='<p class="msg" style="margin-top:14px"><b>Gezogene Zahlen</b></p>'+(S.rdraws.length?'<div class="rldraws">'+drawsListHtml(S.rdraws.slice(),false)+"</div>":'<p class="msg">Noch keine Ziehung.</p>');
     h+=cur?curPlayersHtml():pastPlayersHtml(r);
     return h+"</div>";
   }
