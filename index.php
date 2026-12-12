@@ -286,6 +286,8 @@ button.copybtn{padding:7px 12px;border-radius:999px;font-size:.85rem}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .drow .nums b{background:#1f78ff;color:#fff;border-color:#9cc6ff}}:root[data-theme="dark"] .drow .nums b{background:#1f78ff;color:#fff;border-color:#9cc6ff}
 button.trash{background:transparent;border:0;color:#d32f2f;padding:6px;margin-left:6px;line-height:0;border-radius:8px}button.trash:hover{background:rgba(211,47,47,.1)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) button.trash{color:#ff6b6b}}:root[data-theme="dark"] button.trash{color:#ff6b6b}
+button.trash.admtrash{border:2px dashed #d6a756 !important;background:rgba(245,158,11,.08) !important;padding:4px !important}button.trash.admtrash:hover{background:rgba(245,158,11,.18) !important}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) button.trash.admtrash{border-color:#a8792a !important}}:root[data-theme="dark"] button.trash.admtrash{border-color:#a8792a !important}
 .ovt{width:100%;border-collapse:collapse}.ovt td{padding:7px 0;border-top:1px solid var(--line);vertical-align:middle}.ovt tr:first-child td{border-top:0}
 .ovt td.nm{font-weight:700;padding-right:8px;white-space:nowrap;max-width:6.5rem;overflow:hidden;text-overflow:ellipsis;width:1%}
 .ovt .nums{gap:3px;max-width:none;width:100%;justify-content:flex-start}.ovt .nums b{flex:1 1 0;width:auto;min-width:0;max-width:2.4rem;font-size:.95rem;padding:4px 0}
