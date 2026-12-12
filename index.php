@@ -573,7 +573,7 @@ function makeDb(){
     if(!d||!d.date)return "";
     var m;
     if(d.by){
-      var who=d.by==="admin"?"Admin":pname(d.by);
+      var who=d.by==="admin"?(ADMINP.name||"Admin"):pname(d.by);
       var t=d.at?new Date(d.at).toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric"})+" um "+new Date(d.at).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})+" Uhr":"";
       m=(d.by==="cron"?"Automatisch vom Server abgerufen":(d.man?"Manuell eingetragen von ":"Abgerufen von ")+who)+(t?" am "+t:"")+".";
     }else m="Für diese Ziehung ist nicht gespeichert, wer die Zahlen abgerufen hat (eingetragen vor dem Update).";
