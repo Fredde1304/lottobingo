@@ -1304,9 +1304,16 @@ function makeDb(){
     var q=fd.split("-"),want=new Date(+q[0],+q[1]-1,+q[2],19,25).getTime();
     if(S.deadline&&S.deadline>want){S.fixing=true;S.deadline=want;saveRound({deadline:want}).catch(function(){}).then(function(){S.fixing=false})}
   }
+  // Hat der Spieler in der direkten Vorrunde (letzte abgeschlossene Runde) mitgespielt?
+  function inPrevRound(p){
+    var prev=S.draws.filter(function(d){return d.round!==S.round&&d.results}).sort(rsort)[0];if(!prev)return false;
+    var nm=(p.name||"").trim().toLowerCase();
+    return prev.results.some(function(x){return (x.id&&x.id===p.id)||(!x.id&&nm&&x.name&&x.name.trim().toLowerCase()===nm)});
+  }
   function autoCarry(){
-    if(!db||!realAdmin()||!S.active||S.ended||locked()||S.carrying||!S.loaded||!S.tipsLoaded||!S.roundLoaded)return;
-    var todo=allP().filter(function(p){var t=tipOf(p.id);if(joined(p.id))return false;if(sitting(t))return false;var n=oldNums(p.id);return n&&n.length===PICK});
+    if(!db||!realAdmin()||!S.active||S.ended||locked()||S.carrying||!S.loaded||!S.tipsLoaded||!S.roundLoaded||!S.drawsLoaded)return;
+    // Zahlen nur automatisch übernehmen, wenn der Spieler in der Vorrunde dabei war
+    var todo=allP().filter(function(p){var t=tipOf(p.id);if(joined(p.id))return false;if(sitting(t))return false;if(!inPrevRound(p))return false;var n=oldNums(p.id);return n&&n.length===PICK});
     if(!todo.length)return;
     S.carrying=true;
     todo.reduce(function(q,p){var n=oldNums(p.id).slice().sort(function(x,y){return x-y});return q.then(function(){return db.doc("tips/"+p.id).set({numbers:n,round:S.round,prev:n})})},Promise.resolve()).catch(function(){}).then(function(){S.carrying=false});
