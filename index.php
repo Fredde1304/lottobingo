@@ -120,7 +120,7 @@ body.loginview main{position:relative;z-index:1}
 body.modalopen{overflow:hidden}
 .srcb{display:block;font-size:.68rem;font-weight:600;line-height:1.2;margin-top:2px;white-space:nowrap}.srcb.ok{color:var(--ok)}.srcb.warn{color:var(--bad)}.srcb.none{color:var(--mut);font-weight:500}
 .rldraws{margin:8px 0 4px}.rldraws .drow{margin-bottom:6px}
-.aprow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.apl .aprow:first-child{border-top:0}.aprow.notin .apc{opacity:.6}.apc{flex:1;min-width:0}.apc>b{display:block;margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.apc .nums{gap:3px;max-width:none;width:100%;justify-content:flex-start;flex-wrap:nowrap}.apc .nums b{flex:1 1 0;width:auto;min-width:0;max-width:2.4rem;font-size:.9rem;padding:3px 0}
+.eh{font-size:1rem;margin:16px 0 6px}.aped.ins{width:1.6rem !important;height:1.6rem !important;font-size:1.05rem !important;border-radius:7px !important;margin-right:6px;vertical-align:middle}
 button.aped{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;width:2rem;height:2rem;border-radius:8px;border:2px dashed #d6a756;background:rgba(245,158,11,.08);color:#b7791f;font-size:1.35rem;line-height:1;flex:none;box-sizing:border-box;-webkit-tap-highlight-color:transparent}button.aped:active{background:rgba(245,158,11,.2)}
 .ddbtn{all:unset;cursor:pointer;display:block;font:inherit;color:inherit;text-align:left;-webkit-tap-highlight-color:transparent}.ddbtn:active{opacity:.6}
 .drow.pend .pinfo{font-size:.9rem;line-height:1.3}
@@ -661,57 +661,60 @@ function makeDb(){
   function rdoc(r){return S.draws.filter(function(d){return d.round===r})[0]||null}
   function pickGrid(act){var h='<p class="msg">Wähle '+PICK+" Zahlen ("+S.asel.length+"/"+PICK+').</p><div class="grid">';for(var i=1;i<=MAX;i++)h+='<button data-act="'+act+'" data-n="'+i+'" class="'+(S.asel.indexOf(i)>-1?"on":"")+'">'+i+"</button>";return h+"</div>"}
   function curPlayersHtml(){
-    var h='<p class="msg" style="margin-top:12px"><b>Zahlen der Mitspieler</b></p>';
-    h+='<div class="apl">';
+    var h='<h3 class="eh">Spieler</h3><div class="admbox"><span class="aotag">✎ Zum Ändern auf den Stift tippen</span><table class="ovt">';
     // erst wer mitmacht, dann wer aussetzt – jeweils alphabetisch
     allP().slice().sort(function(a,b){return (joined(b.id)?1:0)-(joined(a.id)?1:0)||a.name.localeCompare(b.name,"de")}).forEach(function(p){
-      h+='<div class="aprow'+(joined(p.id)?"":" notin")+'"><button class="aped" data-act="aedit" data-id="'+esc(p.id)+'" title="Bearbeiten" aria-label="'+esc(p.name)+' bearbeiten">✎</button><div class="apc"><b>'+esc(p.name)+"</b>"+(joined(p.id)?nums(tipOf(p.id).numbers.slice().sort(function(a,b){return a-b}),S.drawn):'<span class="msg">nicht dabei</span>')+"</div></div>"+(S.aedit===p.id?aEditHtml(p.id):"");
+      var j=joined(p.id);
+      h+='<tr'+(j?"":' class="notin"')+'><td class="nm"><button class="aped ins" data-act="aedit" data-id="'+esc(p.id)+'" title="Bearbeiten" aria-label="'+esc(p.name)+' bearbeiten">✎</button><span class="nmt">'+esc(p.name)+'</span></td><td>'+(j?nums(tipOf(p.id).numbers.slice().sort(function(a,b){return a-b}),S.drawn):'<span class="msg">setzt aus</span>')+"</td></tr>"+(S.aedit===p.id?'<tr><td colspan="2">'+aEditHtml(p.id)+"</td></tr>":"");
     });
-    return h+"</div>";
+    return h+"</table></div>";
   }
+
   function pastDrawsHtml(r){
     var d=rdoc(r);if(!d)return "";
     var bin='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M9 3h6l1 2h4v2H4V5h4l1-2zm-3 6h12l-1 12H7L6 9zm4 2v8h2v-8h-2zm4 0v8h2v-8h-2z"/></svg>';
-    var dl=(d.draws||[]).map(function(x,i){return{x:x,i:i}}).sort(function(a,b){return (a.x.date||"")<(b.x.date||"")?-1:1});
-    var h='<p class="msg" style="margin-top:12px"><b>Ziehungen</b></p><div class="aodr">';
+    var dl=(d.draws||[]).map(function(x,i){return{x:x,i:i}}).sort(function(a,b){return (a.x.date||"")<(b.x.date||"")?1:-1});
+    var sd=function(x){if(!x)return "–";var q=x.split("-");return q[2]+"."+q[1]+"."+q[0]};
+    var h='<h3 class="eh">Ziehungen</h3>';
     if(!dl.length)h+='<p class="msg">Noch keine Ziehung eingetragen.</p>';
-    dl.forEach(function(o,k){h+='<div class="drow"><div class="dn">'+(k+1)+'.</div><div class="dd">'+(o.x.date?o.x.date.split("-").reverse().join("."):"–")+"</div>"+nums(o.x.numbers)+'<button class="trash admtrash" data-act="aodel" data-r="'+r+'" data-i="'+o.i+'" title="Ziehung löschen" aria-label="Ziehung löschen">'+bin+"</button></div>"});
-    h+="</div>";
-    if(S.aoR!==r)return h+'<div class="row" style="margin-top:8px"><button class="sec" data-act="aoopen" data-r="'+r+'">➕ Ziehung eintragen</button></div>';
+    dl.forEach(function(o,k){h+='<div class="drow"><div class="dn">'+(dl.length-k)+'.</div><div class="dd">'+(o.x.date?'<button class="ddbtn" data-act="dinfo" data-msg="'+byInfo(o.x)+'" title="Wer hat die Zahlen abgerufen?">'+sd(o.x.date)+srcBadge(o.x)+"</button>":sd(o.x.date))+"</div>"+nums(o.x.numbers)+'<button class="trash admtrash" data-act="aodel" data-r="'+r+'" data-i="'+o.i+'" title="Ziehung löschen" aria-label="Ziehung löschen">'+bin+"</button></div>"});
+    if(S.aoR!==r)return h+'<div class="admbox"><div class="row"><button class="sec admbtn" data-act="aoopen" data-r="'+r+'">➕ Ziehung eintragen</button></div></div>';
     var used={};(d.draws||[]).forEach(function(x){if(x.date)used[x.date]=1});
     var sats=pastSats().filter(function(k){return !used[k]});
-    if(sats.indexOf(S.aoDate)<0){var last=dl.length?dl[dl.length-1].x.date:null,st=last||d.sk||"";S.aoDate=sats.filter(function(k){return last?k>st:k>=st}).pop()||sats[0]||""}
-    h+='<div class="card" style="margin:8px 0 0"><p class="msg">Datum der Ziehung (Samstag):</p><div class="row"><select id="aod" style="max-width:260px">'+sats.map(function(k){return '<option value="'+k+'"'+(k===S.aoDate?" selected":"")+">"+fdate(k)+"</option>"}).join("")+'</select></div><p class="msg" style="margin-top:12px">Wähle genau '+DRAW+" Zahlen ("+S.aosel.length+"/"+DRAW+').</p><div class="grid">';
+    var asc=dl.slice().reverse();
+    if(sats.indexOf(S.aoDate)<0){var last=asc.length?asc[asc.length-1].x.date:null,st=last||d.sk||"";S.aoDate=sats.filter(function(k){return last?k>st:k>=st}).pop()||sats[0]||""}
+    h+='<div class="admbox"><p class="msg">Datum der Ziehung (Samstag):</p><div class="row"><select id="aod" style="max-width:260px">'+sats.map(function(k){return '<option value="'+k+'"'+(k===S.aoDate?" selected":"")+">"+fdate(k)+"</option>"}).join("")+'</select></div><p class="msg" style="margin-top:12px">Wähle genau '+DRAW+" Zahlen ("+S.aosel.length+"/"+DRAW+').</p><div class="grid">';
     for(var i=1;i<=MAX;i++)h+='<button data-act="aonum" data-n="'+i+'" class="'+(S.aosel.indexOf(i)>-1?"on":"")+'">'+i+"</button>";
     return h+'</div><div class="row stickybar"><button data-act="aoadd" data-r="'+r+'"'+(S.aosel.length===DRAW&&S.aoDate?"":" disabled")+'>Ziehung speichern</button><button class="sec" data-act="aoclose">Schließen</button></div></div>';
   }
   function pastPlayersHtml(r){
-    var d=rdoc(r),h=pastDrawsHtml(r)+'<p class="msg" style="margin-top:12px"><b>Zahlen der Mitspieler</b></p>';
+    var d=rdoc(r),h=pastDrawsHtml(r)+'<h3 class="eh">Spieler</h3>';
     if(!d)return h+'<p class="msg">Für diese Runde sind keine Daten gespeichert.</p>';
     var E=S.redit&&S.redit.r===r?S.redit:null;
     function ed(i){return '<div class="card" style="margin:8px 0 0">'+pickGrid("rnum")+'<div class="row stickybar"><button data-act="rsave"'+(S.asel.length===PICK?"":" disabled")+'>Speichern</button><button class="sec" data-act="rclr">Auswahl leeren</button>'+(i!=null?'<button class="del" data-act="rrm" data-r="'+r+'" data-i="'+i+'">Aus Runde entfernen</button>':"")+'<button class="sec" data-act="rclose">Schließen</button></div></div>'}
+    h+='<div class="admbox"><span class="aotag">✎ Zum Ändern auf den Stift tippen</span>';
     if(!d.results.length)h+='<p class="msg">Niemand war dabei.</p>';
     else{
-      h+='<div class="apl">';
+      h+='<table class="ovt">';
       d.results.map(function(x,i){return{x:x,i:i}}).sort(function(a,b){return String(a.x.name||"").localeCompare(String(b.x.name||""),"de")}).forEach(function(o){var x=o.x,i=o.i;
-        h+='<div class="aprow"><button class="aped" data-act="redit" data-r="'+r+'" data-i="'+i+'" title="Bearbeiten" aria-label="'+esc(x.name)+' bearbeiten">✎</button><div class="apc"><b>'+esc(x.name)+"</b>"+nums(x.numbers.slice().sort(function(a,b){return a-b}),d.numbers)+"</div></div>"+(E&&E.i===i?ed(i):"");
+        h+='<tr><td class="nm"><button class="aped ins" data-act="redit" data-r="'+r+'" data-i="'+i+'" title="Bearbeiten" aria-label="'+esc(x.name)+' bearbeiten">✎</button><span class="nmt">'+esc(x.name)+'</span></td><td>'+nums(x.numbers.slice().sort(function(a,b){return a-b}),d.numbers)+"</td></tr>"+(E&&E.i===i?'<tr><td colspan="2">'+ed(i)+"</td></tr>":"");
       });
-      h+="</div>";
+      h+="</table>";
     }
     var miss=allP().filter(function(p){return !d.results.some(function(x){return x.id===p.id||(!x.id&&x.name&&x.name.trim().toLowerCase()===p.name.trim().toLowerCase())})});
     if(E&&E.pid){var pn=allP().filter(function(p){return p.id===E.pid})[0];h+='<p class="msg" style="margin-top:10px">Neu in dieser Runde: <b>'+esc(pn?pn.name:"")+"</b></p>"+ed(null)}
     else if(miss.length){
-      h+='<div class="row" style="margin-top:10px"><select id="radd" style="width:auto;flex:1">'+miss.map(function(p){return '<option value="'+esc(p.id)+'"'+(S.raddSel===p.id?" selected":"")+">"+esc(p.name)+"</option>"}).join("")+'</select><button class="sec" data-act="raddgo" data-r="'+r+'">Spieler hinzufügen</button></div>';
+      h+='<div class="row" style="margin-top:10px"><select id="radd" style="width:auto;flex:1">'+miss.map(function(p){return '<option value="'+esc(p.id)+'"'+(S.raddSel===p.id?" selected":"")+">"+esc(p.name)+"</option>"}).join("")+'</select><button class="sec admbtn" data-act="raddgo" data-r="'+r+'">Spieler hinzufügen</button></div>';
     }
-    return h;
+    return h+"</div>";
   }
   function editPanel(r){
-    var cur=(r===S.round&&S.active),h='<div class="card" style="margin:8px 0 0;background:var(--bg)"><p class="msg">Name der Runde:</p><div class="row"><input type="text" id="er" maxlength="50" value="'+esc(S.erTxt)+'"></div>';
+    var cur=(r===S.round&&S.active),h='<div class="card" style="margin:8px 0 0;background:var(--bg)"><div class="admbox" style="margin-top:0"><span class="aotag">⚙︎ Runde verwalten</span><p class="msg">Name der Runde:</p><div class="row"><input type="text" id="er" maxlength="50" value="'+esc(S.erTxt)+'"></div>';
     if(cur)h+='<p class="msg" style="margin-top:12px">Spielbeginn / Tippabgabe bis:</p><div class="row"><input type="datetime-local" id="dl" value="'+esc(S.dlTxt)+'"></div>';
     h+='<div class="row" style="margin-top:12px"><button data-act="saveedit">Name'+(cur?" / Datum":"")+' speichern</button>';
     if(cur)h+=(S.ended?'<button class="sec" data-act="restartround">Wieder starten</button>':'<button class="sec" data-act="endround">Beenden</button>');
-    h+='<button class="del" data-act="'+(cur?"delcurrent":"delround")+'" data-r="'+r+'">Löschen</button><button class="sec" data-act="editround" data-r="'+r+'">Schließen</button></div>';
-    if(cur)h+='<p class="msg" style="margin-top:14px"><b>Gezogene Zahlen</b></p>'+(S.rdraws.length?'<div class="rldraws">'+drawsListHtml(S.rdraws.slice(),false)+"</div>":'<p class="msg">Noch keine Ziehung.</p>');
+    h+='<button class="del" data-act="'+(cur?"delcurrent":"delround")+'" data-r="'+r+'">Löschen</button><button class="sec" data-act="editround" data-r="'+r+'">Schließen</button></div></div>';
+    if(cur)h+='<h3 class="eh">Ziehungen</h3>'+(S.rdraws.length?drawsListHtml(S.rdraws.slice(),true):'<p class="msg">Noch keine Ziehung.</p>');
     h+=cur?curPlayersHtml():pastPlayersHtml(r);
     return h+"</div>";
   }
