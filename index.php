@@ -119,6 +119,7 @@ body.loginview main{position:relative;z-index:1}
 @keyframes mfade{from{opacity:0}to{opacity:1}}@keyframes mpop{from{transform:translateY(10px) scale(.98);opacity:0}to{transform:none;opacity:1}}
 body.modalopen{overflow:hidden}
 .srcb{display:block;font-size:.68rem;font-weight:600;line-height:1.2;margin-top:2px;white-space:nowrap}.srcb.ok{color:var(--ok)}.srcb.warn{color:var(--bad)}.srcb.none{color:var(--mut);font-weight:500}
+.rldraws{margin:8px 0 4px}.rldraws .drow{margin-bottom:6px}
 .dmeta{display:flex;align-items:center;gap:5px;margin-top:2px}.dmeta .srcb{margin-top:0}.dinfo{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;width:1rem;height:1rem;border-radius:50%;border:1.5px solid var(--mut);color:var(--mut);font:italic 700 .62rem/1 Georgia,serif;flex:none;box-sizing:border-box}.dinfo:active{background:var(--line)}
 .drow.pend .pinfo{font-size:.9rem;line-height:1.3}
 button.rbtn{width:40px;height:40px;padding:0;border-radius:999px;background:var(--acc);color:var(--acc-tx);display:inline-flex;align-items:center;justify-content:center;margin-left:6px;box-shadow:0 4px 12px rgba(36,87,214,.3)}
@@ -706,11 +707,12 @@ function makeDb(){
   function roundsListHtml(){
     var sd=function(x){var q=String(x||"").split("-");return q.length===3?q[2]+"."+q[1]+".":""};
     var span=function(list){var ds=(list||[]).map(function(x){return x.date}).filter(Boolean).sort();if(!ds.length)return "";var a=ds[0],b=ds[ds.length-1];return a===b?sd(a)+a.slice(0,4):sd(a)+"–"+sd(b)+b.slice(0,4)};
-    var tile=function(r,name,chip,meta,btns){return '<div class="rl"><div class="rlh"><b>'+esc(name)+"</b>"+chip+'</div><div class="rlm">'+meta.filter(Boolean).join(" · ")+'</div><div class="rla">'+btns+"</div>"+(S.editRound===r?editPanel(r):"")+"</div>"};
+    var tile=function(r,name,chip,meta,btns,extra){return '<div class="rl"><div class="rlh"><b>'+esc(name)+"</b>"+chip+'</div><div class="rlm">'+meta.filter(Boolean).join(" · ")+"</div>"+(extra||"")+'<div class="rla">'+btns+"</div>"+(S.editRound===r?editPanel(r):"")+"</div>"};
     var h='<div class="card adminonly"><h2>Alle Runden</h2>';
     if(S.active){
       var np=allP().filter(function(p){return joined(p.id)}),pc=potCalc(np.map(function(p){return{id:p.id,name:p.name,numbers:tipOf(p.id).numbers}}),S.rdraws.length,S.drawn,S.round);
-      h+='<div class="rlg">Laufende Runde</div>'+tile(S.round,rname(S.round),S.ended?'<span class="abrst done">Beendet</span>':'<span class="abrst live">● Läuft</span>',[span(S.rdraws),S.rdraws.length+" Ziehung"+(S.rdraws.length===1?"":"en"),np.length+" Spieler",S.rdraws.length?"Pott "+eur(pc.pot):""],'<button class="sec sm" data-act="editround" data-r="'+S.round+'">✎ Bearbeiten</button>');
+      h+='<div class="rlg">Laufende Runde</div>'+tile(S.round,rname(S.round),S.ended?'<span class="abrst done">Beendet</span>':'<span class="abrst live">● Läuft</span>',[span(S.rdraws),S.rdraws.length+" Ziehung"+(S.rdraws.length===1?"":"en"),np.length+" Spieler",S.rdraws.length?"Pott "+eur(pc.pot):""],'<button class="sec sm" data-act="editround" data-r="'+S.round+'">✎ Bearbeiten</button>',
+        S.rdraws.length?'<div class="rldraws">'+drawsListHtml(S.rdraws.slice(),false)+"</div>":"");
     }
     var arc=S.draws.filter(function(d){return d.round!==S.round}).sort(rsort);
     if(arc.length)h+='<div class="rlg">Abgeschlossen · '+arc.length+"</div>";
