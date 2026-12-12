@@ -701,6 +701,8 @@ function makeDb(){
     h+='<div class="row" style="margin-top:12px"><button data-act="saveedit">Name'+(cur?" / Datum":"")+' speichern</button>';
     if(cur)h+=(S.ended?'<button class="sec" data-act="restartround">Wieder starten</button>':'<button class="sec" data-act="endround">Beenden</button>');
     h+='<button class="del" data-act="'+(cur?"delcurrent":"delround")+'" data-r="'+r+'">Löschen</button><button class="sec" data-act="editround" data-r="'+r+'">Schließen</button></div>';
+    var dl=cur?S.rdraws:((S.draws.filter(function(d){return d.round===r})[0]||{}).draws||[]);
+    h+='<p class="msg" style="margin-top:14px"><b>Gezogene Zahlen</b></p>'+(dl.length?'<div class="rldraws">'+drawsListHtml(dl.slice(),false)+"</div>":'<p class="msg">Noch keine Ziehung.</p>');
     h+=cur?curPlayersHtml():pastPlayersHtml(r);
     return h+"</div>";
   }
@@ -711,8 +713,7 @@ function makeDb(){
     var h='<div class="card adminonly"><h2>Alle Runden</h2>';
     if(S.active){
       var np=allP().filter(function(p){return joined(p.id)}),pc=potCalc(np.map(function(p){return{id:p.id,name:p.name,numbers:tipOf(p.id).numbers}}),S.rdraws.length,S.drawn,S.round);
-      h+='<div class="rlg">Laufende Runde</div>'+tile(S.round,rname(S.round),S.ended?'<span class="abrst done">Beendet</span>':'<span class="abrst live">● Läuft</span>',[span(S.rdraws),S.rdraws.length+" Ziehung"+(S.rdraws.length===1?"":"en"),np.length+" Spieler",S.rdraws.length?"Pott "+eur(pc.pot):""],'<button class="sec sm" data-act="editround" data-r="'+S.round+'">✎ Bearbeiten</button>',
-        S.rdraws.length?'<div class="rldraws">'+drawsListHtml(S.rdraws.slice(),false)+"</div>":"");
+      h+='<div class="rlg">Laufende Runde</div>'+tile(S.round,rname(S.round),S.ended?'<span class="abrst done">Beendet</span>':'<span class="abrst live">● Läuft</span>',[span(S.rdraws),S.rdraws.length+" Ziehung"+(S.rdraws.length===1?"":"en"),np.length+" Spieler",S.rdraws.length?"Pott "+eur(pc.pot):""],'<button class="sec sm" data-act="editround" data-r="'+S.round+'">✎ Bearbeiten</button>');
     }
     var arc=S.draws.filter(function(d){return d.round!==S.round}).sort(rsort);
     if(arc.length)h+='<div class="rlg">Abgeschlossen · '+arc.length+"</div>";
