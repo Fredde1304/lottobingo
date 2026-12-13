@@ -1025,7 +1025,7 @@ function makeDb(){
       var meta=done?"✓ bezahlt"+(when?" am "+when:"")+(who?" · von "+esc(who):""):"";
       var cb='<label class="zchk" title="'+(done?"Haken entfernen":"Als bezahlt markieren")+'"><input type="checkbox" aria-label="bezahlt" data-paid="'+esc(k)+'" data-r="'+round+'"'+(ctl?"":' data-to="'+esc(mid)+'"')+(done?" checked":"")+"></label>";
       var r='<div class="zr'+(done?" done":"")+(mine?" mine":"")+'"><div class="zrm"><span class="zrn">'+txt+"</span>"+(meta?'<span class="zrs">'+meta+"</span>":"")+'</div><b class="amt">'+eur(t.a)+"</b>";
-      if(ctl)r+=cb+(man?'<button class="trash" data-act="pldel" data-r="'+round+'" data-i="'+t.i+'" title="Zahlung entfernen" aria-label="Zahlung entfernen">✕</button>':"");
+      if(ctl)r+=(reld?cb:"")+(man?'<button class="trash" data-act="pldel" data-r="'+round+'" data-i="'+t.i+'" title="Zahlung entfernen" aria-label="Zahlung entfernen">✕</button>':"");
       else if(isCur&&(mine||isAdmin()))r+=cb; // Rundenbereich: abhaken nur in der aktuellen Runde
       r+="</div>";
       if(!ctl&&reld&&t.f===mid&&!done)r+=payHtml(t); // PayPal nur im Rundenbereich und nur nach Freigabe, nie in der Admin-Abrechnung
@@ -1080,6 +1080,7 @@ function makeDb(){
     h+='<h3 class="sh abrstep"><span>2</span>Zahlungen'+(T.length?' <span class="msg" style="font-weight:400">· '+paidN+" von "+T.length+" bezahlt</span>":"")+"</h3>";
     h+=T.length?listH:'<p class="msg">'+(man?"Noch keine Zahlungen eingetragen.":"Keine Zahlungen nötig.")+"</p>";
     if(man)h+='<div class="row" style="margin-top:8px"><button class="sec" data-act="plsug" data-r="'+round+'">Automatischen Vorschlag einsetzen</button></div>';
+    if(!reld&&T.length)h+='<p class="msg">Abhaken ist erst möglich, wenn die Abrechnung freigegeben ist (Schritt 3).</p>';
     if(!final&&T.length)h+='<p class="msg">Achtung: Die Runde läuft noch – die Beträge können sich mit jeder Ziehung ändern.</p>';
     // 4) Freigabe
     h+='<h3 class="sh abrstep"><span>3</span>Für Spieler freigeben</h3><div class="rel'+(reld?" on":"")+'"><span>'+(reld?'<b class="in">✓ Für Spieler sichtbar</b>':'<b class="pend">Für Spieler noch nicht sichtbar</b>')+'</span><button class="'+(reld?"sec":"")+'" data-act="potrel" data-r="'+round+'" data-v="'+(reld?"0":"1")+'">'+(reld?"Verbergen":"Freigeben")+"</button></div>";
@@ -1566,6 +1567,7 @@ function makeDb(){
     if(e.target.dataset&&e.target.dataset.paid!=null){
       if(!db||!(isAdmin()||(e.target.dataset.to&&e.target.dataset.to===myId()))){e.target.checked=!e.target.checked;return}
       if(e.target.dataset.to!=null&&!(S.active&&+e.target.dataset.r===S.round)){e.target.checked=!e.target.checked;return} // Rundenbereich: nur aktuelle Runde
+      if(!S.rel["r"+e.target.dataset.r]){e.target.checked=!e.target.checked;return} // abhaken erst nach Freigabe
       var cbx=e.target,on=cbx.checked,rk="r"+cbx.dataset.r,k=cbx.dataset.paid,pm=k.match(/^(.*)>(.*):(\d+)$/);
       cbx.checked=!on;
       var who=pm?pname(pm[1])+" hat "+eur(+pm[3])+" an "+pname(pm[2]):"Diese Zahlung";
