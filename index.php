@@ -970,8 +970,11 @@ function makeDb(){
     return{E:E,n:n,nDraws:nDraws,pot:pot,rows:rows};
   }
   function pname(id){var p=allP().filter(function(x){return x.id===id})[0];return p?p.name:"(gelöscht)"}
-  function potTransfers(rows,round){
-    var mode=S.pot.mode==="cash"||S.pot.mode==="manual"?S.pot.mode:"direct",out=[];
+  // Abrechnungsart je Runde: gespeichert in S.pot.modes["rN"]; ältere Runden ohne Eintrag: eigene Einteilung vorhanden → „Selbst einteilen“, sonst die bisherige gemeinsame Einstellung
+  function rMode(r){var ms=S.pot.modes||{},m=ms["r"+r];if(m)return m;var pl=S.plan&&S.plan["r"+r];if(pl&&pl.length)return "manual";return S.pot.mode==="cash"||S.pot.mode==="manual"?S.pot.mode:"direct"}
+  function setRMode(r,m){var ms=Object.assign({},S.pot.modes||{});ms["r"+r]=m;S.pot.modes=ms;return savePot({modes:ms})}
+  function potTransfers(rows,round,force){
+    var mode=force||rMode(round),out=[];
     if(mode==="manual")return (S.plan["r"+round]||[]).map(function(x,i){return{f:x.f,fn:pname(x.f),t:x.t,tn:pname(x.t),a:x.a,i:i}});
     if(mode==="cash"){
       var c=S.pot.cashier||"admin",cp=allP().filter(function(p){return p.id===c})[0]||ADMINP,cn=cp.name;
@@ -1017,7 +1020,7 @@ function makeDb(){
     if(isOld)return h; // nachgetragene Runden: schon abgerechnet, kein „Wer zahlt an wen“
     var reld=!!S.rel["r"+round],isCur=S.active&&round===S.round;
     if(!adm&&!reld)return h; // „Wer zahlt an wen“ erst nach Freigabe zeigen
-    var T=potTransfers(P.rows,round),man=S.pot.mode==="manual",cash=S.pot.mode==="cash",pd=(S.paid["r"+round])||{},paidN=0;
+    var T=potTransfers(P.rows,round),man=rMode(round)==="manual",cash=rMode(round)==="cash",pd=(S.paid["r"+round])||{},paidN=0;
     T.forEach(function(t){var k=t.f+">"+t.t+":"+t.a;if(pd[k]||pd[k+"|f"])paidN++});
     var row=function(t,ctl){
       var k=t.f+">"+t.t+":"+t.a,v=pd[k]||pd[k+"|f"],done=!!v,mine=(t.f===mid||t.t===mid);
@@ -1093,7 +1096,7 @@ function makeDb(){
     var src;
     if(r===S.round&&S.active)src=potCalc(allP().filter(function(p){return joined(p.id)}).map(function(p){return{id:p.id,name:p.name,numbers:tipOf(p.id).numbers}}),S.rdraws.length,S.drawn,S.round);
     else{var d=rdoc(r);if(!d)return [];src=potCalc(d.results,d.draws&&d.draws.length?d.draws.length:(d.numbers.length?1:0),d.numbers,d.round)}
-    var md=S.pot.mode;if(md==="manual")S.pot.mode="direct";var t=potTransfers(src.rows,r);S.pot.mode=md;return t;
+    var md=rMode(r);return potTransfers(src.rows,r,md==="manual"?"direct":md);
   }
   function curPotHtml(part){return potHtml(S.round,allP().filter(function(p){return joined(p.id)}).map(function(p){return{id:p.id,name:p.name,numbers:tipOf(p.id).numbers}}),S.rdraws.length,S.drawn,S.ended,part)}
   function savePot(patch){return db.doc("config/pot").set(Object.assign({},S.pot,patch))}
@@ -1697,24 +1700,26 @@ function makeDb(){
       return;
     }
     if(a==="potmode"&&isAdmin()&&db){
-      var nm=b.dataset.m;
+      var nm=b.dataset.m,pr0=+b.dataset.r;
+      if(rMode(pr0)===nm)return;
+      if(S.rel["r"+pr0]){note("Die Abrechnung ist schon freigegeben – die Art der Abrechnung kann nicht mehr geändert werden. Erst unter Schritt 3 „Verbergen“ antippen.");return}
       if(nm==="manual"){
         var mr1=+b.dataset.r,mk1="r"+mr1,mm1=JSON.parse(JSON.stringify(S.plan||{}));
         var had1=!!(mm1[mk1]&&mm1[mk1].length);
         (had1?dlg({msg:"Es sind schon Zahlungen eingeteilt. Alles leeren und neu einteilen?",cancel:true,ok:"Leeren",no:"Behalten"}):Promise.resolve(true)).then(function(clr){
           if(clr)mm1[mk1]=[];S.plF="";S.plT="";S.plA="";
-          S.plan=mm1;S.pot.mode="manual";render(true);
-          db.doc("config/plan").set({m:mm1}).then(function(){return savePot({mode:"manual"})}).catch(fail);
+          S.plan=mm1;render(true);
+          db.doc("config/plan").set({m:mm1}).then(function(){return setRMode(mr1,"manual")}).catch(fail);
         });
-      }else{S.pot.mode=nm;render(true);savePot({mode:nm}).catch(fail)}
+      }else{setRMode(pr0,nm).catch(fail);render(true)}
       return;
     }
-    if(a==="plauto"&&isAdmin()&&db){S.pot.mode="direct";render();savePot({mode:"direct"}).catch(fail);return}
+    if(a==="plauto"&&isAdmin()&&db){setRMode(+b.dataset.r,"direct").catch(fail);render();return}
     if(a==="plmanual"&&isAdmin()&&db){
       var mr0=+b.dataset.r,mk="r"+mr0,mm=JSON.parse(JSON.stringify(S.plan||{})),cur=potCurrentTransfers(mr0);
       if(!mm[mk])mm[mk]=[];
-      S.plan=mm;S.pot.mode="manual";render();
-      db.doc("config/plan").set({m:mm}).then(function(){return savePot({mode:"manual"})}).catch(fail);return;
+      S.plan=mm;render();
+      db.doc("config/plan").set({m:mm}).then(function(){return setRMode(mr0,"manual")}).catch(fail);return;
     }
     if((a==="pladd"||a==="pldel"||a==="plsug")&&isAdmin()&&db){
       var prk="r"+b.dataset.r,pm=JSON.parse(JSON.stringify(S.plan||{})),list=pm[prk]||[];
@@ -1730,7 +1735,7 @@ function makeDb(){
         var rr2=+b.dataset.r,src;
         if(rr2===S.round&&S.active)src=allP().filter(function(p){return joined(p.id)}).map(function(p){return{id:p.id,name:p.name,numbers:tipOf(p.id).numbers}}),src=potCalc(src,S.rdraws.length,S.drawn,S.round);
         else{var dd2=rdoc(rr2);if(!dd2)return;src=potCalc(dd2.results,dd2.draws&&dd2.draws.length?dd2.draws.length:(dd2.numbers.length?1:0),dd2.numbers,dd2.round)}
-        var md=S.pot.mode;S.pot.mode="direct";var sug=potTransfers(src.rows,rr2);S.pot.mode=md;
+        var sug=potTransfers(src.rows,rr2,"direct");
         var go2=list.length?dlg({msg:"Die bisher eingetragenen Zahlungen werden durch den Vorschlag ersetzt. Fortfahren?",cancel:true,ok:"Ersetzen"}):Promise.resolve(true);
         go2.then(function(ok){if(!ok)return;list=sug.map(function(t){return{f:t.f,t:t.t,a:t.a}});savePlan()});
       }
