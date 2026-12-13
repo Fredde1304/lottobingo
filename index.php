@@ -241,6 +241,7 @@ button.admtrash{color:#b7791f !important}
 .abrhead.hlive .abrst,.abrhead.hdone .abrst{color:#fff !important;background:rgba(255,255,255,.18) !important;border-color:rgba(255,255,255,.45) !important}
 .abrhead.hlive .abrarr,.abrhead.hdone .abrarr{background:rgba(255,255,255,.2) !important;color:#fff !important;border-color:rgba(255,255,255,.5) !important}.abrhead.hlive .abrarr:disabled,.abrhead.hdone .abrarr:disabled{opacity:.4}
 .abrhead.hlive .abrpick,.abrhead.hdone .abrpick{border-top-color:rgba(255,255,255,.35)}.abrhead.hlive select,.abrhead.hdone select{background:#fff;color:#1b1f24;border-color:#fff}
+.abre{display:flex;align-items:center;justify-content:space-between;gap:4px}.abre b{white-space:nowrap}.abre button.pen{width:28px;height:28px;font-size:.85rem}
 .abrpick{display:flex;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}.abrpick select{flex:1;min-width:0}
 .abrstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.abrsv{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}.abrsv span{font-size:.74rem;color:var(--mut);font-weight:600}.abrsv b{font-size:1.05rem}.abrsv.main{grid-column:1/-1}.abrsv.main .big{font-size:1.9rem;margin:0}
 .abrbil{margin-top:10px}.abrbil summary{cursor:pointer;font-weight:600;color:var(--acc);padding:4px 0}
@@ -984,9 +985,6 @@ function makeDb(){
     while(i<db_.length&&j<cr.length){var a=Math.min(db_[i].v,cr[j].v);if(a>0)out.push({f:db_[i].id,fn:db_[i].n,t:cr[j].id,tn:cr[j].n,a:a});db_[i].v-=a;cr[j].v-=a;if(!db_[i].v)i++;if(!cr[j].v)j++}
     return out;
   }
-  function potSettingsHtml(){
-    return '<div class="card adminonly"><h2>Einsatz</h2><div class="aotag">⚙︎ Gilt für alle Runden</div><div class="row"><span class="msg">Einsatz pro Spieler und Ziehung:</span><input type="text" inputmode="decimal" id="potE" value="'+esc((potE()/100).toFixed(2).replace(".",","))+'" style="max-width:110px"><span>€</span></div></div>';
-  }
   // part: "view" = Pott-Reiter (wie Spieler), "admin" = Rundenabrechnung, leer = beides (abgeschlossene Runden)
   function potHtml(round,pl,nDraws,drawn,final,part){
     var mid=myId(),adm=isAdmin()&&part!=="view",h="",od=rdoc(round),isOld=!!(od&&od.old);
@@ -996,7 +994,7 @@ function makeDb(){
         +'<div class="abrsv main"><span>Pott</span><b class="big">'+eur(P.pot)+'</b></div>'
         +'<div class="abrsv"><span>Spieler</span><b>'+P.n+'</b></div>'
         +'<div class="abrsv"><span>Ziehungen</span><b>'+P.nDraws+'</b></div>'
-        +'<div class="abrsv"><span>Einsatz je Ziehung</span><b>'+eur(P.E)+'</b></div></div>'
+        +'<div class="abrsv"><span>Einsatz</span><div class="abre"><b>'+eur(P.E)+'</b><button class="pen" data-act="potedit" data-r="'+round+'" title="Einsatz ändern" aria-label="Einsatz ändern">✎</button></div></div></div>'
         +'<p class="msg" style="margin:8px 0 0">'+(final?"Endstand – die Runde ist abgeschlossen.":"Live-Stand – ändert sich mit jeder Ziehung.")+"</p>";
       if(P.n&&P.nDraws){
         h+='<details class="abrbil"'+(S.abrbilOpen?" open":"")+'><summary>Gewinner &amp; Bilanz je Spieler</summary><table class="pt"><tr><th></th><th>Spieler</th><th>Treffer</th><th>Gewinn</th><th>Bilanz</th></tr>';
@@ -1004,7 +1002,7 @@ function makeDb(){
         h+="</table></details>";
       }
       h+="</div>";
-      if(!P.n)return h+'<div class="card"><p class="msg">In dieser Runde spielt noch niemand mit.</p></div>'+potSettingsHtml();
+      if(!P.n)return h+'<div class="card"><p class="msg">In dieser Runde spielt noch niemand mit.</p></div>';
     }else{
     h+='<div class="card"><h2>Pott – '+esc(rname(round))+'</h2><div class="big">'+eur(P.pot)+'</div><p class="msg">'+P.n+" Spieler × "+P.nDraws+" Ziehung"+(P.nDraws===1?"":"en")+" × "+eur(P.E)+" Einsatz</p>";
     h+='<p class="msg">'+(isOld?"Nachgetragene Runde – sie wurde damals schon abgerechnet. Hier siehst du, was jeder gewonnen hat.":final?"Die Runde ist beendet – das ist das Endergebnis.":"Live-Stand: Ändert sich mit jeder Ziehung.")+"</p>";
@@ -1089,7 +1087,6 @@ function makeDb(){
     h+='<h3 class="sh abrstep"><span>3</span>Für Spieler freigeben</h3><div class="rel'+(reld?" on":"")+'"><span>'+(reld?'<b class="in">✓ Für Spieler sichtbar</b>':'<b class="pend">Für Spieler noch nicht sichtbar</b>')+'</span><button class="'+(reld?"sec":"")+'" data-act="potrel" data-r="'+round+'" data-v="'+(reld?"0":"1")+'" data-w="'+(hasWin?"1":"0")+'"'+(!reld&&!hasWin?" disabled":"")+'>'+(reld?"Verbergen":"Freigeben")+"</button></div>";
     if(!reld&&!hasWin)h+='<p class="msg" style="margin:6px 0 0">Freigeben geht erst, wenn die Runde einen Gewinner hat (Bingo – alle '+PICK+' Zahlen getroffen).</p>';
     h+="</div>";
-    h+=potSettingsHtml();
     return h;
   }
   function potCurrentTransfers(r){
@@ -1514,7 +1511,7 @@ function makeDb(){
             +'<button class="sec abrarr" data-act="abrnav" data-i="'+(ai-1)+'"'+(ai<1?" disabled":"")+' aria-label="Neuere Runde" title="Neuere Runde">›</button></div>'
             +(alist.length>1?'<label class="abrpick"><span class="msg">Andere Runde:</span><select id="abrSel">'+ao+"</select></label>":"")+"</div>";
           if(S.abrRound!=null){var ad0=rdoc(S.abrRound);h+=ad0?potHtml(ad0.round,ad0.results,ad0.draws&&ad0.draws.length?ad0.draws.length:(ad0.numbers.length?1:0),ad0.numbers,true,"admin"):none}
-          else h+=S.active?curPotHtml("admin"):none+potSettingsHtml();
+          else h+=S.active?curPotHtml("admin"):none;
         }
         else if(!S.active){h+=none}
         else h+=T==="tipp"?playerHtml(av):ov;
@@ -1679,6 +1676,18 @@ function makeDb(){
       return;
     }
     if(a==="logout"){ping(true);setSess(null);return}
+    if(a==="potedit"&&isAdmin()&&db){
+      var er=+b.dataset.r,cur0=potE(er),isC=S.active&&er===S.round;
+      dlg({msg:"Einsatz pro Spieler und Ziehung für "+rname(er)+" (in €):",input:true,def:(cur0/100).toFixed(2).replace(".",","),cancel:true,ok:"Speichern"}).then(function(v){
+        if(v==null||v===false)return;
+        var ev=Math.round(parseFloat(String(v).replace(",","."))*100);
+        if(!(ev>0)){note("Bitte einen gültigen Betrag eingeben, z. B. 2,00.");return}
+        if(ev===cur0)return;
+        if(isC){S.rE=ev;S.pot.e=ev;render();return saveRound({e:ev}).then(function(){return savePot({e:ev})})}
+        var d=rdoc(er);if(!d)return;d.e=ev;render();return db.doc("draws/r"+er).update({e:ev});
+      }).catch(fail);
+      return;
+    }
     if(a==="potrel"&&isAdmin()&&db){
       var rm=JSON.parse(JSON.stringify(S.rel||{})),rk2="r"+b.dataset.r,on=b.dataset.v==="1";
       if(on&&b.dataset.w!=="1"){note("Die Abrechnung kann erst freigegeben werden, wenn die Runde einen Gewinner hat.");return}
