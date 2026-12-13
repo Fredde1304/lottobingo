@@ -1080,7 +1080,9 @@ function makeDb(){
     if(T.length)h+='<p class="msg">Abhaken, wer bezahlt hat, geht nur im Bereich Pott der aktuellen Runde – und erst, wenn die Abrechnung freigegeben ist.</p>';
     if(!final&&T.length)h+='<p class="msg">Achtung: Die Runde läuft noch – die Beträge können sich mit jeder Ziehung ändern.</p>';
     // 4) Freigabe
-    h+='<h3 class="sh abrstep"><span>3</span>Für Spieler freigeben</h3><div class="rel'+(reld?" on":"")+'"><span>'+(reld?'<b class="in">✓ Für Spieler sichtbar</b>':'<b class="pend">Für Spieler noch nicht sichtbar</b>')+'</span><button class="'+(reld?"sec":"")+'" data-act="potrel" data-r="'+round+'" data-v="'+(reld?"0":"1")+'">'+(reld?"Verbergen":"Freigeben")+"</button></div>";
+    var hasWin=P.rows.some(function(r){return r.hits===PICK}); // Bingo: jemand hat alle Zahlen getroffen
+    h+='<h3 class="sh abrstep"><span>3</span>Für Spieler freigeben</h3><div class="rel'+(reld?" on":"")+'"><span>'+(reld?'<b class="in">✓ Für Spieler sichtbar</b>':'<b class="pend">Für Spieler noch nicht sichtbar</b>')+'</span><button class="'+(reld?"sec":"")+'" data-act="potrel" data-r="'+round+'" data-v="'+(reld?"0":"1")+'" data-w="'+(hasWin?"1":"0")+'"'+(!reld&&!hasWin?" disabled":"")+'>'+(reld?"Verbergen":"Freigeben")+"</button></div>";
+    if(!reld&&!hasWin)h+='<p class="msg" style="margin:6px 0 0">Freigeben geht erst, wenn die Runde einen Gewinner hat (Bingo – alle '+PICK+' Zahlen getroffen).</p>';
     h+="</div>";
     h+=potSettingsHtml();
     return h;
@@ -1674,6 +1676,7 @@ function makeDb(){
     if(a==="logout"){ping(true);setSess(null);return}
     if(a==="potrel"&&isAdmin()&&db){
       var rm=JSON.parse(JSON.stringify(S.rel||{})),rk2="r"+b.dataset.r,on=b.dataset.v==="1";
+      if(on&&b.dataset.w!=="1"){note("Die Abrechnung kann erst freigegeben werden, wenn die Runde einen Gewinner hat.");return}
       var go3=on?dlg({msg:"Zahlungen für die Spieler freigeben? Sie sehen dann, wer an wen wie viel zahlt.",cancel:true,ok:"Freigeben"}):Promise.resolve(true);
       go3.then(function(ok){if(!ok)return;if(on)rm[rk2]=true;else delete rm[rk2];S.rel=rm;render();return db.doc("config/potrel").set({m:rm})}).catch(fail);
       return;
