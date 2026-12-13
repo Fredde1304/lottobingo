@@ -106,7 +106,7 @@ body.loginview main{position:relative;z-index:1}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .admbar{border-color:#e0a84a;background:rgba(245,158,11,.10)}:root:not([data-theme="light"]) .admlab{color:#f2c46d}:root:not([data-theme="light"]) .admbar button:not(.sec){background:#d99a2b;border-color:#d99a2b;color:#1b1200}}.tabs.sub button{padding:6px 13px;font-size:.92rem}
 .stickybar{position:sticky;bottom:0;z-index:10;background:var(--card);padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));margin-top:6px;border-top:1px solid var(--line)}
 .seg{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px;margin:2px 0 8px}
-.seg button{flex:1 1 0;background:transparent;color:var(--tx);border-radius:9px;padding:8px 4px;font-size:.86rem;font-weight:600;white-space:nowrap}.seg button.on{background:var(--acc);color:var(--acc-tx)}
+.seg button{flex:1 1 0;background:transparent;color:var(--tx);border-radius:9px;padding:8px 4px;font-size:.86rem;font-weight:600;white-space:nowrap}.seg button.on{background:var(--acc);color:var(--acc-tx)}.seg button:disabled{opacity:.45;cursor:not-allowed}.seg button.on:disabled{opacity:1}
 .sh{font-size:.95rem;margin:18px 0 8px}
 .ob{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ob>div{background:var(--bg);border-radius:10px;padding:10px}.ob h4{margin:0 0 6px;font-size:.8rem;color:var(--mut);font-weight:600}
 .ob .it{display:flex;justify-content:space-between;gap:6px;font-weight:600;padding:3px 0;font-size:.92rem}
@@ -1031,7 +1031,7 @@ function makeDb(){
       var meta=done?"✓ bezahlt"+(when?" am "+when:"")+(who?" · von "+esc(who):""):"";
       var cb='<label class="zchk" title="'+(done?"Haken entfernen":"Als bezahlt markieren")+'"><input type="checkbox" aria-label="bezahlt" data-paid="'+esc(k)+'" data-r="'+round+'"'+(ctl?"":' data-to="'+esc(mid)+'"')+(done?" checked":"")+"></label>";
       var r='<div class="zr'+(done?" done":"")+(mine?" mine":"")+'"><div class="zrm"><span class="zrn">'+txt+"</span>"+(meta?'<span class="zrs">'+meta+"</span>":"")+'</div><b class="amt">'+eur(t.a)+"</b>";
-      if(ctl)r+=(man?'<button class="trash" data-act="pldel" data-r="'+round+'" data-i="'+t.i+'" title="Zahlung entfernen" aria-label="Zahlung entfernen">✕</button>':"");
+      if(ctl)r+=(man&&!reld?'<button class="trash" data-act="pldel" data-r="'+round+'" data-i="'+t.i+'" title="Zahlung entfernen" aria-label="Zahlung entfernen">✕</button>':"");
       else if(isCur&&(mine||isAdmin()))r+=cb; // Rundenbereich: abhaken nur in der aktuellen Runde
       r+="</div>";
       if(!ctl&&reld&&t.f===mid&&!done)r+=payHtml(t); // PayPal nur im Rundenbereich und nur nach Freigabe, nie in der Admin-Abrechnung
@@ -1057,11 +1057,12 @@ function makeDb(){
     h+='<h3 class="sh abrstep"><span>1</span>Wie wird abgerechnet?</h3>';
     // 1) Art der Abrechnung
     var md=man?"manual":cash?"cash":"direct";
-    h+='<div class="seg">'+[["direct","Automatisch"],["cash","Kassenwart"],["manual","Selbst einteilen"]].map(function(m){return '<button class="'+(md===m[0]?"on":"")+'" data-act="potmode" data-m="'+m[0]+'" data-r="'+round+'">'+m[1]+"</button>"}).join("")+"</div>";
+    h+='<div class="seg">'+[["direct","Automatisch"],["cash","Kassenwart"],["manual","Selbst einteilen"]].map(function(m){return '<button class="'+(md===m[0]?"on":"")+'" data-act="potmode" data-m="'+m[0]+'" data-r="'+round+'"'+(reld?" disabled":"")+'>'+m[1]+"</button>"}).join("")+"</div>";
+    if(reld)h+='<p class="msg" style="margin:0 0 6px"><b>🔒 Festgelegt</b> – die Abrechnung ist freigegeben. Zum Ändern erst unter Schritt 3 „Verbergen“ antippen.</p>';
     h+='<p class="msg" style="margin-top:0">'+(man?"Du legst selbst fest, wer an wen wie viel zahlt.":cash?"Alle Verlierer zahlen an den Kassenwart, der zahlt die Gewinne aus.":"Die Verlierer zahlen direkt an die Gewinner – mit möglichst wenigen Überweisungen.")+"</p>";
-    if(cash){var cw=S.pot.cashier||"admin";h+='<div class="row" style="margin-bottom:6px"><span class="msg">Kassenwart:</span><select id="potCash" style="flex:1">'+allP().map(function(p){return '<option value="'+esc(p.id)+'"'+(p.id===cw?" selected":"")+">"+esc(p.name)+"</option>"}).join("")+"</select></div>"}
+    if(cash){var cw=S.pot.cashier||"admin";h+='<div class="row" style="margin-bottom:6px"><span class="msg">Kassenwart:</span><select id="potCash" style="flex:1"'+(reld?" disabled":"")+'>'+allP().map(function(p){return '<option value="'+esc(p.id)+'"'+(p.id===cw?" selected":"")+">"+esc(p.name)+"</option>"}).join("")+"</select></div>"}
     // 2) Selbst einteilen: offene Beträge + Zahlung hinzufügen
-    if(man){
+    if(man&&!reld){
       var bal={};P.rows.forEach(function(r){bal[r.id]=r.net});
       T.forEach(function(t){bal[t.t]=(bal[t.t]||0)-t.a;bal[t.f]=(bal[t.f]||0)+t.a});
       var payers=Object.keys(bal).filter(function(id){return bal[id]<0}).sort(function(a,b){return bal[a]-bal[b]}),getters=Object.keys(bal).filter(function(id){return bal[id]>0}).sort(function(a,b){return bal[b]-bal[a]});
@@ -1583,7 +1584,7 @@ function makeDb(){
     if(e.target.id==="plF"){S.plF=e.target.value;S.plA="";try{e.target.blur()}catch(x){}render(true);return}
     if(e.target.id==="plT"){S.plT=e.target.value;S.plA="";try{e.target.blur()}catch(x){}render(true);return}
     if(e.target.id==="potMode"&&isAdmin()){S.pot.mode=e.target.value;render();savePot({mode:e.target.value}).catch(fail);return}
-    if(e.target.id==="potCash"&&isAdmin()){S.pot.cashier=e.target.value;try{e.target.blur()}catch(x){}render(true);savePot({cashier:e.target.value}).catch(fail);return}
+    if(e.target.id==="potCash"&&isAdmin()){var crr=S.abrRound!=null?S.abrRound:S.round;if(S.rel["r"+crr]){render();return}S.pot.cashier=e.target.value;try{e.target.blur()}catch(x){}render(true);savePot({cashier:e.target.value}).catch(fail);return}
     if(e.target.id==="potE"&&isAdmin()){var v=Math.round(parseFloat(String(e.target.value).replace(",","."))*100);if(!(v>0)){note("Bitte einen gültigen Betrag eingeben, z. B. 2,00.");render();return}S.pot.e=v;render();savePot({e:v}).catch(fail);return}
     if(e.target.id==="peDraw"){S.peDraw=e.target.checked;return}
     if(e.target.id==="prNotify"){S.prNotify=e.target.checked;return}
@@ -1722,6 +1723,7 @@ function makeDb(){
       db.doc("config/plan").set({m:mm}).then(function(){return setRMode(mr0,"manual")}).catch(fail);return;
     }
     if((a==="pladd"||a==="pldel"||a==="plsug")&&isAdmin()&&db){
+      if(S.rel["r"+b.dataset.r]){note("Die Abrechnung ist freigegeben – die Zahlungen sind festgelegt.");return}
       var prk="r"+b.dataset.r,pm=JSON.parse(JSON.stringify(S.plan||{})),list=pm[prk]||[];
       var savePlan=function(){pm[prk]=list;S.plan=pm;render();return db.doc("config/plan").set({m:pm}).catch(fail)};
       if(a==="pladd"){
