@@ -1510,7 +1510,7 @@ function makeDb(){
           var arel=ard!=null&&!!S.rel["r"+ard];
           h+='<div class="card adminonly abrhead '+(acur&&!S.ended?"hlive":"hdone")+'"><div class="abrnav">'
             +'<button class="sec abrarr" data-act="abrnav" data-i="'+(ai+1)+'"'+(ai+1>=alist.length?" disabled":"")+' aria-label="Ältere Runde" title="Ältere Runde">‹</button>'
-            +'<div class="abrt"><span class="rsell">Abrechnung für</span><b>'+(ard!=null?esc(rname(ard)):"–")+'</b><span class="abrchips">'+ast+(ard!=null?(arel?'<span class="abrst rel">👁 freigegeben</span>':'<span class="abrst hid">🔒 nicht freigegeben</span>'):"")+'</span></div>'
+            +'<div class="abrt"><span class="rsell">Abrechnung für</span><b>'+(ard!=null?esc(rname(ard)):"–")+'</b>'+(arel?'<span class="abrchips"><span class="abrst rel">✓ Abrechnung freigegeben</span></span>':"")+'</div>'
             +'<button class="sec abrarr" data-act="abrnav" data-i="'+(ai-1)+'"'+(ai<1?" disabled":"")+' aria-label="Neuere Runde" title="Neuere Runde">›</button></div>'
             +(alist.length>1?'<label class="abrpick"><span class="msg">Andere Runde:</span><select id="abrSel">'+ao+"</select></label>":"")+"</div>";
           if(S.abrRound!=null){var ad0=rdoc(S.abrRound);h+=ad0?potHtml(ad0.round,ad0.results,ad0.draws&&ad0.draws.length?ad0.draws.length:(ad0.numbers.length?1:0),ad0.numbers,true,"admin"):none}
