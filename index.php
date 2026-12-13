@@ -509,7 +509,7 @@ function makeDb(){
   function setSess(v){S.sess=v;S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.pushOpen=false;S.badgeOpen=false;S.manOpen=false;document.body.classList.remove("modalopen");S.tab="start";S.ptab="ueb";S.view=null;S.newOpen=false;S.editRound=null;S.pedit=null;S.aedit=null;S.redit=null;S.asPlayer=false;try{sessionStorage.removeItem("asPlayer")}catch(e){}if(v)setTimeout(function(){ping()},0);S.apw=null;S.pwl=null;S.cpOpen=false;S.cpOld=S.cpNew=S.cpNew2="";S.aedit=null;S.asel=[];S.redit=null;S.err="";S.choosing=false;S.picking=false;S.sel=[];try{if(v)localStorage.setItem("sess",JSON.stringify(v));else localStorage.removeItem("sess")}catch(e){}render()}
   function saveRound(patch){var o=Object.assign({n:S.round,deadline:S.deadline,draws:S.rdraws,active:S.active,ended:S.ended},S.rE?{e:S.rE}:{},patch);return db.doc("config/round").set(o)}
   function setNames(n,name){var m=Object.assign({},S.names);m[n]=name;return db.doc("config/names").set({m:m})}
-  function dlg(o){return new Promise(function(res){if(document.getElementById("dlgW")){res(o.input?null:false);return}var w=document.createElement("div");w.id="dlgW";w.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50";w.innerHTML='<div class="card" style="max-width:420px;width:100%;margin:0"><p>'+esc(o.msg)+"</p>"+(o.input?'<input type="'+(o.pw?"password":"text")+'" id="dlgIn" value="'+esc(o.def||"")+'">':"")+'<div class="row" style="margin-top:12px"><button id="dlgOk">'+(o.ok||"OK")+"</button>"+(o.cancel?'<button class="sec" id="dlgNo">Abbrechen</button>':"")+"</div></div>";document.body.appendChild(w);var inp=w.querySelector("#dlgIn");if(inp){inp.focus();inp.onkeydown=function(e){if(e.key==="Enter")w.querySelector("#dlgOk").click()}}function done(v){w.remove();res(v)}w.querySelector("#dlgOk").onclick=function(){done(o.input?inp.value:true)};var n=w.querySelector("#dlgNo");if(n)n.onclick=function(){done(o.input?null:false)}})}
+  function dlg(o){return new Promise(function(res){if(document.getElementById("dlgW")){res(o.input?null:false);return}var w=document.createElement("div");w.id="dlgW";w.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50";w.innerHTML='<div class="card" style="max-width:420px;width:100%;margin:0"><p>'+esc(o.msg)+"</p>"+(o.input?'<input type="'+(o.pw?"password":"text")+'" id="dlgIn" value="'+esc(o.def||"")+'">':"")+'<div class="row" style="margin-top:12px"><button id="dlgOk">'+(o.ok||"OK")+"</button>"+(o.cancel?'<button class="sec" id="dlgNo">'+(o.no||"Abbrechen")+'</button>':"")+"</div></div>";document.body.appendChild(w);var inp=w.querySelector("#dlgIn");if(inp){inp.focus();inp.onkeydown=function(e){if(e.key==="Enter")w.querySelector("#dlgOk").click()}}function done(v){w.remove();res(v)}w.querySelector("#dlgOk").onclick=function(){done(o.input?inp.value:true)};var n=w.querySelector("#dlgNo");if(n)n.onclick=function(){done(o.input?null:false)}})}
   function note(m){return dlg({msg:m})}
   function fail(e){note("Das hat nicht geklappt: "+((e&&e.message)||e))}
   function post(o){return fetch("api.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(o)}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok||!j.ok){var er=new Error(j.error||("Server antwortet mit Fehler "+r.status));er.status=r.status;throw er}return j})})}
@@ -1066,20 +1066,17 @@ function makeDb(){
         h+='<div class="ob">'+col("Muss noch zahlen",payers,"neg")+col("Bekommt noch",getters,"pos")+"</div>";
       }
       if(payers.indexOf(S.plF)<0)S.plF="";if(getters.indexOf(S.plT)<0)S.plT="";
-      if(!S.plF&&payers.length===1)S.plF=payers[0];if(!S.plT&&getters.length===1)S.plT=getters[0];
-      S.plSugA=(S.plF&&S.plT)?Math.min(-bal[S.plF],bal[S.plT]):0;
+      S.plSugA=0; // keine Vorschläge beim Selbst-Einteilen
       if(payers.length&&getters.length){
         var sel=function(id,v,list,lab){return '<select id="'+id+'"><option value="">'+lab+'</option>'+list.map(function(pid){return '<option value="'+esc(pid)+'"'+(pid===v?" selected":"")+">"+esc(pname(pid))+"</option>"}).join("")+"</select>"};
         h+='<h3 class="sh">Zahlung hinzufügen</h3><div class="addpay">'+sel("plF",S.plF,payers,"Wer zahlt?")+'<span class="arr">→</span>'+sel("plT",S.plT,getters,"An wen?")+'</div>';
-        h+='<div class="row" style="margin-top:8px;flex-wrap:nowrap"><input type="text" inputmode="decimal" id="plA" placeholder="'+(S.plSugA?esc((S.plSugA/100).toFixed(2).replace(".",","))+" €":"Betrag in €")+'" value="'+esc(S.plA)+'" style="flex:1;min-width:0"><button data-act="pladd" data-r="'+round+'">Hinzufügen</button></div>';
-        if(S.plSugA)h+='<p class="msg" style="margin:4px 0 0">Ohne Eingabe wird der vorgeschlagene Betrag übernommen.</p>';
+        h+='<div class="row" style="margin-top:8px;flex-wrap:nowrap"><input type="text" inputmode="decimal" id="plA" placeholder="Betrag in €" value="'+esc(S.plA)+'" style="flex:1;min-width:0"><button data-act="pladd" data-r="'+round+'">Hinzufügen</button></div>';
       }
     }
     // 3) Zahlungsliste
     var listH=listOf(true);
     h+='<h3 class="sh abrstep"><span>2</span>Zahlungen'+(T.length?' <span class="msg" style="font-weight:400">· '+paidN+" von "+T.length+" bezahlt</span>":"")+"</h3>";
     h+=T.length?listH:'<p class="msg">'+(man?"Noch keine Zahlungen eingetragen.":"Keine Zahlungen nötig.")+"</p>";
-    if(man)h+='<div class="row" style="margin-top:8px"><button class="sec" data-act="plsug" data-r="'+round+'">Automatischen Vorschlag einsetzen</button></div>';
     if(T.length)h+='<p class="msg">Abhaken, wer bezahlt hat, geht nur im Bereich Pott der aktuellen Runde – und erst, wenn die Abrechnung freigegeben ist.</p>';
     if(!final&&T.length)h+='<p class="msg">Achtung: Die Runde läuft noch – die Beträge können sich mit jeder Ziehung ändern.</p>';
     // 4) Freigabe
@@ -1685,16 +1682,19 @@ function makeDb(){
       var nm=b.dataset.m;
       if(nm==="manual"){
         var mr1=+b.dataset.r,mk1="r"+mr1,mm1=JSON.parse(JSON.stringify(S.plan||{}));
-        if(!(mm1[mk1]&&mm1[mk1].length))mm1[mk1]=potCurrentTransfers(mr1).map(function(t){return{f:t.f,t:t.t,a:t.a}});
-        S.plan=mm1;S.pot.mode="manual";render(true);
-        db.doc("config/plan").set({m:mm1}).then(function(){return savePot({mode:"manual"})}).catch(fail);
+        var had1=!!(mm1[mk1]&&mm1[mk1].length);
+        (had1?dlg({msg:"Es sind schon Zahlungen eingeteilt. Alles leeren und neu einteilen?",cancel:true,ok:"Leeren",no:"Behalten"}):Promise.resolve(true)).then(function(clr){
+          if(clr)mm1[mk1]=[];S.plF="";S.plT="";S.plA="";
+          S.plan=mm1;S.pot.mode="manual";render(true);
+          db.doc("config/plan").set({m:mm1}).then(function(){return savePot({mode:"manual"})}).catch(fail);
+        });
       }else{S.pot.mode=nm;render(true);savePot({mode:nm}).catch(fail)}
       return;
     }
     if(a==="plauto"&&isAdmin()&&db){S.pot.mode="direct";render();savePot({mode:"direct"}).catch(fail);return}
     if(a==="plmanual"&&isAdmin()&&db){
       var mr0=+b.dataset.r,mk="r"+mr0,mm=JSON.parse(JSON.stringify(S.plan||{})),cur=potCurrentTransfers(mr0);
-      if(!(mm[mk]&&mm[mk].length))mm[mk]=cur.map(function(t){return{f:t.f,t:t.t,a:t.a}});
+      if(!mm[mk])mm[mk]=[];
       S.plan=mm;S.pot.mode="manual";render();
       db.doc("config/plan").set({m:mm}).then(function(){return savePot({mode:"manual"})}).catch(fail);return;
     }
@@ -1702,7 +1702,7 @@ function makeDb(){
       var prk="r"+b.dataset.r,pm=JSON.parse(JSON.stringify(S.plan||{})),list=pm[prk]||[];
       var savePlan=function(){pm[prk]=list;S.plan=pm;render();return db.doc("config/plan").set({m:pm}).catch(fail)};
       if(a==="pladd"){
-        var amt=String(S.plA).trim()===""&&S.plSugA?S.plSugA:Math.round(parseFloat(String(S.plA).replace(",","."))*100);
+        var amt=Math.round(parseFloat(String(S.plA).replace(",","."))*100);
         if(!S.plF||!S.plT){note("Bitte auswählen, wer an wen zahlt.");return}
         if(S.plF===S.plT){note("Zahler und Empfänger müssen verschieden sein.");return}
         if(!(amt>0)){note("Bitte einen gültigen Betrag eingeben, z. B. 6,00.");return}
