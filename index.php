@@ -1012,7 +1012,7 @@ function makeDb(){
     h+="</table></div>";
     }
     if(isOld)return h; // nachgetragene Runden: schon abgerechnet, kein „Wer zahlt an wen“
-    var reld=!!S.rel["r"+round];
+    var reld=!!S.rel["r"+round],isCur=S.active&&round===S.round;
     if(!adm&&!reld)return h; // „Wer zahlt an wen“ erst nach Freigabe zeigen
     var T=potTransfers(P.rows,round),man=S.pot.mode==="manual",cash=S.pot.mode==="cash",pd=(S.paid["r"+round])||{},paidN=0;
     T.forEach(function(t){var k=t.f+">"+t.t+":"+t.a;if(pd[k]||pd[k+"|f"])paidN++});
@@ -1026,9 +1026,9 @@ function makeDb(){
       var cb='<label class="zchk" title="'+(done?"Haken entfernen":"Als bezahlt markieren")+'"><input type="checkbox" aria-label="bezahlt" data-paid="'+esc(k)+'" data-r="'+round+'"'+(ctl?"":' data-to="'+esc(mid)+'"')+(done?" checked":"")+"></label>";
       var r='<div class="zr'+(done?" done":"")+(mine?" mine":"")+'"><div class="zrm"><span class="zrn">'+txt+"</span>"+(meta?'<span class="zrs">'+meta+"</span>":"")+'</div><b class="amt">'+eur(t.a)+"</b>";
       if(ctl)r+=cb+(man?'<button class="trash" data-act="pldel" data-r="'+round+'" data-i="'+t.i+'" title="Zahlung entfernen" aria-label="Zahlung entfernen">✕</button>':"");
-      else if(mine||isAdmin())r+=cb;
+      else if(isCur&&(mine||isAdmin()))r+=cb; // Rundenbereich: abhaken nur in der aktuellen Runde
       r+="</div>";
-      if(t.f===mid&&!done)r+=payHtml(t);
+      if(!ctl&&reld&&t.f===mid&&!done)r+=payHtml(t); // PayPal nur im Rundenbereich und nur nach Freigabe, nie in der Admin-Abrechnung
       return r;
     };
     var listOf=function(ctl){
@@ -1565,6 +1565,7 @@ function makeDb(){
   document.addEventListener("change",function(e){
     if(e.target.dataset&&e.target.dataset.paid!=null){
       if(!db||!(isAdmin()||(e.target.dataset.to&&e.target.dataset.to===myId()))){e.target.checked=!e.target.checked;return}
+      if(e.target.dataset.to!=null&&!(S.active&&+e.target.dataset.r===S.round)){e.target.checked=!e.target.checked;return} // Rundenbereich: nur aktuelle Runde
       var cbx=e.target,on=cbx.checked,rk="r"+cbx.dataset.r,k=cbx.dataset.paid,pm=k.match(/^(.*)>(.*):(\d+)$/);
       cbx.checked=!on;
       var who=pm?pname(pm[1])+" hat "+eur(+pm[3])+" an "+pname(pm[2]):"Diese Zahlung";
