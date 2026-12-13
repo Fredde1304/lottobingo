@@ -971,6 +971,7 @@ function makeDb(){
   }
   function pname(id){var p=allP().filter(function(x){return x.id===id})[0];return p?p.name:"(gelöscht)"}
   // Abrechnungsart je Runde: gespeichert in S.pot.modes["rN"]; ältere Runden ohne Eintrag: eigene Einteilung vorhanden → „Selbst einteilen“, sonst die bisherige gemeinsame Einstellung
+  function rOpen(r){return S.active&&+r===S.round&&!S.ended} // laufende Runde: noch keine Abrechnung
   function rMode(r){var ms=S.pot.modes||{},m=ms["r"+r];if(m)return m;var pl=S.plan&&S.plan["r"+r];if(pl&&pl.length)return "manual";return S.pot.mode==="cash"||S.pot.mode==="manual"?S.pot.mode:"direct"}
   function setRMode(r,m){var ms=Object.assign({},S.pot.modes||{});ms["r"+r]=m;S.pot.modes=ms;return savePot({modes:ms})}
   function potTransfers(rows,round,force){
@@ -1053,6 +1054,7 @@ function makeDb(){
       return h+"</div>";
     }
     // ---------- Admin: Abrechnung ----------
+    if(!final)return h+'<div class="card adminonly"><h2>Abrechnung</h2><p class="msg" style="margin:0">Die Runde läuft noch. Abrechnen kannst du erst, wenn die Runde beendet ist.</p></div>';
     h+='<div class="card adminonly"><h2>Abrechnung</h2>';
     h+='<h3 class="sh abrstep"><span>1</span>Wie wird abgerechnet?</h3>';
     // 1) Art der Abrechnung
@@ -1693,6 +1695,7 @@ function makeDb(){
       }).catch(fail);
       return;
     }
+    if((a==="potmode"||a==="potrel"||a==="pladd"||a==="pldel"||a==="plsug"||a==="plauto"||a==="plmanual")&&rOpen(b.dataset.r)){note("Die Runde läuft noch – abrechnen kannst du erst, wenn sie beendet ist.");return}
     if(a==="potrel"&&isAdmin()&&db){
       var rm=JSON.parse(JSON.stringify(S.rel||{})),rk2="r"+b.dataset.r,on=b.dataset.v==="1";
       if(on&&b.dataset.w!=="1"){note("Die Abrechnung kann erst freigegeben werden, wenn die Runde einen Gewinner hat.");return}
