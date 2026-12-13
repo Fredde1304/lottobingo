@@ -994,7 +994,7 @@ function makeDb(){
         +'<div class="abrsv main"><span>Pott</span><b class="big">'+eur(P.pot)+'</b></div>'
         +'<div class="abrsv"><span>Spieler</span><b>'+P.n+'</b></div>'
         +'<div class="abrsv"><span>Ziehungen</span><b>'+P.nDraws+'</b></div>'
-        +'<div class="abrsv"><span>Einsatz</span><div class="abre"><b>'+eur(P.E)+'</b><button class="pen" data-act="potedit" data-r="'+round+'" title="Einsatz ändern" aria-label="Einsatz ändern">✎</button></div></div></div>'
+        +'<div class="abrsv"><span>Einsatz</span><div class="abre"><b>'+eur(P.E)+'</b>'+(S.rel["r"+round]?"":'<button class="pen" data-act="potedit" data-r="'+round+'" title="Einsatz ändern" aria-label="Einsatz ändern">✎</button>')+'</div></div></div>'
         +'<p class="msg" style="margin:8px 0 0">'+(final?"Endstand – die Runde ist abgeschlossen.":"Live-Stand – ändert sich mit jeder Ziehung.")+"</p>";
       if(P.n&&P.nDraws){
         h+='<details class="abrbil"'+(S.abrbilOpen?" open":"")+'><summary>Gewinner &amp; Bilanz je Spieler</summary><table class="pt"><tr><th></th><th>Spieler</th><th>Treffer</th><th>Gewinn</th><th>Bilanz</th></tr>';
@@ -1678,11 +1678,12 @@ function makeDb(){
     if(a==="logout"){ping(true);setSess(null);return}
     if(a==="potedit"&&isAdmin()&&db){
       var er=+b.dataset.r,cur0=potE(er),isC=S.active&&er===S.round;
+      if(S.rel["r"+er]){note("Die Abrechnung ist schon freigegeben – der Einsatz kann nicht mehr geändert werden.");return}
       dlg({msg:"Einsatz pro Spieler und Ziehung für "+rname(er)+" (in €):",input:true,def:(cur0/100).toFixed(2).replace(".",","),cancel:true,ok:"Speichern"}).then(function(v){
         if(v==null||v===false)return;
         var ev=Math.round(parseFloat(String(v).replace(",","."))*100);
         if(!(ev>0)){note("Bitte einen gültigen Betrag eingeben, z. B. 2,00.");return}
-        if(ev===cur0)return;
+        if(ev===cur0||S.rel["r"+er])return;
         if(isC){S.rE=ev;S.pot.e=ev;render();return saveRound({e:ev}).then(function(){return savePot({e:ev})})}
         var d=rdoc(er);if(!d)return;d.e=ev;render();return db.doc("draws/r"+er).update({e:ev});
       }).catch(fail);
