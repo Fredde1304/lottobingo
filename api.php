@@ -58,7 +58,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && !$cron) {
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST' && !$cron) fail(405, 'Nur GET und POST erlaubt.');
 
-if ($cron) { $in = (object)['op' => 'lotto', 'apply' => true]; }
+if ($cron) {
+    // Nur abfragen, wenn in der laufenden Runde wirklich eine Samstagsziehung fehlt
+    // (der heutige Samstag zählt erst ab 19:30 Uhr). Sonst sofort fertig – keine Anfragen an die Lotto-Seiten.
+    flock($fp, LOCK_SH); $craw = stream_get_contents($fp); flock($fp, LOCK_UN); rewind($fp);
+    $cdb = ($craw !== false && trim($craw) !== '') ? json_decode($craw) : null;
+    $cr = (is_object($cdb) && isset($cdb->config->round) && is_object($cdb->config->round)) ? $cdb->config->round : null;
+    $due = [];
+    if ($cr && (!isset($cr->active) || $cr->active !== false) && empty($cr->ended)) {
+        $tz = new DateTimeZone('Europe/Berlin');
+        $have = [];
+        if (isset($cr->draws) && is_array($cr->draws)) foreach ($cr->draws as $d) if (is_object($d) && isset($d->date)) $have[$d->date] = 1;
+        if (!empty($cr->deadline)) { $s = new DateTime('@' . intdiv((int)$cr->deadline, 1000)); $s->setTimezone($tz); }
+        else { $s = new DateTime('now', $tz); $s->modify('-84 days'); }
+        $s->setTime(12, 0);
+        while ((int)$s->format('N') !== 6) $s->modify('+1 day');
+        $now = new DateTime('now', $tz);
+        $today = $now->format('Y-m-d');
+        $afterDraw = ((int)$now->format('H') * 60 + (int)$now->format('i')) >= 19 * 60 + 30;
+        $lim = clone $now; $lim->setTime(12, 0);
+        for ($d = clone $s; $d <= $lim; $d->modify('+7 days')) {
+            $k = $d->format('Y-m-d');
+            if (isset($have[$k])) continue;
+            if ($k === $today && !$afterDraw) continue;
+            $due[] = $k;
+        }
+    }
+    if (!$due) { fclose($fp); echo json_encode(['ok' => true, 'skipped' => true, 'reason' => 'Keine Ziehung offen']); exit; }
+    // force: Quellen neu laden, auch wenn die letzte Abfrage keine 10 Minuten her ist (5-Minuten-Takt)
+    $in = (object)['op' => 'lotto', 'apply' => true, 'force' => true, 'due' => $due];
+}
 else { $body = file_get_contents('php://input', false, null, 0, 1048576); $in = json_decode($body); }
 if (!is_object($in) || !isset($in->op)) fail(400, 'Ungültige Anfrage.');
 

@@ -1482,7 +1482,7 @@ function makeDb(){
           if(miss.length)ai+='<p class="msg" style="margin:6px 0 0">Noch keine Meldung von: '+miss.map(esc).join(", ")+"</p>";
           ai+="</div>";
         });
-        ai+='<p class="msg">Samstags ab 19:30 Uhr wird jede Minute abgefragt, bis die Ziehung da ist – sobald eine Quelle die Zahlen liefert und keine andere widerspricht, wird sie automatisch eingetragen. Widersprechen sich Quellen, erscheint sie hier zur Auswahl.</p>';
+        ai+='<p class="msg">Samstags ab 19:30 Uhr fragt der Server alle 5 Minuten selbst ab (auch wenn niemand die App offen hat), offene Geräte zusätzlich jede Minute – bis die Ziehung da ist. Sobald eine Quelle die Zahlen liefert und keine andere widerspricht, wird sie automatisch eingetragen. Widersprechen sich Quellen, erscheint sie hier zur Auswahl.</p>';
         ai+='<p class="msg">'+(S.lottoSrc||[]).map(function(x){var td=ymd(new Date()),has=x.draws&&x.draws[td];return esc(x.name)+": "+(x.err&&!x.t?'<span class="neg">nicht erreichbar</span>':(x.err?'<span class="neg">nicht erreichbar</span> (Stand '+tm(x.t)+")":tm(x.t)))+(has?' · <span class="pos">heute: '+has.join(", ")+"</span>":"")+(x.dbg?'<br><span style="font-size:.72rem;word-break:break-all;color:var(--mut)">Diagnose: '+esc(x.dbg)+"</span>":"")}).join("<br>")+'</p>';
         ai+='<div class="row"><button class="sec" data-act="lottonow"'+(S.importing?" disabled":"")+'>'+(S.importing?"Rufe ab …":"Jetzt abrufen")+'</button><button class="'+(S.manOpen?"":"sec")+'" data-act="manopen">'+"Manuelle Eingabe"+'</button></div></div>';
         var hasSug=(S.lottoOpen||[]).some(function(d){return freeSaturdays().indexOf(d)>-1});

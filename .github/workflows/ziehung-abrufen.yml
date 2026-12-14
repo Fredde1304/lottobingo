@@ -1,0 +1,21 @@
+# Ruft samstags ab 19:30 Uhr (deutsche Zeit) alle 5 Minuten die Lottozahlen ab – auch wenn niemand die App offen hat.
+# Ob wirklich abgefragt wird, entscheidet der Server (api.php?cron=1): Ist die Ziehung schon eingetragen
+# oder ist es vor 19:30 Uhr, antwortet er sofort mit "skipped" und fragt keine Lotto-Seite ab.
+# GitHub rechnet in UTC – deshalb ist das Zeitfenster etwas weiter gefasst (deckt Winter- und Sommerzeit ab).
+name: Ziehung abrufen
+
+on:
+  schedule:
+    - cron: '2-59/5 17-23 * * 6'   # Samstag 18:00–00:59 Uhr (Winter) bzw. 19:00–01:59 Uhr (Sommer)
+    - cron: '2-59/5 0-11 * * 0'    # Sonntag bis mittags weiter versuchen, falls die Zahlen spät kommen
+  workflow_dispatch: {}            # zum Testen: auf GitHub unter "Actions" von Hand starten
+
+jobs:
+  abrufen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Lotto-Bingo-Server anstoßen
+        run: |
+          curl -sS --fail-with-body --max-time 120 "https://lottobingo.xkhlr.de/api.php?cron=1" | head -c 600
+          echo
