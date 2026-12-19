@@ -925,7 +925,7 @@ function makeDb(){
     if(!S.push)S.push={sup:true,perm:Notification.permission,on:false};
     navigator.serviceWorker.getRegistration().then(function(reg){return reg?reg.pushManager.getSubscription():null}).then(function(sub){
       var was=JSON.stringify(S.push||{});S.push={sup:true,perm:Notification.permission,on:!!sub,ep:sub?sub.endpoint:""};
-      if(sub&&S.sess&&S.sess.token)getAuth().then(function(au){return post({op:"pushsub",auth:au,sub:sub.toJSON()})}).catch(function(){});
+      if(sub&&S.sess&&S.sess.token)getAuth().then(function(au){return post({op:"pushsub",auth:au,sub:sub.toJSON(),refresh:1})}).then(function(j){if(j&&j.gone)return sub.unsubscribe().then(function(){S.push={sup:true,perm:Notification.permission,on:false};render(true)})}).catch(function(){});
       if(JSON.stringify(S.push)!==was)render(true);
     }).catch(function(){});
   }
@@ -1624,8 +1624,8 @@ function makeDb(){
         if(perm!=="granted"){S.push=Object.assign({},S.push,{perm:perm});render(true);if(perm==="denied")return note("Mitteilungen wurden nicht erlaubt. Du kannst sie später in den Einstellungen deines Handys bzw. Browsers erlauben.");return}
         return Promise.all([navigator.serviceWorker.register("sw.js").then(function(){return navigator.serviceWorker.ready}),post({op:"pushkey"})]).then(function(x){var reg=x[0],k=x[1].pub;
           return reg.pushManager.getSubscription().then(function(sb){return sb||reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8key(k)})});
-        }).then(function(sub){return getAuth().then(function(au){return post({op:"pushsub",auth:au,sub:sub.toJSON()})})}).then(function(){
-          S.push={sup:true,perm:"granted",on:true};pushRefresh();render(true);return note("Mitteilungen sind eingeschaltet. Mit „Test senden“ kannst du es ausprobieren.");
+        }).then(function(sub){return getAuth().then(function(au){return post({op:"pushsub",auth:au,sub:sub.toJSON(),only:1})})}).then(function(){
+          S.push={sup:true,perm:"granted",on:true};pushRefresh();render(true);return note("Mitteilungen sind eingeschaltet – nur auf diesem Gerät. Ein früheres Gerät von dir bekommt ab jetzt keine mehr.");
         });
       }).catch(fail).then(function(){S.pushBusy=false;render(true)});
       return;

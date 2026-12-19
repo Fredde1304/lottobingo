@@ -189,6 +189,10 @@ if ($in->op === 'pushsub' || $in->op === 'pushunsub' || $in->op === 'pushtest') 
     if ($uid === '' || $atok === '' || !is_array($toks) || !isset($toks[$atok]['id']) || $toks[$atok]['id'] !== $uid) fail(403, 'Bitte einmal ab- und wieder anmelden und es dann erneut versuchen.');
     $k1 = isset($sub->keys->p256dh) ? (string)$sub->keys->p256dh : ''; $k2 = isset($sub->keys->auth) ? (string)$sub->keys->auth : '';
     if (!preg_match('/^[A-Za-z0-9_-]{40,200}$/', $k1) || !preg_match('/^[A-Za-z0-9_-]{8,60}$/', $k2)) fail(400, 'Ungültiges Abo.');
+    // Abgleich beim Öffnen der App: wurde dieses Gerät inzwischen durch ein neueres ersetzt, nicht wieder anmelden
+    if (!empty($in->refresh) && !isset($subs[$key])) { echo json_encode(['ok' => true, 'gone' => true]); exit; }
+    // Beim Einschalten: nur ein Gerät pro Spieler – ältere Geräte desselben Spielers abmelden
+    if (!empty($in->only)) foreach ($subs as $k => $x) if ($k !== $key && isset($x['id']) && (string)$x['id'] === $uid) unset($subs[$k]);
     $subs[$key] = ['id' => $uid, 'endpoint' => $ep, 'p256dh' => $k1, 'auth' => $k2, 't' => time()];
     if (count($subs) > 500) { uasort($subs, function ($a, $b) { return $b['t'] - $a['t']; }); $subs = array_slice($subs, 0, 500, true); }
     lbp_save($dir, $subs);
