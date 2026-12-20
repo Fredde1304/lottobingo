@@ -151,6 +151,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && !$cron) {
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST' && !$cron) fail(405, 'Nur GET und POST erlaubt.');
 
+// Automatischer Abruf ist abgeschaltet: Zahlen werden nur noch abgerufen, wenn jemand in der App auf
+// „Zahlen abrufen“ tippt. Zum Wieder-Einschalten LB_AUTO_FETCH auf true setzen.
+define('LB_AUTO_FETCH', false);
+if ($cron && !LB_AUTO_FETCH) { fclose($fp); echo json_encode(['ok' => true, 'skipped' => 'automatischer Abruf ist abgeschaltet']); exit; }
 if ($cron) {
     // Nur abfragen, wenn in der laufenden Runde wirklich eine Samstagsziehung fehlt
     // (der heutige Samstag zählt erst ab 19:30 Uhr). Sonst sofort fertig – keine Anfragen an die Lotto-Seiten.
@@ -306,6 +310,7 @@ if ($in->op === 'lotto') {
         return trim((string)$x);
     };
     $force = !empty($in->force);
+    $peek = !empty($in->peek) && !$cron;   // nur Zwischenspeicher lesen, keine Lotto-Seite abfragen
     // wer hat abgerufen? (Spieler-ID, "admin" oder "cron" für den geplanten Server-Abruf)
     $by = $cron ? 'cron' : ((isset($in->by) && is_string($in->by) && preg_match('/^[A-Za-z0-9_-]{1,64}$/', $in->by)) ? $in->by : '');
 
@@ -395,7 +400,7 @@ if ($in->op === 'lotto') {
         $c = file_exists($cf) ? json_decode((string)@file_get_contents($cf), true) : null;
         $age = is_array($c) && isset($c['t']) ? time() - $c['t'] : 1e9;
         $err = null;
-        if ($age > $src['ttl'] || ($force && $age > 60 && $src['ttl'] <= 900)) { // das große GitHub-Archiv nicht jede Minute neu laden
+        if (!$peek && ($age > $src['ttl'] || ($force && $age > 60 && $src['ttl'] <= 900))) { // das große GitHub-Archiv nicht jede Minute neu laden
             $res = null; $GLOBALS['srcDbg'] = '';
             try { $res = $src['fn'](); } catch (Throwable $e) { $res = null; $GLOBALS['srcDbg'] = $e->getMessage(); }
             if (!is_array($res) && $GLOBALS['srcDbg'] === '') $GLOBALS['srcDbg'] = $GLOBALS['lastHttp'];
@@ -408,6 +413,7 @@ if ($in->op === 'lotto') {
         $dbgf = $dir . '/lotto_dbg_' . $src['id'] . '.txt';
         $out[] = ['id' => $src['id'], 'name' => $src['name'], 'dbg' => file_exists($dbgf) ? (string)@file_get_contents($dbgf) : null, 't' => is_array($c) ? $c['t'] : null, 'err' => $err, 'draws' => (object)(is_array($c) ? $c['draws'] : [])];
     }
+    if (!$any && $peek) { echo json_encode(['ok' => true, 'sources' => $out, 'added' => []], JSON_UNESCAPED_UNICODE); exit; }
     if (!$any) fail(502, 'Keine Quelle erreichbar. Erlaubt dein Webspace Verbindungen nach außen (curl / allow_url_fopen)?');
 
     // ---- Automatisch eintragen: Samstage der laufenden Runde, wenn >= 2 Quellen übereinstimmen und keine widerspricht ----
@@ -649,7 +655,7 @@ if (!$isAdmin) {
         if (!is_object($data)) fail(400, 'Daten fehlen.');
         // nur diese Angaben darf ein Spieler selbst ändern
         $f = new stdClass();
-        foreach (['name', 'paypal', 'ppmail', 'notify', 'nmail'] as $k) if (property_exists($data, $k)) $f->$k = $data->$k;
+        foreach (['name', 'paypal', 'ppmail', 'notify', 'nmail', 'pushhint'] as $k) if (property_exists($data, $k)) $f->$k = $data->$k;
         $data = $f;
         if (isset($data->name)) {
             $nn = trim((string)$data->name);

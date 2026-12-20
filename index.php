@@ -599,7 +599,7 @@ function makeDb(){
     }else m="Für diese Ziehung ist nicht gespeichert, wer die Zahlen abgerufen hat (eingetragen vor dem Update).";
     return esc(m).replace(/"/g,"&quot;");
   }
-  function loadSources(){if(!S.sess)return;post({op:"lotto"}).then(function(j){if(j.sources){S.lottoSrc=j.sources;render()}}).catch(function(){})}
+  function loadSources(){if(!S.sess)return;post({op:"lotto",peek:true}).then(function(j){if(j.sources){S.lottoSrc=j.sources;render()}}).catch(function(){})}
   function pendingDraw(){
     if(!S.active||S.ended)return null;
     var d=new Date(),m=d.getHours()*60+d.getMinutes(),k=null;
@@ -613,7 +613,7 @@ function makeDb(){
     if(pk){var q=pk.split("-"),lc=S.lastCheck?new Date(S.lastCheck).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit",second:"2-digit"})+" Uhr":"noch keine";
       var fl=S.checkFlash&&Date.now()-S.checkFlash<4000;
       var cmp=lottoCompare(pk),srcs=S.lottoSrc||[],info="";
-      if(cmp.groups.length===1)info='<span class="chk ok">Zahlen gefunden – werden gleich eingetragen</span><br>';
+      if(cmp.groups.length===1)info='<span class="chk ok">Zahlen gefunden – zum Eintragen auf ↻ tippen</span><br>';
       else if(cmp.groups.length>1)info='<span class="chk" style="color:var(--bad)">Quellen melden unterschiedliche Zahlen – bitte von einem Admin prüfen lassen</span><br>';
       var lerr=srcs.filter(function(x){return x.id==="lottode"&&x.err})[0];
       
@@ -952,6 +952,26 @@ function makeDb(){
     }
     if(P.perm==="denied")return h+'<div class="pbig off"><div class="pico">🔕</div><div class="ptxt">Mitteilungen sind blockiert</div></div><p class="msg" style="margin-top:10px">Erlaube Mitteilungen für Lotto-Bingo in den Einstellungen deines Handys bzw. Browsers und lade die Seite danach neu.</p></div>';
     return h+'<div class="pbig off"><div class="pico">🔕</div><div class="ptxt">Mitteilungen sind aus</div></div><button class="pbtn" data-act="pushon"'+(S.pushBusy?" disabled":"")+'>'+(S.pushBusy?"Einen Moment …":"🔔 Mitteilungen einschalten")+'</button></div>';
+  }
+  // ---------- Einmaliger Hinweis auf die Mitteilungen (pro Spieler einmal; beim Admin pro Gerät) ----------
+  function pushHintSeen(){var p=meP();if(p)return !!p.pushhint;try{return !!localStorage.getItem("pushHintSeen")}catch(e){return true}}
+  function pushHintMark(){
+    try{localStorage.setItem("pushHintSeen","1")}catch(e){}
+    var p=meP();if(p&&!p.pushhint&&db)db.doc("players/"+p.id).update({pushhint:Date.now()}).catch(function(){});
+  }
+  function maybePushHint(){
+    if(S.hintBusy||!db||!S.sess||!S.loaded||!S.push||document.getElementById("dlgW"))return;
+    if(S.sess.role==="player"&&!meP())return;
+    if(pushHintSeen())return;
+    if(S.push.on){pushHintMark();return} // schon eingeschaltet – kein Hinweis nötig
+    S.hintBusy=true;
+    setTimeout(function(){
+      if(document.getElementById("dlgW")){S.hintBusy=false;return}
+      dlg({msg:"🔔 Tipp: Lotto-Bingo kann dir eine Mitteilung aufs Handy schicken – bei jeder neuen Ziehung mit deinen Treffern und wenn eine Runde beendet ist. Du findest das jederzeit im Menü unter „Mitteilungen“.",ok:"Jetzt einrichten",cancel:true,no:"Später"}).then(function(ok){
+        pushHintMark();S.hintBusy=false;
+        if(ok){S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.badgeOpen=false;S.pushOpen=true;pushRefresh();render(true);try{window.scrollTo(0,0)}catch(x){}}
+      });
+    },1200);
   }
   function u8key(b){var p="=".repeat((4-b.length%4)%4),r=atob((b+p).replace(/-/g,"+").replace(/_/g,"/")),a=new Uint8Array(r.length);for(var i=0;i<r.length;i++)a[i]=r.charCodeAt(i);return a}
   function settingsHtml(){return '<div class="card"><h2>Passwort ändern</h2><p class="msg">Neues Passwort:</p><input type="text" id="cpNew" autocomplete="off" autocapitalize="off" spellcheck="false" value="'+esc(S.cpNew)+'"><p class="msg" style="margin-top:10px">Neues Passwort wiederholen:</p><input type="text" id="cpNew2" autocomplete="off" autocapitalize="off" spellcheck="false" value="'+esc(S.cpNew2)+'"><div class="row" style="margin-top:12px"><button data-act="cpsave">Speichern</button></div></div>'}
@@ -1403,7 +1423,7 @@ function makeDb(){
   }
   function render(force){
     if(!force&&(typing()||S.sliding)){S.pendingRender=true;return}
-    S.pendingRender=false;
+    S.pendingRender=false;setTimeout(maybePushHint,0);
     fixDeadline();autoCarry();if(db)fixRoundNames();
     var app=document.getElementById("app"),sub=document.getElementById("sub");
     if(!db){
@@ -1491,7 +1511,7 @@ function makeDb(){
           if(miss.length)ai+='<p class="msg" style="margin:6px 0 0">Noch keine Meldung von: '+miss.map(esc).join(", ")+"</p>";
           ai+="</div>";
         });
-        ai+='<p class="msg">Samstags ab 19:30 Uhr fragt der Server alle 5 Minuten selbst ab (auch wenn niemand die App offen hat), offene Geräte zusätzlich jede Minute – bis die Ziehung da ist. Sobald eine Quelle die Zahlen liefert und keine andere widerspricht, wird sie automatisch eingetragen. Widersprechen sich Quellen, erscheint sie hier zur Auswahl.</p>';
+        ai+='<p class="msg">Die Zahlen werden nur abgerufen, wenn jemand auf „Zahlen abrufen“ tippt. Liefert dabei eine Quelle die Zahlen und keine andere widerspricht, wird die Ziehung eingetragen. Widersprechen sich Quellen, erscheint sie hier zur Auswahl.</p>';
         ai+='<p class="msg">'+(S.lottoSrc||[]).map(function(x){var td=ymd(new Date()),has=x.draws&&x.draws[td];return esc(x.name)+": "+(x.err&&!x.t?'<span class="neg">nicht erreichbar</span>':(x.err?'<span class="neg">nicht erreichbar</span> (Stand '+tm(x.t)+")":tm(x.t)))+(has?' · <span class="pos">heute: '+has.join(", ")+"</span>":"")+(x.dbg?'<br><span style="font-size:.72rem;word-break:break-all;color:var(--mut)">Diagnose: '+esc(x.dbg)+"</span>":"")}).join("<br>")+'</p>';
         ai+='<div class="row"><button class="sec" data-act="lottonow"'+(S.importing?" disabled":"")+'>'+(S.importing?"Rufe ab …":"Jetzt abrufen")+'</button><button class="'+(S.manOpen?"":"sec")+'" data-act="manopen">'+"Manuelle Eingabe"+'</button></div></div>';
         var hasSug=(S.lottoOpen||[]).some(function(d){return freeSaturdays().indexOf(d)>-1});
@@ -2119,11 +2139,9 @@ function makeDb(){
     db=d;
     ping();
     setInterval(function(){if(!document.hidden)ping()},5000);
-    setTimeout(function(){importLotto(false)},3000);
-    setTimeout(autoDraw,5000);setInterval(autoDraw,60000);
+    // Lottozahlen werden nicht mehr automatisch abgerufen – nur noch per Knopf „Zahlen abrufen“
     setTimeout(loadSources,1500);setInterval(function(){if(!document.hidden)loadSources()},10*60000);
     loadOnline();setInterval(function(){if(!document.hidden&&S.sess)loadOnline()},3000);
-    setInterval(function(){if(!document.hidden)importLotto(false)},30*60000);
     setInterval(function(){if(isAdmin()&&!document.hidden&&(S.tab==="spieler")){loadOnline();loadPw();loadPushList()}},10000);
     setTimeout(loadPushList,1200); // schon beim Start laden, nicht erst beim Öffnen der Spielerliste
     document.addEventListener("visibilitychange",function(){if(document.hidden)pingOff();else{ping();if(isAdmin())loadOnline()}});
