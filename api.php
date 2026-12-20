@@ -649,8 +649,9 @@ if (!$isAdmin) {
         if (!is_object($data)) fail(400, 'Daten fehlen.');
         // nur diese Angaben darf ein Spieler selbst ändern
         $f = new stdClass();
-        foreach (['name', 'paypal', 'ppmail', 'notify', 'nmail'] as $k) if (property_exists($data, $k)) $f->$k = $data->$k;
+        foreach (['name', 'paypal', 'ppmail', 'notify', 'nmail', 'view'] as $k) if (property_exists($data, $k)) $f->$k = $data->$k;
         $data = $f;
+        if (isset($data->view) && !in_array($data->view, ['normal', 'big', 'simple'], true)) fail(400, 'Ungültige Darstellung.');
         if (isset($data->name)) {
             $nn = trim((string)$data->name);
             if ($nn === '' || strlen($nn) > 120) fail(400, 'Bitte einen gültigen Namen eingeben.');
