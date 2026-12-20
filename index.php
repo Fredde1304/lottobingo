@@ -407,6 +407,73 @@ html body .nums b{flex:0 0 var(--ball) !important;width:var(--ball) !important;m
 .drow .dd{width:auto !important;padding-left:6px !important;box-sizing:border-box;overflow:hidden}
 .drow .nums{margin-left:4px !important}
 .aodr .drow{grid-template-columns:2rem minmax(0,1fr) auto !important}
+/* ===================== Optik-Update ===================== */
+/* bessere Lesbarkeit für graue Hinweistexte */
+:root:not([data-theme="dark"]){--mut:#5a6270}
+/* einheitliche Trefferfarbe: gezogene Zahlen im Raster wie Treffer-Kugeln */
+:root{--hit:#0b63ce;--hit-tx:#fff;--mine:#f59e0b}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--hit:#1f78ff}}
+:root[data-theme="dark"]{--hit:#1f78ff}
+.grid div.on{background:var(--hit) !important;color:var(--hit-tx) !important;border-color:var(--hit) !important}
+.grid div.mine{box-shadow:inset 0 0 0 3px var(--mine);font-weight:800}
+.grid div.on.mine{box-shadow:inset 0 0 0 3px var(--mine),inset 0 0 0 5px #fff}
+.glegend{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:2px 0 0}
+.gl{display:inline-block;width:16px;height:16px;border-radius:5px;vertical-align:-3px;border:1px solid var(--line);background:var(--bg)}
+.gl.on{background:var(--hit);border-color:var(--hit)}.gl.mine{box-shadow:inset 0 0 0 3px var(--mine)}
+
+/* Spielerliste: Name oben, Zahlen darunter über die volle Breite -> größere Kugeln, Namen ohne Umbruch */
+.ovt,.ovt tbody{display:block}
+.ovt tr{display:block;padding:8px 8px 9px;border-top:1px solid var(--line);border-radius:10px}
+.ovt tr:first-child{border-top:0}
+.ovt td{display:block;border:0 !important;padding:0 !important;background:transparent !important}
+.ovt td.nm{width:auto !important;max-width:none !important;white-space:nowrap !important;font-size:1rem !important;margin-bottom:5px;display:flex;align-items:center;gap:6px}
+.ovt td.nm .nmt{display:inline !important;overflow:hidden;text-overflow:ellipsis}
+.ovt{--ball:clamp(1.5rem,calc((min(100vw,680px) - 112px) / 10),2.5rem);--ballfs:clamp(.85rem,calc(var(--ball) * .5),1.15rem);--ballr:50%}
+.ovt .nums{gap:4px !important;justify-content:space-between !important}
+.ovt tr.g1{background:#f3d56b;color:#3b2a00}.ovt tr.g2{background:#d5dbe1;color:#1f2937}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ovt tr.g1{background:#8a6a12;color:#fff}:root:not([data-theme="light"]) .ovt tr.g2{background:#4b5563;color:#fff}}
+:root[data-theme="dark"] .ovt tr.g1{background:#8a6a12;color:#fff}:root[data-theme="dark"] .ovt tr.g2{background:#4b5563;color:#fff}
+.ovt tr.me{box-shadow:inset 4px 0 0 var(--acc)}
+.ovt tr.me:not(.g1):not(.g2){background:color-mix(in srgb,var(--acc) 9%,transparent)}
+.du{font-weight:500;color:var(--mut);font-size:.85em}
+/* Online-Anzeige: nur noch ein grüner Punkt, wenn jemand gerade online ist */
+.ovt td.nm .ost{order:2;margin:0 !important;font-size:0 !important}
+.ovt td.nm .ost:not(.on){display:none !important}
+.ovt td.nm .ost .sdot{width:9px !important;height:9px !important}
+
+/* Karte "Dein Stand" */
+.mystand{border:2px solid var(--acc)}
+.mybig{--ball:clamp(2.2rem,calc((min(100vw,680px) - 120px) / 5.6),3.2rem);--ballfs:calc(var(--ball) * .45);--ballr:50%}
+.mybig .nums{display:grid !important;grid-template-columns:repeat(5,var(--ball));justify-content:space-between;gap:10px 4px;max-width:420px;margin:4px auto 0}
+.mysum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px;text-align:center}
+.mysum div{background:var(--bg);border-radius:12px;padding:10px 4px}
+.mysum b{display:block;font-size:1.7rem;line-height:1.1;color:var(--acc)}
+.mysum span{display:block;font-size:.8rem;color:var(--mut);margin-top:2px}
+
+/* Anmeldeseite: Knopf für größere Schrift */
+.lbig{display:block;margin:14px auto 0;background:transparent;border:1px solid var(--line);color:var(--tx);border-radius:999px;padding:10px 18px}
+.vseg{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.vseg button{flex:1 1 0;min-width:80px}
+
+/* ===== Darstellung "Groß" und "Einfach" ===== */
+html[data-view=big],html[data-view=simple]{font-size:19px}
+html[data-view=big] body,html[data-view=simple] body{font-size:1rem;line-height:1.5}
+html[data-view=big]:not([data-theme="dark"]),html[data-view=simple]:not([data-theme="dark"]){--mut:#3d4450;--line:#c9ced6}
+@media (prefers-color-scheme:dark){html[data-view=big]:not([data-theme="light"]),html[data-view=simple]:not([data-theme="light"]){--mut:#c8cedb}}
+html[data-view=big] .msg,html[data-view=simple] .msg{font-size:.95rem !important}
+html[data-view=big] button,html[data-view=simple] button{min-height:48px;font-size:1rem}
+html[data-view=big] .grid button,html[data-view=simple] .grid button,html[data-view=big] .grid div,html[data-view=simple] .grid div{min-height:44px;font-size:1.05rem;font-weight:700;display:flex;align-items:center;justify-content:center}
+html[data-view=big] input,html[data-view=simple] input{font-size:1.05rem !important;padding:12px !important}
+html[data-view=big] .ovt,html[data-view=simple] .ovt{--ball:clamp(1.6rem,calc((min(100vw,680px) - 100px) / 10),2.6rem);--ballfs:calc(var(--ball) * .52)}
+html[data-view=big] .ovt td.nm,html[data-view=simple] .ovt td.nm{font-size:1.1rem !important}
+html[data-view=big] h2,html[data-view=simple] h2{font-size:1.2rem}
+/* Einfach: Details ausblenden */
+html[data-view=simple] .tl,html[data-view=simple] .srcb,html[data-view=simple] .srcnote,html[data-view=simple] .ovt td.nm .ost{display:none !important}
+html[data-view=simple] .card{padding:16px}
+/* Ziehungsliste: größere Kugeln */
+.drow{--ball:clamp(1.45rem,calc((min(100vw,680px) - 200px) / 6 - 3px),2.3rem);--ballfs:calc(var(--ball) * .5)}
+html[data-view=big] .drow,html[data-view=simple] .drow{--ball:clamp(1.5rem,calc((min(100vw,680px) - 215px) / 6 - 3px),2.4rem)}
+/* Spielerliste: Kugeln teilen sich die Breite – passen in jeder Schriftgröße in eine Zeile */
+html body .ovt .nums b{flex:1 1 0 !important;width:auto !important;max-width:2.6rem !important;height:auto !important;aspect-ratio:1/1;line-height:1 !important}
 </style>
 </head>
 <body>
@@ -476,6 +543,7 @@ function makeDb(){
   function allP(){return [ADMINP].concat(S.players)}
   try{S.sess=JSON.parse(localStorage.getItem("sess")||"null")}catch(e){}
   LB_AUTH=S.sess;
+  try{var lv0=localStorage.getItem("lbview");if(lv0)document.documentElement.setAttribute("data-view",lv0)}catch(e){}
   S.asPlayer=false;try{sessionStorage.removeItem("asPlayer")}catch(e){}
   S.tab="start";S.ptab="ueb";S.view=null;
   // nur nach "Herunterziehen zum Aktualisieren" den vorherigen Reiter wiederherstellen (einmalig)
@@ -761,15 +829,20 @@ function makeDb(){
     h+='<input type="text" id="ln" placeholder="Name" autocomplete="username" autocapitalize="words" value="'+esc(S.ln)+'">';
     h+='<input type="password" id="lpw" placeholder="Passwort" autocomplete="current-password" value="'+esc(S.lpw)+'">';
     if(S.err)h+='<p class="lerr">'+esc(S.err)+"</p>";
-    h+='<button data-act="login" class="lbtn">Anmelden</button></div></div>';
+    h+='<button data-act="login" class="lbtn">Anmelden</button></div>';
+    h+='<button class="sec lbig" data-act="loginbig">'+(lsView()==="big"||lsView()==="simple"?"Aa Normale Schrift":"Aa Größere Schrift")+"</button></div>";
     return h;
   }
 
   function gridHtml(adm,dr){
+    // laufende Runde: eigene Zahlen umrandet zeigen
+    var cur=!dr,pm=cur?profMe():null,mine=(pm&&joined(pm.id))?tipOf(pm.id).numbers:[];
     dr=dr||S.drawn;var h='<div class="card"><h2>Gezogene Zahlen ('+dr.length+" von "+MAX+")</h2>";
     h+='<div class="grid">';
-    for(var i=1;i<=MAX;i++){var on=dr.indexOf(i)>-1;h+='<div class="'+(on?"on":"")+'">'+i+"</div>"}
-    return h+"</div></div>";
+    for(var i=1;i<=MAX;i++){var on=dr.indexOf(i)>-1,mn=mine.indexOf(i)>-1;h+='<div class="'+(on?"on":"")+(mn?" mine":"")+'">'+i+"</div>"}
+    h+="</div>";
+    if(mine.length)h+='<p class="msg glegend"><span class="gl on"></span> gezogen &nbsp; <span class="gl mine"></span> deine Zahl</p>';
+    return h+"</div>";
   }
 
   function aEditHtml(id){
@@ -785,7 +858,7 @@ function makeDb(){
     return h+'<button class="sec" data-act="aedit" data-id="'+esc(id)+'">Schließen</button></div></div>';
   }
   function curPwHtml(id){return '<p class="msg" style="margin-top:0">Passwörter werden aus Sicherheitsgründen nicht mehr gespeichert und angezeigt. Wenn jemand sein Passwort vergessen hat, unten ein neues vergeben.</p>'}
-  function peditHtml(id){return '<div class="card" style="margin:0 0 8px;background:var(--bg)">'+curPwHtml(id)+'<p class="msg">PayPal.me-Name:</p><div class="row"><input type="text" id="pePay" maxlength="60" autocapitalize="off" spellcheck="false" value="'+esc(S.pePay)+'"></div><p class="msg" style="margin-top:12px">Name:</p><div class="row"><input type="text" id="peName" maxlength="40" value="'+esc(S.peName)+'"></div><p class="msg" style="margin-top:12px">Neues Passwort (leer lassen = bisheriges Passwort bleibt):</p><div class="row"><input type="text" id="pePw" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" value="'+esc(S.pePw)+'"></div><label style="display:'+(id==="admin"?"none":"flex")+';gap:8px;align-items:center;margin-top:12px;cursor:pointer"><input type="checkbox" id="peDraw"'+(S.peDraw?" checked":"")+' style="width:20px;height:20px"> Admin-Rechte (sieht und darf alles wie der Admin)</label><div class="row" style="margin-top:12px"><button data-act="psave" data-id="'+esc(id)+'">Speichern</button><button class="sec" data-act="pedit" data-id="'+esc(id)+'">Abbrechen</button>'+(id==="admin"?"":'<button class="del" data-act="rm" data-id="'+esc(id)+'" style="margin-left:auto">Spieler entfernen</button>')+'</div></div>'}
+  function peditHtml(id){var pvw=S.players.filter(function(x){return x.id===id})[0];return '<div class="card" style="margin:0 0 8px;background:var(--bg)">'+curPwHtml(id)+(pvw?'<p class="msg">Darstellung auf allen Geräten von '+esc(pvw.name)+':</p>'+viewSeg("pview",VIEWN[pvw.view]?pvw.view:"normal",id):"")+'<p class="msg">PayPal.me-Name:</p><div class="row"><input type="text" id="pePay" maxlength="60" autocapitalize="off" spellcheck="false" value="'+esc(S.pePay)+'"></div><p class="msg" style="margin-top:12px">Name:</p><div class="row"><input type="text" id="peName" maxlength="40" value="'+esc(S.peName)+'"></div><p class="msg" style="margin-top:12px">Neues Passwort (leer lassen = bisheriges Passwort bleibt):</p><div class="row"><input type="text" id="pePw" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" value="'+esc(S.pePw)+'"></div><label style="display:'+(id==="admin"?"none":"flex")+';gap:8px;align-items:center;margin-top:12px;cursor:pointer"><input type="checkbox" id="peDraw"'+(S.peDraw?" checked":"")+' style="width:20px;height:20px"> Admin-Rechte (sieht und darf alles wie der Admin)</label><div class="row" style="margin-top:12px"><button data-act="psave" data-id="'+esc(id)+'">Speichern</button><button class="sec" data-act="pedit" data-id="'+esc(id)+'">Abbrechen</button>'+(id==="admin"?"":'<button class="del" data-act="rm" data-id="'+esc(id)+'" style="margin-left:auto">Spieler entfernen</button>')+'</div></div>'}
   function ymd(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
   function freeSaturdays(){
     var used={};S.rdraws.forEach(function(d){if(d.date)used[d.date]=1});
@@ -919,10 +992,17 @@ function makeDb(){
       +'<label class="dsw" style="padding:6px 0 0"><input type="checkbox" id="newAdm"'+(S.npAdm?" checked":"")+'> Admin-Rechte</label>'
       +'<div class="row" style="margin-top:16px"><button data-act="add">Spieler anlegen</button><button class="sec" data-act="newpclose">Abbrechen</button></div></div>';
   }
+  // ---------- Darstellung (Normal / Groß / Einfach) – je Spieler gespeichert, zusätzlich auf dem Gerät ----------
+  var VIEWN={normal:"Normal",big:"Groß",simple:"Einfach"};
+  function lsView(){try{return localStorage.getItem("lbview")||""}catch(e){return ""}}
+  function curView(){var p=S.sess?meP():null,v=(p&&p.view)||lsView();return VIEWN[v]?v:"normal"}
+  function applyView(){var v=curView();if(document.documentElement.getAttribute("data-view")!==v)document.documentElement.setAttribute("data-view",v)}
+  function viewSeg(act,cur,id){return '<div class="seg vseg">'+Object.keys(VIEWN).map(function(k){return '<button class="'+(k===cur?"on":"sec")+'" data-act="'+act+'" data-v="'+k+'"'+(id?' data-id="'+esc(id)+'"':"")+">"+VIEWN[k]+"</button>"}).join("")+"</div>"}
+  function viewCard(){return '<div class="card"><h2>Darstellung</h2><p class="msg" style="margin-top:0"><b>Groß:</b> größere Schrift, Zahlen und Knöpfe. <b>Einfach:</b> zusätzlich nur das Wichtigste – dein Stand, die Spieler und die Ziehungen.</p>'+viewSeg("setview",curView())+"</div>"}
   function profMe(){return meP()||(S.sess&&S.sess.role==="admin"?ADMINP:null)}
   function profileHtml(){
     var me=profMe();if(!me)return "";
-    var h='<div class="card"><h2>Name</h2><div class="row" style="flex-wrap:nowrap"><input type="text" id="prName" maxlength="40" value="'+esc(S.prName)+'" style="flex:1;min-width:0"><button data-act="prname">Speichern</button></div></div>';
+    var h=viewCard()+'<div class="card"><h2>Name</h2><div class="row" style="flex-wrap:nowrap"><input type="text" id="prName" maxlength="40" value="'+esc(S.prName)+'" style="flex:1;min-width:0"><button data-act="prname">Speichern</button></div></div>';
     h+='<div class="card"><h2>PayPal</h2><p class="msg" style="margin-top:0">Damit andere dir Gewinne direkt per PayPal schicken können. Trag dazu deinen PayPal.me-Namen ein (z. B. „MaxMuster“ aus paypal.me/MaxMuster).</p><input type="text" id="prPay" maxlength="60" autocapitalize="off" spellcheck="false" placeholder="PayPal.me-Name" value="'+esc(S.prPay)+'" style="width:100%"><div class="row" style="margin-top:10px"><button data-act="prpay">Speichern</button></div><p class="msg" style="margin:8px 0 0;font-size:.8rem">Hinweis: Was du hier einträgst, können alle Mitspieler sehen.</p></div>';
     h+=settingsHtml();
     return h;
@@ -1140,7 +1220,8 @@ function makeDb(){
     var h='<table class="ovt">';
     ins.forEach(function(p){
       var nn=tipOf(p.id).numbers;
-      if(all||(me&&p.id===me.id))h+='<tr class="'+pc(hits(nn,dr))+'"><td class="nm">'+ostat(p.id)+'<span class="nmt">'+esc(p.name)+"</span>"+"</td><td>"+nums(nn.slice().sort(function(a,b){return a-b}),dr)+"</td></tr>";
+      var isMe=me&&p.id===me.id;
+      if(all||isMe)h+='<tr class="'+pc(hits(nn,dr))+(isMe?" me":"")+'"><td class="nm">'+ostat(p.id)+'<span class="nmt">'+esc(p.name)+(isMe?' <span class="du">(du)</span>':"")+"</span>"+"</td><td>"+nums(nn.slice().sort(function(a,b){return a-b}),dr)+"</td></tr>";
       else h+='<tr><td class="nm">'+ostat(p.id)+'<span class="nmt">'+esc(p.name)+"</span>"+'</td><td><span class="msg">✓ dabei · Zahlen noch verdeckt</span></td></tr>';
     });
     rest.forEach(function(p){
@@ -1155,7 +1236,8 @@ function makeDb(){
     var r=vd.results.slice().sort(function(a,b){return hits(b.numbers,vd.numbers)-hits(a.numbers,vd.numbers)||String(a.name).localeCompare(String(b.name),"de")});
     var pc=placeCls(r.map(function(x){return hits(x.numbers,dr)}));
     var h='<table class="ovt">';
-    r.forEach(function(x){h+='<tr class="'+pc(hits(x.numbers,dr))+'"><td class="nm">'+ostat(x.id)+'<span class="nmt">'+esc(x.name)+"</span>"+"</td><td>"+nums(x.numbers.slice().sort(function(a,b){return a-b}),dr)+"</td></tr>"});
+    var am=profMe(),amid=am?am.id:null;
+    r.forEach(function(x){var isMe=amid&&x.id===amid;h+='<tr class="'+pc(hits(x.numbers,dr))+(isMe?" me":"")+'"><td class="nm">'+ostat(x.id)+'<span class="nmt">'+esc(x.name)+(isMe?' <span class="du">(du)</span>':"")+"</span>"+"</td><td>"+nums(x.numbers.slice().sort(function(a,b){return a-b}),dr)+"</td></tr>"});
     return h+"</table>";
   }
   // ---------- Archiv: alle abgeschlossenen Runden auf einen Blick ----------
@@ -1325,6 +1407,20 @@ function makeDb(){
     });
     return h+"</div>";
   }
+  // ---------- Dein Stand: eigene Zahlen groß, Treffer und Platz auf einen Blick ----------
+  function myStandHtml(me,ins){
+    if(!me||!S.active||!joined(me.id))return "";
+    var nn=tipOf(me.id).numbers.slice().sort(function(a,b){return a-b}),dr=S.drawn,h1=hits(nn,dr);
+    var h='<div class="card mystand"><h2>'+(locked()?"Dein Stand":"Deine Zahlen")+"</h2>";
+    h+='<div class="mybig">'+nums(nn,locked()&&dr.length?dr:null)+"</div>";
+    if(locked()&&dr.length){
+      var better=ins.filter(function(p){return hits(tipOf(p.id).numbers,dr)>h1}).length,place=better+1;
+      var rest=PICK-h1;
+      h+='<div class="mysum"><div><b>'+h1+'</b><span>von '+PICK+" Treffern</span></div><div><b>"+place+".</b><span>Platz von "+ins.length+"</span></div><div><b>"+rest+"</b><span>"+(rest===1?"fehlt":"fehlen")+" bis Bingo</span></div></div>";
+    }else if(locked())h+='<p class="msg">Noch keine Ziehung – am Samstag geht es los.</p>';
+    else h+='<p class="msg">Du bist dabei. Ändern kannst du deine Zahlen'+(S.deadline?" bis "+fmt(S.deadline):"")+" unter „Meine Zahlen“.</p>";
+    return h+"</div>";
+  }
   function sdShort(x){var q=x.split("-");return q[2]+"."+q[1]+"."+q[0].slice(2)}
   function overviewHtml(me){
     var all=locked(),ins=allP().filter(function(p){return joined(p.id)});
@@ -1332,6 +1428,7 @@ function makeDb(){
     var h=rejoinHtml(me);
     if(S.ended)h+='<div class="card"><b class="rtitle">'+esc(rname(S.round))+'</b><p class="msg" style="margin:4px 0 0">Die Runde ist beendet, Änderungen sind nicht mehr möglich.</p></div>';
     else if(S.deadline)h+='<div class="card"><b class="rtitle">'+esc(rname(S.round))+'</b><p class="msg" style="margin:4px 0 0">'+(locked()?"Spielbeginn war "+fmt(S.deadline)+", Tipps sind gesperrt.":"Tippen und Ändern möglich bis "+fmt(S.deadline))+"</p></div>";
+    h+=myStandHtml(me||profMe(),ins);
     var preS=S.active&&!locked(),allN=allP().length;
     h+='<div class="card"><h2>'+(preS?"Spieler ("+ins.length+" von "+allN+" dabei)":"Spieler in dieser Runde ("+ins.length+")")+"</h2>";
     if(!all)h+='<p class="msg">Die Zahlen der anderen sind ab Spielbeginn sichtbar.</p>';
@@ -1403,7 +1500,7 @@ function makeDb(){
   }
   function render(force){
     if(!force&&(typing()||S.sliding)){S.pendingRender=true;return}
-    S.pendingRender=false;
+    S.pendingRender=false;applyView();
     fixDeadline();autoCarry();if(db)fixRoundNames();
     var app=document.getElementById("app"),sub=document.getElementById("sub");
     if(!db){
@@ -1458,7 +1555,7 @@ function makeDb(){
         h+='<div id="arctbl">'+arcTable(vd,S.tlArc==null?null:ka)+"</div>";
         if(vl.length>=1)h+=tlHtml("tlra",vl,ka);
       }
-      h+="</div>"+'<div class="card"><h2>Ziehungen</h2>'+(S.lottoSrc&&S.lottoSrc.length?'<p class="msg" style="margin-top:-6px;font-size:.8rem">Unter dem Datum: wie viele Quellen (LOTTO Bayern, LOTTO Hessen, LOTTO.de) dieselben Zahlen melden, z. B. ✓ 3/3.</p>':"")+drawsListHtml(vd.draws&&vd.draws.length?vd.draws:(vd.numbers.length?[{date:null,numbers:vd.numbers}]:[]),false)+"</div>"+gridHtml(false,vd.numbers);
+      h+="</div>"+'<div class="card"><h2>Ziehungen</h2>'+(S.lottoSrc&&S.lottoSrc.length?'<p class="msg srcnote" style="margin-top:-6px;font-size:.8rem">Unter dem Datum: wie viele Quellen (LOTTO Bayern, LOTTO Hessen, LOTTO.de) dieselben Zahlen melden, z. B. ✓ 3/3.</p>':"")+drawsListHtml(vd.draws&&vd.draws.length?vd.draws:(vd.numbers.length?[{date:null,numbers:vd.numbers}]:[]),false)+"</div>"+gridHtml(false,vd.numbers);
       }
     }else{
       var none='<div class="card"><h2>Keine laufende Runde</h2><p class="msg">Zurzeit läuft keine Runde.'+(isAdmin()?"":" Sobald eine neue Runde gestartet wird, kannst du tippen.")+"</p></div>";
@@ -1476,7 +1573,7 @@ function makeDb(){
         }).join("");
       }
       var newCard=impCard()+newForm(),startCard=newCard;
-      var ov=overviewHtml(me)+'<div class="card"><h2>Ziehungen</h2>'+(S.lottoSrc&&S.lottoSrc.length?'<p class="msg" style="margin-top:-6px;font-size:.8rem">Unter dem Datum: wie viele Quellen (LOTTO Bayern, LOTTO Hessen, LOTTO.de) dieselben Zahlen melden, z. B. ✓ 3/3.</p>':"")+(isAdmin()&&S.active&&!S.ended?drawsListHtml(S.rdraws,true)+'<div class="row" style="margin-top:10px"><button class="sec" data-act="lottonow"'+(S.importing?" disabled":"")+'>'+(S.importing?"Frage Quellen ab …":"↻ Zahlen abrufen")+'</button></div>'+(function(){var sg=drawSugHtml(),mb=freeSaturdays().length?'<div class="row"><button class="sec admbtn" data-act="manopen">✎ Manuell eintragen</button></div>':"";return sg||mb?'<div class="admbox">'+sg+mb+"</div>":""})():drawsListHtml(S.rdraws,false)+(S.active&&!S.ended&&!pendingDraw()?'<div class="row" style="margin-top:10px;align-items:center"><button class="sec" data-act="pendcheck"'+(S.checking?" disabled":"")+'>'+(S.checking?"Frage Quellen ab …":"↻ Zahlen abrufen")+'</button>'+(!S.checking&&S.checkFlash&&Date.now()-S.checkFlash<4000?'<span class="chk ok">'+(S.checkAdded?"✓ Neue Zahlen übernommen":"✓ Abgefragt – keine neuen Zahlen")+"</span>":"")+'</div>':""))+"</div>"+gridHtml(false);
+      var ov=overviewHtml(me)+'<div class="card"><h2>Ziehungen</h2>'+(S.lottoSrc&&S.lottoSrc.length?'<p class="msg srcnote" style="margin-top:-6px;font-size:.8rem">Unter dem Datum: wie viele Quellen (LOTTO Bayern, LOTTO Hessen, LOTTO.de) dieselben Zahlen melden, z. B. ✓ 3/3.</p>':"")+(isAdmin()&&S.active&&!S.ended?drawsListHtml(S.rdraws,true)+'<div class="row" style="margin-top:10px"><button class="sec" data-act="lottonow"'+(S.importing?" disabled":"")+'>'+(S.importing?"Frage Quellen ab …":"↻ Zahlen abrufen")+'</button></div>'+(function(){var sg=drawSugHtml(),mb=freeSaturdays().length?'<div class="row"><button class="sec admbtn" data-act="manopen">✎ Manuell eintragen</button></div>':"";return sg||mb?'<div class="admbox">'+sg+mb+"</div>":""})():drawsListHtml(S.rdraws,false)+(S.active&&!S.ended&&!pendingDraw()?'<div class="row" style="margin-top:10px;align-items:center"><button class="sec" data-act="pendcheck"'+(S.checking?" disabled":"")+'>'+(S.checking?"Frage Quellen ab …":"↻ Zahlen abrufen")+'</button>'+(!S.checking&&S.checkFlash&&Date.now()-S.checkFlash<4000?'<span class="chk ok">'+(S.checkAdded?"✓ Neue Zahlen übernommen":"✓ Abgefragt – keine neuen Zahlen")+"</span>":"")+'</div>':""))+"</div>"+gridHtml(false);
       function drawPage(){
         var tm=function(t){return t?new Date(t*1000).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+" Uhr":"–"};
         var ai='<div class="card"><h2>Automatischer Abruf</h2>';
@@ -1496,7 +1593,7 @@ function makeDb(){
         ai+='<div class="row"><button class="sec" data-act="lottonow"'+(S.importing?" disabled":"")+'>'+(S.importing?"Rufe ab …":"Jetzt abrufen")+'</button><button class="'+(S.manOpen?"":"sec")+'" data-act="manopen">'+"Manuelle Eingabe"+'</button></div></div>';
         var hasSug=(S.lottoOpen||[]).some(function(d){return freeSaturdays().indexOf(d)>-1});
         return S.active&&!S.ended?ai+drawPage0():drawPage0()}
-      function drawPage0(){return S.active?(S.ended?'<div class="card"><p class="msg">Die Runde ist beendet. Ziehungen können erst wieder eingetragen werden, wenn die Runde wieder gestartet ist.</p></div>':'<div class="card"><h2>Ziehungen</h2>'+(S.lottoSrc&&S.lottoSrc.length?'<p class="msg" style="margin-top:-6px;font-size:.8rem">Unter dem Datum: wie viele Quellen (LOTTO Bayern, LOTTO Hessen, LOTTO.de) dieselben Zahlen melden, z. B. ✓ 3/3.</p>':"")+drawsListHtml(S.rdraws,true)+"</div>"):none}
+      function drawPage0(){return S.active?(S.ended?'<div class="card"><p class="msg">Die Runde ist beendet. Ziehungen können erst wieder eingetragen werden, wenn die Runde wieder gestartet ist.</p></div>':'<div class="card"><h2>Ziehungen</h2>'+(S.lottoSrc&&S.lottoSrc.length?'<p class="msg srcnote" style="margin-top:-6px;font-size:.8rem">Unter dem Datum: wie viele Quellen (LOTTO Bayern, LOTTO Hessen, LOTTO.de) dieselben Zahlen melden, z. B. ✓ 3/3.</p>':"")+drawsListHtml(S.rdraws,true)+"</div>"):none}
       if(isAdmin()){
         var ad=adminHtml(),T=(S.tab==="tipp"||S.tab==="runde")?"start":S.tab,adm=(T==="spieler"||T==="runden"),av=me||ADMINP;
         function btn(k,l,on){return '<button class="'+(on?"":"sec")+'" data-act="tab" data-t="'+k+'">'+l+"</button>"}
@@ -1691,6 +1788,16 @@ function makeDb(){
       }).then(function(){render(true);return note("Dein Name ist jetzt „"+nn+"“. Melde dich künftig mit diesem Namen und deinem bisherigen Passwort an.")}).catch(fail);
       return;
     }
+    if(a==="setview"){
+      var vv=b.dataset.v,pv=meP();if(!VIEWN[vv])return;
+      try{localStorage.setItem("lbview",vv)}catch(e){}
+      if(pv&&pv.view!==vv)db.doc("players/"+pv.id).update({view:vv}).catch(fail);
+      render(true);return;
+    }
+    if(a==="pview"&&isAdmin()){
+      var pvid=b.dataset.id,pvv=b.dataset.v;if(!VIEWN[pvv]||!pvid)return;
+      db.doc("players/"+pvid).update({view:pvv}).then(function(){render(true)}).catch(fail);return;
+    }
     if(a==="logout"){ping(true);setSess(null);return}
     if(a==="potedit"&&isAdmin()&&db){
       var er=+b.dataset.r,cur0=potE(er),isC=S.active&&er===S.round;
@@ -1786,6 +1893,7 @@ function makeDb(){
     if(a==="vback"){S.view=null;S.vtab="ueb";if(S.fromArch){S.tab="arch";S.ptab="arch"}S.fromArch=false;render(true);return}
     if(a==="ptab"){S.numsOpen=false;S.pushOpen=false;S.badgeOpen=false;S.profileOpen=false;S.ptab=b.dataset.t;S.cpOld=S.cpNew=S.cpNew2="";render();return}
     if(a==="viewround"){S.view=+b.dataset.r;S.tab="start";render();return}
+    if(a==="loginbig"){var lv=lsView();try{localStorage.setItem("lbview",lv==="big"||lv==="simple"?"normal":"big")}catch(e){}render(true);return}
     if(a==="login"){
       var nm=S.ln.trim(),low=nm.toLowerCase();if(!nm||!S.lpw){S.err="Bitte Name und Passwort eingeben.";render();return}
       // Prüfung auf dem Server (die Passwort-Hashes werden nicht mehr an die Seite geschickt)
