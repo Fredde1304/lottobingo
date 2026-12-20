@@ -418,8 +418,10 @@ html body .nums b{flex:0 0 var(--ball) !important;width:var(--ball) !important;m
 </main>
 <script>
 // Datenanbindung an api.php auf dem eigenen Webspace (ersetzt die Claude-Datenbank).
+// Anmeldung (Schlüssel) für alle Anfragen an api.php – wird von der Seite gesetzt
+var LB_AUTH=null;
 function makeDb(){
-  var API="api.php",data={},sig="",subs=[];
+  var API="api.php",data={},sig="",subs=[],etag="";
   function clone(v){return v===undefined?undefined:JSON.parse(JSON.stringify(v))}
   function col(n){return (data&&data[n])||{}}
   function snapCol(n,order){
@@ -429,11 +431,17 @@ function makeDb(){
   }
   function snapDoc(p){var q=p.split("/"),v=col(q[0])[q[1]];return{exists:v!==undefined,data:function(){return clone(v)}}}
   function load(){
-    return fetch(API,{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("Server antwortet mit Fehler "+r.status);return r.json()}).then(function(d){
+    var h={},tk=LB_AUTH&&LB_AUTH.token?LB_AUTH.token:"";
+    if(tk)h["X-LB-Token"]=tk;
+    // nur neu laden, wenn sich seit dem letzten Abruf etwas geändert hat (Server antwortet sonst mit 304)
+    if(etag&&etag.indexOf(tk+"|")===0)h["If-None-Match"]=etag.slice(tk.length+1);
+    return fetch(API,{cache:"no-store",headers:h}).then(function(r){if(r.status===304)return null;if(!r.ok)throw new Error("Server antwortet mit Fehler "+r.status);var et=r.headers.get("ETag");etag=et?tk+"|"+et:"";return r.json()}).then(function(d){
+      if(d===null)return;
       var s=JSON.stringify(d);if(s!==sig){sig=s;data=(d&&typeof d==="object"&&!Array.isArray(d))?d:{};subs.forEach(function(f){f()})}
     });
   }
   function send(o){
+    if(LB_AUTH&&!o.auth)o=Object.assign({auth:{role:LB_AUTH.role,id:LB_AUTH.id,token:LB_AUTH.token}},o);
     return fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(o)}).then(function(r){
       return r.json().catch(function(){return{}}).then(function(j){
         if(!r.ok||!j.ok)throw new Error(j.error||("Server antwortet mit Fehler "+r.status));
@@ -467,6 +475,7 @@ function makeDb(){
   var db=null,timer=null,ADMINP={id:"admin",name:"Fredde"},dbErr="";
   function allP(){return [ADMINP].concat(S.players)}
   try{S.sess=JSON.parse(localStorage.getItem("sess")||"null")}catch(e){}
+  LB_AUTH=S.sess;
   S.asPlayer=false;try{sessionStorage.removeItem("asPlayer")}catch(e){}
   S.tab="start";S.ptab="ueb";S.view=null;
   // nur nach "Herunterziehen zum Aktualisieren" den vorherigen Reiter wiederherstellen (einmalig)
@@ -512,7 +521,7 @@ function makeDb(){
   function nextSunday19(){var d=new Date();d.setHours(19,25,0,0);while(d.getDay()!==6||d.getTime()<=Date.now())d.setDate(d.getDate()+1);return d.getTime()}
   function sha(t){return crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("")})}
   function phash(name,pw){return sha("tg2:"+name.trim().toLowerCase()+":"+pw)}
-  function setSess(v){S.sess=v;S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.pushOpen=false;S.badgeOpen=false;S.manOpen=false;document.body.classList.remove("modalopen");S.tab="start";S.ptab="ueb";S.view=null;S.newOpen=false;S.editRound=null;S.pedit=null;S.aedit=null;S.redit=null;S.asPlayer=false;try{sessionStorage.removeItem("asPlayer")}catch(e){}if(v)setTimeout(function(){ping()},0);S.apw=null;S.pwl=null;S.cpOpen=false;S.cpOld=S.cpNew=S.cpNew2="";S.aedit=null;S.asel=[];S.redit=null;S.err="";S.choosing=false;S.picking=false;S.sel=[];try{if(v)localStorage.setItem("sess",JSON.stringify(v));else localStorage.removeItem("sess")}catch(e){}render()}
+  function setSess(v){S.sess=v;LB_AUTH=v;S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.pushOpen=false;S.badgeOpen=false;S.manOpen=false;document.body.classList.remove("modalopen");S.tab="start";S.ptab="ueb";S.view=null;S.newOpen=false;S.editRound=null;S.pedit=null;S.aedit=null;S.redit=null;S.asPlayer=false;try{sessionStorage.removeItem("asPlayer")}catch(e){}if(v)setTimeout(function(){ping()},0);S.apw=null;S.pwl=null;S.cpOpen=false;S.cpOld=S.cpNew=S.cpNew2="";S.aedit=null;S.asel=[];S.redit=null;S.err="";S.choosing=false;S.picking=false;S.sel=[];try{if(v)localStorage.setItem("sess",JSON.stringify(v));else localStorage.removeItem("sess")}catch(e){}render()}
   function saveRound(patch){var o=Object.assign({n:S.round,deadline:S.deadline,draws:S.rdraws,active:S.active,ended:S.ended},S.rE?{e:S.rE}:{},patch);return db.doc("config/round").set(o)}
   function setNames(n,name){var m=Object.assign({},S.names);m[n]=name;return db.doc("config/names").set({m:m})}
   function dlg(o){return new Promise(function(res){if(document.getElementById("dlgW")){res(o.input?null:false);return}var w=document.createElement("div");w.id="dlgW";w.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50";w.innerHTML='<div class="card" style="max-width:420px;width:100%;margin:0"><p>'+esc(o.msg)+"</p>"+(o.input?'<input type="'+(o.pw?"password":"text")+'" id="dlgIn" value="'+esc(o.def||"")+'">':"")+'<div class="row" style="margin-top:12px"><button id="dlgOk">'+(o.ok||"OK")+"</button>"+(o.cancel?'<button class="sec" id="dlgNo">'+(o.no||"Abbrechen")+'</button>':"")+"</div></div>";document.body.appendChild(w);var inp=w.querySelector("#dlgIn");if(inp){inp.focus();inp.onkeydown=function(e){if(e.key==="Enter")w.querySelector("#dlgOk").click()}}function done(v){w.remove();res(v)}w.querySelector("#dlgOk").onclick=function(){done(o.input?inp.value:true)};var n=w.querySelector("#dlgNo");if(n)n.onclick=function(){done(o.input?null:false)}})}
@@ -520,8 +529,8 @@ function makeDb(){
   function fail(e){note("Das hat nicht geklappt: "+((e&&e.message)||e))}
   function post(o){return fetch("api.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(o)}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok||!j.ok){var er=new Error(j.error||("Server antwortet mit Fehler "+r.status));er.status=r.status;throw er}return j})})}
   function myId(){return S.sess?(S.sess.role==="admin"?"admin":S.sess.id):null}
-  function ping(off){var id=myId();if(!id)return Promise.resolve();return post({op:"ping",id:id,off:!!off}).catch(function(){})}
-  function pingOff(){var id=myId();if(!id)return;var body=JSON.stringify({op:"ping",id:id,off:true});try{if(navigator.sendBeacon&&navigator.sendBeacon("api.php",new Blob([body],{type:"text/plain"})))return}catch(e){}try{fetch("api.php",{method:"POST",headers:{"Content-Type":"application/json"},body:body,keepalive:true})}catch(e){}}
+  function ping(off){var id=myId();if(!id)return Promise.resolve();return post({op:"ping",id:id,token:(S.sess&&S.sess.token)||"",off:!!off}).catch(function(){})}
+  function pingOff(){var id=myId();if(!id)return;var body=JSON.stringify({op:"ping",id:id,token:(S.sess&&S.sess.token)||"",off:true});try{if(navigator.sendBeacon&&navigator.sendBeacon("api.php",new Blob([body],{type:"text/plain"})))return}catch(e){}try{fetch("api.php",{method:"POST",headers:{"Content-Type":"application/json"},body:body,keepalive:true})}catch(e){}}
   var ICONS={chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',badge:'<circle cx="12" cy="15" r="6"/><path d="M8.5 10.2 6 3h4l2 4.5L14 3h4l-2.5 7.2"/><path d="m12 12.5.9 1.8 2 .3-1.4 1.4.3 2-1.8-.9-1.8.9.3-2-1.4-1.4 2-.3z"/>',home:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>',arch:'<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9"/><path d="M10 13h4"/>',nums:'<path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',bell:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 14.5c2.5.5 4 2.5 4 5.5"/>',rounds:'<path d="M20 12a8 8 0 0 1-14.5 4.6"/><path d="M4 12A8 8 0 0 1 18.5 7.4"/><path d="M19 3v4.5h-4.5"/><path d="M5 21v-4.5h4.5"/>',money:'<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9h.01M18 15h.01"/>',logout:'<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 16l-4-4 4-4"/><path d="M6 12h10"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/>'};
   function ic(n){return '<span class="ict ic-'+n+'"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[n]||"")+"</svg></span>"}
   // Mitteilungs-Status: zuletzt bekannten Stand sofort zeigen (aus dem Gerätespeicher), im Hintergrund aktualisieren
@@ -546,7 +555,7 @@ function makeDb(){
   }
   function saveToken(id,tok){if(S.sess&&myId()===id){S.sess.token=tok;try{localStorage.setItem("sess",JSON.stringify(S.sess))}catch(e){}}}
   function fetchToken(id,pw){return post({op:"login",id:id,pw:pw}).then(function(j){saveToken(id,j.token);return j.token})}
-  function loadPw(){if(!isAdmin()||S.pwLoading)return;S.pwLoading=true;adminPost({op:"pwlist"}).then(function(j){S.pwErr=null;var n=j.pw||{};if(JSON.stringify(n)!==JSON.stringify(S.pwl)){S.pwl=n;render()}}).catch(function(e){if(e&&e.message!=="abgebrochen"){S.pwErr=e.message;render()}}).then(function(){S.pwLoading=false})}
+  function loadPw(){return;if(!isAdmin()||S.pwLoading)return;S.pwLoading=true;adminPost({op:"pwlist"}).then(function(j){S.pwErr=null;var n=j.pw||{};if(JSON.stringify(n)!==JSON.stringify(S.pwl)){S.pwl=n;render()}}).catch(function(e){if(e&&e.message!=="abgebrochen"){S.pwErr=e.message;render()}}).then(function(){S.pwLoading=false})}
   function getAuth(){
     if(!S.sess)return Promise.reject(new Error("Nicht angemeldet."));
     var pl=S.sess.role==="player",id=myId(),base=pl?{role:"player",id:id}:{role:"admin"};
@@ -775,7 +784,7 @@ function makeDb(){
     if(joined(id))h+='<button class="del" data-act="aclear" data-id="'+esc(id)+'">Zahlen entfernen</button>';
     return h+'<button class="sec" data-act="aedit" data-id="'+esc(id)+'">Schließen</button></div></div>';
   }
-  function curPwHtml(id){return '<p class="msg" style="margin-top:0">Aktuelles Passwort: '+(!S.pwl?(S.pwErr?"konnte nicht geladen werden ("+esc(S.pwErr)+")":"wird geladen …"):(S.pwl[id]!=null?'<b style="font-family:ui-monospace,monospace;color:var(--tx)">'+esc(S.pwl[id])+'</b>':"unbekannt – unten neu setzen"))+"</p>"}
+  function curPwHtml(id){return '<p class="msg" style="margin-top:0">Passwörter werden aus Sicherheitsgründen nicht mehr gespeichert und angezeigt. Wenn jemand sein Passwort vergessen hat, unten ein neues vergeben.</p>'}
   function peditHtml(id){return '<div class="card" style="margin:0 0 8px;background:var(--bg)">'+curPwHtml(id)+'<p class="msg">PayPal.me-Name:</p><div class="row"><input type="text" id="pePay" maxlength="60" autocapitalize="off" spellcheck="false" value="'+esc(S.pePay)+'"></div><p class="msg" style="margin-top:12px">Name:</p><div class="row"><input type="text" id="peName" maxlength="40" value="'+esc(S.peName)+'"></div><p class="msg" style="margin-top:12px">Neues Passwort (leer lassen = bisheriges Passwort bleibt):</p><div class="row"><input type="text" id="pePw" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" value="'+esc(S.pePw)+'"></div><label style="display:'+(id==="admin"?"none":"flex")+';gap:8px;align-items:center;margin-top:12px;cursor:pointer"><input type="checkbox" id="peDraw"'+(S.peDraw?" checked":"")+' style="width:20px;height:20px"> Admin-Rechte (sieht und darf alles wie der Admin)</label><div class="row" style="margin-top:12px"><button data-act="psave" data-id="'+esc(id)+'">Speichern</button><button class="sec" data-act="pedit" data-id="'+esc(id)+'">Abbrechen</button>'+(id==="admin"?"":'<button class="del" data-act="rm" data-id="'+esc(id)+'" style="margin-left:auto">Spieler entfernen</button>')+'</div></div>'}
   function ymd(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
   function freeSaturdays(){
@@ -1673,6 +1682,7 @@ function makeDb(){
       if(nn===pme.name){note("Der Name ist unverändert.");return}
       if((pid!=="admin"&&low===ADMIN)||S.players.some(function(x){return x.id!==pid&&x.name.trim().toLowerCase()===low})){note("Diesen Namen gibt es schon.");return}
       (pid==="admin"?db.doc("config/admin").set({name:nn,ph:HASH,paypal:ADMINP.paypal||"",ppmail:ADMINP.ppmail||""}):db.doc("players/"+pid).update({name:nn})).then(function(){
+        if(!realAdmin())return; // bei Spielern erledigt das der Server
         var m0=function(x){return x.id===pid||(!x.id&&x.name&&x.name.trim().toLowerCase()===oldLow)};
         return S.draws.filter(function(d){return d.results.some(m0)}).reduce(function(q,d){
           var res=d.results.map(function(x){return m0(x)?Object.assign({},x,{id:pid,name:nn}):x});
@@ -1778,10 +1788,13 @@ function makeDb(){
     if(a==="viewround"){S.view=+b.dataset.r;S.tab="start";render();return}
     if(a==="login"){
       var nm=S.ln.trim(),low=nm.toLowerCase();if(!nm||!S.lpw){S.err="Bitte Name und Passwort eingeben.";render();return}
-      if(low===ADMIN){sha("tg1:"+S.lpw).then(function(x){if(x===HASH){var pw0=S.lpw;S.lpw="";setSess({role:"admin"});S.apw=pw0;fetchToken("admin",pw0).catch(function(){})}else{S.err="Name oder Passwort ist falsch.";render()}});return}
-      var p0=S.players.filter(function(p){return p.name.trim().toLowerCase()===low})[0];
-      if(!p0||!p0.ph){S.err="Name oder Passwort ist falsch.";render();return}
-      phash(p0.hn||p0.name,S.lpw).then(function(x){if(x===p0.ph){var lp=S.lpw;S.lpw="";setSess({role:"player",id:p0.id});post({op:"login",id:p0.id,pw:lp}).then(function(j){if(S.sess&&S.sess.id===p0.id){S.sess.token=j.token;try{localStorage.setItem("sess",JSON.stringify(S.sess))}catch(e){}}}).catch(function(){})}else{S.err="Name oder Passwort ist falsch.";render()}});
+      // Prüfung auf dem Server (die Passwort-Hashes werden nicht mehr an die Seite geschickt)
+      var lpw0=S.lpw;S.err="";
+      post({op:"login",name:nm,pw:lpw0}).then(function(j){
+        var ss=j.role==="admin"?{role:"admin",token:j.token}:{role:"player",id:j.id,token:j.token};
+        LB_AUTH=ss;
+        return (db?db.reload():Promise.resolve()).then(function(){S.lpw="";setSess(ss);if(ss.role==="admin")S.apw=lpw0});
+      }).catch(function(e){LB_AUTH=S.sess;S.err=e&&e.status===403?"Name oder Passwort ist falsch.":"Anmeldung fehlgeschlagen: "+((e&&e.message)||e);render()});
       return;
     }
     if(!db)return;
@@ -1825,8 +1838,7 @@ function makeDb(){
     }
     if(a==="pwshow"){
       if(!isAdmin())return;
-      if(S.pwl){S.pwl=null;render();return}
-      adminPost({op:"pwlist"}).then(function(j){S.pwl=j.pw||{};render()}).catch(function(e){if(e&&e.message==="abgebrochen")return;fail(e)});
+      note("Passwörter werden aus Sicherheitsgründen nicht mehr gespeichert und angezeigt. Du kannst beim Spieler unter „Bearbeiten“ ein neues Passwort vergeben.");
       return;
     }
     if(a==="aedit"||a==="anum"||a==="aold"||a==="aclr"||a==="asave"||a==="aclear"){
@@ -1874,7 +1886,7 @@ function makeDb(){
       var p=S.players.filter(function(x){return x.id===id})[0];if(!p)return;
       dlg({msg:"Neues Passwort für "+p.name+":",input:true,cancel:true,ok:"Speichern"}).then(function(np){
         if(!np)return;
-        return phash(p.name,np).then(function(h){return db.doc("players/"+id).update({ph:h,hn:p.name})}).then(function(){return note("Passwort für "+p.name+" gespeichert.")});
+        return setPwAdmin(id,np).then(function(){return note("Passwort für "+p.name+" gespeichert.")});
       }).catch(fail);
     }else if(a==="pedit"){
       var pe=id==="admin"?ADMINP:S.players.filter(function(x){return x.id===id})[0];if(!pe)return;
