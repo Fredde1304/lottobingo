@@ -36,6 +36,90 @@ function fail($code, $msg) {
     exit;
 }
 
+// ---- Anmeldung, Schlüssel (Tokens) und Passwörter ----
+define('LB_ADMIN_DEFAULT', '9e94eecac93dbbd7dff7af2ccc539c4dfa6b4678d4387917e2be18aa52e6328c');
+define('LB_TOKEN_IDLE', 90 * 86400);   // Anmeldung läuft ab, wenn sie 90 Tage nicht benutzt wurde
+function lb_low($t) { $t = trim((string)$t); return function_exists('mb_strtolower') ? mb_strtolower($t, 'UTF-8') : strtolower($t); }
+function lb_tokens_load($dir) { $f = $dir . '/tokens.json'; $t = file_exists($f) ? json_decode((string)@file_get_contents($f), true) : null; return is_array($t) ? $t : []; }
+function lb_tokens_save($dir, $toks) { @file_put_contents($dir . '/tokens.json', json_encode($toks), LOCK_EX); }
+// Passwort prüfen. Neu: sicherer Hash (ph2, password_hash). Der alte Hash (ph) bleibt erhalten,
+// damit ein Zurücksetzen auf die alte Version weiter funktioniert. ph2 gilt nur, solange ph unverändert ist.
+function lb_pw_ok($db, $id, $pw) {
+    if (!is_string($pw) || $pw === '' || !is_object($db)) return false;
+    if ($id === 'admin') {
+        $a = (isset($db->config->admin) && is_object($db->config->admin)) ? $db->config->admin : new stdClass();
+        $ph = (isset($a->ph) && is_string($a->ph)) ? $a->ph : LB_ADMIN_DEFAULT;
+        if (isset($a->ph2, $a->ph2src) && $a->ph2src === $ph) return password_verify($pw, $a->ph2);
+        return hash_equals($ph, hash('sha256', 'tg1:' . $pw));
+    }
+    if (!is_string($id) || !isset($db->players->$id) || !is_object($db->players->$id)) return false;
+    $p = $db->players->$id;
+    if (!isset($p->ph) || !is_string($p->ph)) return false;
+    if (isset($p->ph2, $p->ph2src) && $p->ph2src === $p->ph) return password_verify($pw, $p->ph2);
+    $hn = isset($p->hn) ? $p->hn : $p->name;
+    return hash_equals($p->ph, hash('sha256', 'tg2:' . lb_low($hn) . ':' . $pw));
+}
+// nach erfolgreicher Anmeldung: sicheren Hash ergänzen, falls er fehlt oder veraltet ist
+function lb_pw_upgrade($db, $id, $pw) {
+    if ($id === 'admin') {
+        if (!isset($db->config) || !is_object($db->config)) $db->config = new stdClass();
+        if (!isset($db->config->admin) || !is_object($db->config->admin)) $db->config->admin = (object)['name' => 'Fredde'];
+        $o = $db->config->admin; $ph = (isset($o->ph) && is_string($o->ph)) ? $o->ph : LB_ADMIN_DEFAULT;
+        if (!isset($o->ph)) $o->ph = $ph;
+    } else { $o = $db->players->$id; $ph = $o->ph; }
+    if (isset($o->ph2, $o->ph2src) && $o->ph2src === $ph) return false;
+    $o->ph2 = password_hash($pw, PASSWORD_DEFAULT); $o->ph2src = $ph;
+    return true;
+}
+// neues Passwort setzen (alter und neuer Hash, damit beide Versionen der Seite damit klarkommen)
+function lb_pw_set($db, $id, $new) {
+    if ($id === 'admin') {
+        if (!isset($db->config) || !is_object($db->config)) $db->config = new stdClass();
+        if (!isset($db->config->admin) || !is_object($db->config->admin)) $db->config->admin = (object)['name' => 'Fredde'];
+        $o = $db->config->admin; $o->ph = hash('sha256', 'tg1:' . $new);
+    } else {
+        $o = $db->players->$id; $o->ph = hash('sha256', 'tg2:' . lb_low($o->name) . ':' . $new); $o->hn = $o->name;
+    }
+    $o->ph2 = password_hash($new, PASSWORD_DEFAULT); $o->ph2src = $o->ph;
+}
+// Wer fragt an? Liefert ['id' => 'admin' | Spieler-ID, 'admin' => bool] oder null.
+// Erkennt den Schlüssel (Token); ältere Sitzungen dürfen sich noch per Passwort ausweisen.
+function lb_whoami($dir, $db, $auth) {
+    if (!is_object($auth)) return null;
+    $id = null;
+    $tok = isset($auth->token) ? (string)$auth->token : '';
+    if ($tok !== '') {
+        $toks = lb_tokens_load($dir);
+        if (isset($toks[$tok]['id'])) {
+            $u = isset($toks[$tok]['u']) ? (int)$toks[$tok]['u'] : time();   // ältere Schlüssel: Zählung beginnt jetzt
+            if (time() - $u > LB_TOKEN_IDLE) { unset($toks[$tok]); lb_tokens_save($dir, $toks); }
+            else {
+                $tid = (string)$toks[$tok]['id'];
+                $claim = (isset($auth->role) && $auth->role === 'admin') ? 'admin' : (isset($auth->id) ? (string)$auth->id : $tid);
+                if ($claim === $tid) {
+                    $id = $tid;
+                    if (!isset($toks[$tok]['u']) || time() - $u > 86400) { $toks[$tok]['u'] = time(); lb_tokens_save($dir, $toks); }
+                }
+            }
+        }
+    }
+    if ($id === null && isset($auth->pw) && is_string($auth->pw) && $auth->pw !== '') {
+        $cid = (isset($auth->role) && $auth->role === 'admin') ? 'admin' : (isset($auth->id) ? (string)$auth->id : '');
+        if ($cid !== '' && lb_pw_ok($db, $cid, $auth->pw)) $id = $cid;
+    }
+    if ($id === null) return null;
+    if ($id === 'admin') return ['id' => 'admin', 'admin' => true];
+    if (!is_object($db) || !isset($db->players->$id) || !is_object($db->players->$id)) return null;
+    return ['id' => $id, 'admin' => isset($db->players->$id->isAdmin) && $db->players->$id->isAdmin === true];
+}
+// Daten für die Seite: ohne Passwort-Hashes
+function lb_public($db) {
+    if (!is_object($db)) return new stdClass();
+    if (isset($db->players) && is_object($db->players)) foreach ($db->players as $p) if (is_object($p)) unset($p->ph, $p->ph2, $p->ph2src, $p->hn);
+    if (isset($db->config->admin) && is_object($db->config->admin)) unset($db->config->admin->ph, $db->config->admin->ph2, $db->config->admin->ph2src);
+    return $db;
+}
+
 if (!is_dir($dir) && !@mkdir($dir, 0755, true)) fail(500, 'Ordner "data" konnte nicht angelegt werden.');
 if (!file_exists($dir . '/.htaccess')) {
     @file_put_contents($dir . '/.htaccess',
@@ -52,7 +136,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && !$cron) {
     $raw = stream_get_contents($fp);
     flock($fp, LOCK_UN);
     fclose($fp);
-    echo ($raw !== false && trim($raw) !== '') ? $raw : '{}';
+    $db = ($raw !== false && trim($raw) !== '') ? json_decode($raw) : null;
+    // Daten nur für angemeldete Spieler (Schlüssel im Kopf "X-LB-Token"); sonst leer -> Anmeldeseite
+    $gtok = isset($_SERVER['HTTP_X_LB_TOKEN']) ? (string)$_SERVER['HTTP_X_LB_TOKEN'] : '';
+    if ($gtok === '' || !lb_whoami($dir, $db, (object)['token' => $gtok])) { echo '{}'; exit; }
+    $outj = json_encode(lb_public($db), JSON_UNESCAPED_UNICODE);
+    // unverändert seit dem letzten Abruf? Dann nur "304" statt aller Daten schicken
+    $etag = '"' . md5($outj) . '"';
+    header('ETag: ' . $etag);
+    if (isset($_SERVER['HTTP_IF_NONE_MATCH']) && trim($_SERVER['HTTP_IF_NONE_MATCH']) === $etag) { http_response_code(304); exit; }
+    echo $outj;
     exit;
 }
 
@@ -109,31 +202,9 @@ if ($in->op === 'pushcount') {
 if ($in->op === 'pushlist') {
     // nur für Admins: wer hat auf wie vielen Geräten Mitteilungen an
     fclose($fp);
-    $auth = isset($in->auth) && is_object($in->auth) ? $in->auth : new stdClass();
-    $toks = file_exists($dir . '/tokens.json') ? json_decode((string)@file_get_contents($dir . '/tokens.json'), true) : [];
-    $atok = isset($auth->token) ? (string)$auth->token : '';
-    $tid = ($atok !== '' && is_array($toks) && isset($toks[$atok]['id'])) ? (string)$toks[$atok]['id'] : '';
-    $ok = false;
-    if ($tid === 'admin' && isset($auth->role) && $auth->role === 'admin') $ok = true;
-    elseif ($tid !== '' && isset($auth->id) && (string)$auth->id === $tid) {
-        $sdb = json_decode((string)@file_get_contents($file));
-        if (is_object($sdb) && isset($sdb->players->$tid->isAdmin) && $sdb->players->$tid->isAdmin === true) $ok = true;
-    }
-    if (!$ok && isset($auth->pw) && is_string($auth->pw) && $auth->pw !== '') {
-        // Anmeldung per Passwort (ältere Sitzungen ohne Schlüssel)
-        $sdb = isset($sdb) ? $sdb : json_decode((string)@file_get_contents($file));
-        if (isset($auth->role) && $auth->role === 'admin') {
-            $h = (is_object($sdb) && isset($sdb->config->admin->ph) && is_string($sdb->config->admin->ph)) ? $sdb->config->admin->ph : '9e94eecac93dbbd7dff7af2ccc539c4dfa6b4678d4387917e2be18aa52e6328c';
-            $ok = hash_equals($h, hash('sha256', 'tg1:' . $auth->pw));
-        } elseif (isset($auth->id)) {
-            $pid = (string)$auth->id;
-            if (is_object($sdb) && isset($sdb->players->$pid->ph) && isset($sdb->players->$pid->isAdmin) && $sdb->players->$pid->isAdmin === true) {
-                $pp = $sdb->players->$pid; $hn = isset($pp->hn) ? $pp->hn : $pp->name;
-                $low = function_exists('mb_strtolower') ? mb_strtolower(trim((string)$hn), 'UTF-8') : strtolower(trim((string)$hn));
-                $ok = hash_equals((string)$pp->ph, hash('sha256', 'tg2:' . $low . ':' . $auth->pw));
-            }
-        }
-    }
+    $sdb = json_decode((string)@file_get_contents($file));
+    $pme = lb_whoami($dir, $sdb, isset($in->auth) ? $in->auth : null);
+    $ok = $pme && $pme['admin'];
     if (!$ok) fail(403, 'Keine Admin-Berechtigung.');
     $res = [];
     foreach (lbp_load($dir) as $x) {
@@ -432,6 +503,9 @@ if ($in->op === 'ping' || $in->op === 'online') {
     if ($in->op === 'ping') {
         $id = isset($in->id) ? (string)$in->id : '';
         if (!preg_match('/^[A-Za-z0-9_-]{1,64}$/', $id)) { flock($h, LOCK_UN); fail(400, 'Ungültige ID.'); }
+        // nur den eigenen Status melden: Schlüssel muss zur ID passen
+        $ptoks = lb_tokens_load($dir); $ptok = isset($in->token) ? (string)$in->token : '';
+        if ($ptok === '' || !isset($ptoks[$ptok]['id']) || (string)$ptoks[$ptok]['id'] !== $id) { flock($h, LOCK_UN); fclose($h); fail(403, 'Nicht angemeldet.'); }
         $on[$id] = ['t' => time(), 'off' => !empty($in->off)];
         ftruncate($h, 0); rewind($h); fwrite($h, json_encode($on)); fflush($h);
     }
@@ -440,104 +514,74 @@ if ($in->op === 'ping' || $in->op === 'online') {
     exit;
 }
 
-// ---- Passwörter: werden getrennt in data/passwords.json gespeichert und nur an den Admin herausgegeben ----
+// ---- Anmeldung und Passwörter ----
+// Passwörter werden nicht mehr im Klartext gespeichert. Eine vorhandene data/passwords.json bleibt
+// unangetastet liegen (für ein Zurücksetzen auf die alte Version) und wird nicht mehr ausgeliefert.
 if ($in->op === 'setpw' || $in->op === 'pwlist' || $in->op === 'login' || $in->op === 'setadmin') {
-    $tokfile = $dir . '/tokens.json';
-    $pwfile = $dir . '/passwords.json';
-    $ADMIN_DEFAULT = '9e94eecac93dbbd7dff7af2ccc539c4dfa6b4678d4387917e2be18aa52e6328c';
-    $low = function ($t) { $t = trim((string)$t); return function_exists('mb_strtolower') ? mb_strtolower($t, 'UTF-8') : strtolower($t); };
-    $adminOk = function ($db, $pw) use ($ADMIN_DEFAULT) {
-        $h = (isset($db->config->admin->ph) && is_string($db->config->admin->ph)) ? $db->config->admin->ph : $ADMIN_DEFAULT;
-        return is_string($pw) && $pw !== '' && hash_equals($h, hash('sha256', 'tg1:' . $pw));
-    };
-    $playerOk = function ($db, $id, $pw) use ($low) {
-        if (!is_string($id) || !isset($db->players->$id) || !is_string($pw)) return false;
-        $p = $db->players->$id;
-        if (!isset($p->ph)) return false;
-        $hn = isset($p->hn) ? $p->hn : $p->name;
-        return hash_equals((string)$p->ph, hash('sha256', 'tg2:' . $low($hn) . ':' . $pw));
-    };
-    $auth = isset($in->auth) && is_object($in->auth) ? $in->auth : new stdClass();
-    $arole = isset($auth->role) ? $auth->role : '';
-    $apw = isset($auth->pw) ? (string)$auth->pw : '';
-
     flock($fp, LOCK_EX);
     $raw = stream_get_contents($fp);
     $db = ($raw !== false && trim($raw) !== '') ? json_decode($raw) : new stdClass();
     if (!is_object($db)) $db = new stdClass();
-    $pws = file_exists($pwfile) ? json_decode((string)@file_get_contents($pwfile)) : null;
-    if (!is_object($pws)) $pws = new stdClass();
-    $isAdmin = ($arole === 'admin' && $adminOk($db, $apw));
-    $toks = file_exists($tokfile) ? json_decode((string)@file_get_contents($tokfile), true) : null;
-    if (!is_array($toks)) $toks = [];
+    $save = function () use ($fp, $db, $raw, $dir) {
+        if ($raw !== false && trim($raw) !== '') @file_put_contents($dir . '/store.bak.json', $raw);
+        ftruncate($fp, 0); rewind($fp); fwrite($fp, json_encode($db, JSON_UNESCAPED_UNICODE)); fflush($fp);
+    };
+    $done = function ($res) use ($fp) { flock($fp, LOCK_UN); fclose($fp); echo json_encode($res, JSON_UNESCAPED_UNICODE); exit; };
+    $deny = function ($code, $msg) use ($fp) { flock($fp, LOCK_UN); fclose($fp); fail($code, $msg); };
 
     if ($in->op === 'login') {
-        $id = isset($in->id) ? (string)$in->id : '';
+        // Anmeldung per Name (neu) oder per ID (ältere Seite / Passwortabfrage)
         $lpw = isset($in->pw) ? (string)$in->pw : '';
-        $ok = ($id === 'admin') ? $adminOk($db, $lpw) : $playerOk($db, $id, $lpw);
-        if (!$ok) { flock($fp, LOCK_UN); fail(403, 'Name oder Passwort ist falsch.'); }
+        $id = isset($in->id) ? (string)$in->id : '';
+        if ($id === '' && isset($in->name)) {
+            $nm = lb_low($in->name);
+            $an = (isset($db->config->admin->name) && is_string($db->config->admin->name)) ? $db->config->admin->name : 'Fredde';
+            if ($nm !== '' && $nm === lb_low($an)) $id = 'admin';
+            elseif ($nm !== '' && isset($db->players) && is_object($db->players)) foreach ($db->players as $pid => $p) if (is_object($p) && isset($p->name) && lb_low($p->name) === $nm) { $id = (string)$pid; break; }
+        }
+        if ($id === '' || !lb_pw_ok($db, $id, $lpw)) { usleep(700000); $deny(403, 'Name oder Passwort ist falsch.'); }
+        if (lb_pw_upgrade($db, $id, $lpw)) $save();
+        $toks = lb_tokens_load($dir);
+        // abgelaufene Schlüssel aufräumen
+        foreach ($toks as $k => $x) { $u = isset($x['u']) ? (int)$x['u'] : (isset($x['t']) ? (int)$x['t'] : 0); if (isset($x['u']) && time() - $u > LB_TOKEN_IDLE) unset($toks[$k]); }
         $tok = bin2hex(random_bytes(24));
-        $toks[$tok] = ['id' => $id, 't' => time()];
+        $toks[$tok] = ['id' => $id, 't' => time(), 'u' => time()];
         if (count($toks) > 300) { uasort($toks, function ($a, $b) { return $b['t'] - $a['t']; }); $toks = array_slice($toks, 0, 300, true); }
-        @file_put_contents($tokfile, json_encode($toks), LOCK_EX);
-        flock($fp, LOCK_UN); fclose($fp);
-        echo json_encode(['ok' => true, 'token' => $tok]);
-        exit;
+        lb_tokens_save($dir, $toks);
+        $done(['ok' => true, 'token' => $tok, 'id' => $id, 'role' => $id === 'admin' ? 'admin' : 'player']);
     }
-    $atok = isset($auth->token) ? (string)$auth->token : '';
-    $tokOk = function ($id) use ($toks, $atok) { return $atok !== '' && isset($toks[$atok]['id']) && $toks[$atok]['id'] === $id; };
-    if (!$isAdmin && $arole === 'admin' && $tokOk('admin')) $isAdmin = true;
-    // Spieler mit Admin-Rechten (angemeldet per Schlüssel oder eigenem Passwort)
-    if (!$isAdmin && $arole === 'player' && isset($auth->id)) {
-        $aid = (string)$auth->id;
-        if (isset($db->players->$aid->isAdmin) && $db->players->$aid->isAdmin === true && ($tokOk($aid) || $playerOk($db, $aid, $apw))) $isAdmin = true;
-    }
+
+    $me = lb_whoami($dir, $db, isset($in->auth) ? $in->auth : null);
+    $isAdmin = $me && $me['admin'];
 
     if ($in->op === 'setadmin') {
         $id = isset($in->id) ? (string)$in->id : '';
-        if (!$isAdmin) { flock($fp, LOCK_UN); fail(403, 'Keine Admin-Berechtigung.'); }
-        if (!preg_match('/^[A-Za-z0-9_-]{1,64}$/', $id) || !isset($db->players->$id)) { flock($fp, LOCK_UN); fail(404, 'Spieler nicht gefunden.'); }
+        if (!$isAdmin) $deny(403, 'Keine Admin-Berechtigung.');
+        if (!preg_match('/^[A-Za-z0-9_-]{1,64}$/', $id) || !isset($db->players->$id)) $deny(404, 'Spieler nicht gefunden.');
         $db->players->$id->isAdmin = !empty($in->val);
-        $out = json_encode($db, JSON_UNESCAPED_UNICODE);
-        @file_put_contents($dir . '/store.bak.json', $raw);
-        ftruncate($fp, 0); rewind($fp); fwrite($fp, $out); fflush($fp);
-        flock($fp, LOCK_UN); fclose($fp);
-        echo json_encode(['ok' => true]);
-        exit;
+        $save();
+        $done(['ok' => true]);
     }
 
     if ($in->op === 'pwlist') {
-        flock($fp, LOCK_UN); fclose($fp);
-        if (!$isAdmin) fail(403, 'Keine Admin-Berechtigung (Passwort falsch?).');
-        echo json_encode(['ok' => true, 'pw' => $pws], JSON_UNESCAPED_UNICODE);
-        exit;
+        if (!$isAdmin) $deny(403, 'Keine Admin-Berechtigung (Passwort falsch?).');
+        // Passwörter werden nicht mehr angezeigt – nur neu vergeben
+        $done(['ok' => true, 'pw' => new stdClass(), 'hidden' => true]);
     }
 
     // setpw
     $id = isset($in->id) ? (string)$in->id : '';
     $new = isset($in->newpw) ? (string)$in->newpw : '';
-    if ($new === '' || strlen($new) > 100) { flock($fp, LOCK_UN); fail(400, 'Bitte ein neues Passwort eingeben.'); }
+    if ($new === '' || strlen($new) > 100) $deny(400, 'Bitte ein neues Passwort eingeben.');
     if ($id === 'admin') {
-        if (!$isAdmin) { flock($fp, LOCK_UN); fail(403, 'Das bisherige Admin-Passwort ist falsch.'); }
-        if (!isset($db->config) || !is_object($db->config)) $db->config = new stdClass();
-        if (!isset($db->config->admin) || !is_object($db->config->admin)) $db->config->admin = (object)['name' => 'Fredde'];
-        $db->config->admin->ph = hash('sha256', 'tg1:' . $new);
+        if (!$me || $me['id'] !== 'admin') $deny(403, 'Das bisherige Admin-Passwort ist falsch.');
     } else {
-        if (!preg_match('/^[A-Za-z0-9_-]{1,64}$/', $id) || !isset($db->players->$id)) { flock($fp, LOCK_UN); fail(404, 'Spieler nicht gefunden.'); }
-        $self = ($arole === 'player' && isset($auth->id) && (string)$auth->id === $id && ($tokOk($id) || $playerOk($db, $id, $apw)));
-        if (!$isAdmin && !$self) { flock($fp, LOCK_UN); fail(403, $arole === 'player' ? 'Bitte einmal ab- und wieder anmelden und es dann erneut versuchen.' : 'Admin-Passwort ist falsch.'); }
-        $p = $db->players->$id;
-        $p->ph = hash('sha256', 'tg2:' . $low($p->name) . ':' . $new);
-        $p->hn = $p->name;
+        if (!preg_match('/^[A-Za-z0-9_-]{1,64}$/', $id) || !isset($db->players->$id) || !is_object($db->players->$id)) $deny(404, 'Spieler nicht gefunden.');
+        if (!$isAdmin && !($me && $me['id'] === $id)) $deny(403, 'Bitte einmal ab- und wieder anmelden und es dann erneut versuchen.');
     }
-    $pws->$id = $new;
-    $out = json_encode($db, JSON_UNESCAPED_UNICODE);
-    if ($raw !== false && trim($raw) !== '') @file_put_contents($dir . '/store.bak.json', $raw);
-    ftruncate($fp, 0); rewind($fp); fwrite($fp, $out); fflush($fp);
-    if (@file_put_contents($pwfile, json_encode($pws, JSON_UNESCAPED_UNICODE), LOCK_EX) === false) { flock($fp, LOCK_UN); fail(500, 'Passwortdatei konnte nicht gespeichert werden.'); }
-    flock($fp, LOCK_UN); fclose($fp);
-    echo json_encode(['ok' => true]);
-    exit;
+    lb_pw_set($db, $id, $new);
+    $save();
+    $done(['ok' => true]);
 }
 
 if (!isset($in->path)) fail(400, 'Ungültige Anfrage.');
@@ -556,25 +600,83 @@ if (!is_object($db)) $db = new stdClass();
 if (!isset($db->$col) || !is_object($db->$col)) $db->$col = new stdClass();
 
 $op = $in->op;
+// Wer darf was? Ohne gültige Anmeldung darf niemand etwas ändern.
+$me = lb_whoami($dir, $db, isset($in->auth) ? $in->auth : null);
+if (!$me) fail(403, 'Bitte einmal ab- und wieder anmelden und es dann erneut versuchen.');
+$isAdmin = $me['admin'];
 // Geschützte Felder: Passwort-Hashes und Admin-Rechte lassen sich nur über setpw/setadmin ändern
 $protect = function ($old, $new) use ($col, $id) {
     if (!is_object($new)) return $new;
     if ($col === 'players') {
-        unset($new->isAdmin);
+        unset($new->isAdmin, $new->ph2, $new->ph2src);
         if (is_object($old)) {
             unset($new->ph, $new->hn);
-            if (isset($old->ph)) $new->ph = $old->ph;
+            foreach (['ph', 'ph2', 'ph2src', 'isAdmin'] as $f) if (isset($old->$f)) $new->$f = $old->$f;
             $new->hn = isset($old->hn) ? $old->hn : (isset($old->name) ? $old->name : null);
-            if (isset($old->isAdmin)) $new->isAdmin = $old->isAdmin;
         }
     } elseif ($col === 'config' && $id === 'admin') {
-        unset($new->ph);
-        if (is_object($old) && isset($old->ph)) $new->ph = $old->ph;
+        unset($new->ph, $new->ph2, $new->ph2src);
+        if (is_object($old)) foreach (['ph', 'ph2', 'ph2src'] as $f) if (isset($old->$f)) $new->$f = $old->$f;
     }
     return $new;
 };
 $data = isset($in->data) ? $in->data : null;
 $roundOld = ($col === 'config' && $id === 'round' && isset($db->config->round)) ? json_decode(json_encode($db->config->round)) : null;
+$renameFrom = null;
+
+if (!$isAdmin) {
+    // Normale Spieler: nur der eigene Tipp, das eigene Profil und das Abhaken von Zahlungen an sich selbst
+    $no = function () { fail(403, 'Das darf nur der Admin.'); };
+    $old = ($id !== null && isset($db->$col->$id) && is_object($db->$col->$id)) ? $db->$col->$id : null;
+    if ($col === 'tips' && $id === $me['id'] && in_array($op, ['set', 'update', 'delete'], true)) {
+        if ($op !== 'delete' && !is_object($data)) fail(400, 'Daten fehlen.');
+        $new = null;
+        if ($op === 'set') $new = $data;
+        elseif ($op === 'update') { $new = $old ? clone $old : new stdClass(); foreach ($data as $k => $v) $new->$k = $v; }
+        $okList = function ($v, $max) { if (!is_array($v) || count($v) > $max) return false; $s = []; foreach ($v as $n) { if (is_string($n) && ctype_digit($n)) $n = (int)$n; if (!is_int($n) || $n < 1 || $n > 49 || isset($s[$n])) return false; $s[$n] = 1; } return true; };
+        if ($new && ((isset($new->numbers) && !$okList($new->numbers, 10)) || (isset($new->prev) && !$okList($new->prev, 10)))) fail(400, 'Ungültige Zahlen.');
+        // Nach Spielbeginn bleiben die Zahlen der laufenden Runde fest
+        $rc = (isset($db->config->round) && is_object($db->config->round)) ? $db->config->round : null;
+        if ($rc && (!isset($rc->active) || $rc->active !== false)) {
+            $rn = isset($rc->n) ? (int)$rc->n : 1;
+            $lock = !empty($rc->ended) || (!empty($rc->deadline) && time() * 1000 > (float)$rc->deadline);
+            $inOld = $old && isset($old->round) && (int)$old->round === $rn;
+            $inNew = $new && isset($new->round) && (int)$new->round === $rn;
+            $same = $old && $new && isset($old->numbers, $new->numbers) && json_encode($old->numbers) === json_encode($new->numbers);
+            if ($lock && (($inOld && !$inNew) || ($inNew && (!$inOld || !$same)))) fail(403, 'Die Runde hat schon begonnen – deine Zahlen können jetzt nicht mehr geändert werden.');
+        }
+    } elseif ($col === 'players' && $id === $me['id'] && $op === 'update' && $old) {
+        if (!is_object($data)) fail(400, 'Daten fehlen.');
+        // nur diese Angaben darf ein Spieler selbst ändern
+        $f = new stdClass();
+        foreach (['name', 'paypal', 'ppmail', 'notify', 'nmail'] as $k) if (property_exists($data, $k)) $f->$k = $data->$k;
+        $data = $f;
+        if (isset($data->name)) {
+            $nn = trim((string)$data->name);
+            if ($nn === '' || strlen($nn) > 120) fail(400, 'Bitte einen gültigen Namen eingeben.');
+            $an = (isset($db->config->admin->name) && is_string($db->config->admin->name)) ? $db->config->admin->name : 'Fredde';
+            if (lb_low($nn) === lb_low($an)) fail(409, 'Diesen Namen gibt es schon.');
+            foreach ($db->players as $pid => $p) if ((string)$pid !== $id && is_object($p) && isset($p->name) && lb_low($p->name) === lb_low($nn)) fail(409, 'Diesen Namen gibt es schon.');
+            $data->name = $nn;
+            if (isset($old->name) && $old->name !== $nn) $renameFrom = (string)$old->name;
+        }
+    } elseif ($col === 'config' && $id === 'paid' && $op === 'set') {
+        if (!is_object($data) || !isset($data->m) || !is_object($data->m)) fail(400, 'Daten fehlen.');
+        // Spieler dürfen nur Zahlungen abhaken, die an sie selbst gehen (Schlüssel "von>an:Betrag")
+        $a = ($old && isset($old->m)) ? json_decode(json_encode($old->m), true) : [];
+        $b = json_decode(json_encode($data->m), true);
+        if (!is_array($a)) $a = [];
+        if (!is_array($b)) $b = [];
+        foreach (array_unique(array_merge(array_keys($a), array_keys($b))) as $rk) {
+            $x = isset($a[$rk]) && is_array($a[$rk]) ? $a[$rk] : []; $y = isset($b[$rk]) && is_array($b[$rk]) ? $b[$rk] : [];
+            foreach (array_unique(array_merge(array_keys($x), array_keys($y))) as $k) {
+                $vx = isset($x[$k]) ? $x[$k] : null; $vy = isset($y[$k]) ? $y[$k] : null;
+                if ($vx === $vy) continue;
+                if (!preg_match('/^[^>]*>([A-Za-z0-9_-]+):\d+(\|f)?$/', (string)$k, $km) || $km[1] !== $me['id']) $no();
+            }
+        }
+    } else $no();
+}
 
 if ($op === 'add') {
     if (!is_object($data)) fail(400, 'Daten fehlen.');
@@ -596,6 +698,15 @@ if ($op === 'add') {
     unset($db->$col->$id);
 } else {
     fail(400, 'Unbekannte Aktion.');
+}
+
+// Spieler hat sich selbst umbenannt: Namen auch in den abgeschlossenen Runden nachziehen
+if ($renameFrom !== null && isset($db->draws) && is_object($db->draws)) {
+    $ol = lb_low($renameFrom); $nn = $db->players->$id->name;
+    foreach ($db->draws as $d) {
+        if (!is_object($d) || !isset($d->results) || !is_array($d->results)) continue;
+        foreach ($d->results as $x) if (is_object($x) && ((isset($x->id) && (string)$x->id === $id) || (empty($x->id) && isset($x->name) && lb_low($x->name) === $ol))) { $x->id = $id; $x->name = $nn; }
+    }
 }
 
 $out = json_encode($db, JSON_UNESCAPED_UNICODE);
