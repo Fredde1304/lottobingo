@@ -668,7 +668,7 @@ if (!$isAdmin) {
         }
     } elseif ($col === 'config' && $id === 'paid' && $op === 'set') {
         if (!is_object($data) || !isset($data->m) || !is_object($data->m)) fail(400, 'Daten fehlen.');
-        // Spieler dürfen nur Zahlungen abhaken, die an sie selbst gehen (Schlüssel "von>an:Betrag")
+        // Spieler dürfen nur Zahlungen abhaken, an denen sie selbst beteiligt sind – als Zahler oder Empfänger (Schlüssel "von>an:Betrag")
         $a = ($old && isset($old->m)) ? json_decode(json_encode($old->m), true) : [];
         $b = json_decode(json_encode($data->m), true);
         if (!is_array($a)) $a = [];
@@ -678,7 +678,7 @@ if (!$isAdmin) {
             foreach (array_unique(array_merge(array_keys($x), array_keys($y))) as $k) {
                 $vx = isset($x[$k]) ? $x[$k] : null; $vy = isset($y[$k]) ? $y[$k] : null;
                 if ($vx === $vy) continue;
-                if (!preg_match('/^[^>]*>([A-Za-z0-9_-]+):\d+(\|f)?$/', (string)$k, $km) || $km[1] !== $me['id']) $no();
+                if (!preg_match('/^([A-Za-z0-9_-]*)>([A-Za-z0-9_-]+):\d+(\|f)?$/', (string)$k, $km) || ($km[1] !== $me['id'] && $km[2] !== $me['id'])) $no();
             }
         }
     } else $no();

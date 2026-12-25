@@ -1066,8 +1066,8 @@ function makeDb(){
       var meta=done?"✓ bezahlt"+(when?" am "+when:"")+(who?" · von "+esc(who):""):"";
       var cb='<label class="zchk" title="'+(done?"Haken entfernen":"Als bezahlt markieren")+'"><input type="checkbox" aria-label="bezahlt" data-paid="'+esc(k)+'" data-r="'+round+'"'+(ctl?"":' data-to="'+esc(mid)+'"')+(done?" checked":"")+"></label>";
       var r='<div class="zr'+(done?" done":"")+(mine?" mine":"")+'"><div class="zrm"><span class="zrn">'+txt+"</span>"+(meta?'<span class="zrs">'+meta+"</span>":"")+'</div><b class="amt">'+eur(t.a)+"</b>";
-      if(ctl)r+=(man&&!reld?'<button class="trash" data-act="pldel" data-r="'+round+'" data-i="'+t.i+'" title="Zahlung entfernen" aria-label="Zahlung entfernen">✕</button>':"");
-      else if(isCur&&(mine||isAdmin()))r+=cb; // Rundenbereich: abhaken nur in der aktuellen Runde
+      if(ctl)r+=(man&&!reld?'<button class="trash" data-act="pldel" data-r="'+round+'" data-i="'+t.i+'" title="Zahlung entfernen" aria-label="Zahlung entfernen">✕</button>':"")+(reld&&isAdmin()?cb:""); // Admin-Abrechnung: abhaken nach Freigabe
+      else if(reld&&(mine||isAdmin()))r+=cb; // Rundenbereich: abhaken nach Freigabe – auch in schon beendeten Runden
       r+="</div>";
       if(!ctl&&reld&&t.f===mid&&!done)r+=payHtml(t); // PayPal nur im Rundenbereich und nur nach Freigabe, nie in der Admin-Abrechnung
       return r;
@@ -1606,9 +1606,9 @@ function makeDb(){
   document.addEventListener("toggle",function(e){var t=e.target;if(t&&t.classList&&t.classList.contains("bild"))S.bildOpen=t.open;if(t&&t.classList&&t.classList.contains("abrbil"))S.abrbilOpen=t.open;if(t&&t.classList&&t.classList.contains("zpaid")&&t.dataset.zk){S.zOpen=S.zOpen||{};S.zOpen[t.dataset.zk]=t.open}},true);
   document.addEventListener("change",function(e){
     if(e.target.dataset&&e.target.dataset.paid!=null){
-      if(!db||!(isAdmin()||(e.target.dataset.to&&e.target.dataset.to===myId()))){e.target.checked=!e.target.checked;return}
-      if(e.target.dataset.to!=null&&!(S.active&&+e.target.dataset.r===S.round)){e.target.checked=!e.target.checked;return} // Rundenbereich: nur aktuelle Runde
-      if(e.target.dataset.to==null||!S.rel["r"+e.target.dataset.r]){e.target.checked=!e.target.checked;return} // abhaken erst nach Freigabe
+      var adm0=e.target.dataset.to==null; // Haken aus der Admin-Abrechnung
+      if(!db||!(isAdmin()||(!adm0&&e.target.dataset.to===myId()))){e.target.checked=!e.target.checked;return}
+      if(!S.rel["r"+e.target.dataset.r]){e.target.checked=!e.target.checked;return} // abhaken erst nach Freigabe
       var cbx=e.target,on=cbx.checked,rk="r"+cbx.dataset.r,k=cbx.dataset.paid,pm=k.match(/^(.*)>(.*):(\d+)$/);
       cbx.checked=!on;
       var who=pm?pname(pm[1])+" hat "+eur(+pm[3])+" an "+pname(pm[2]):"Diese Zahlung";
