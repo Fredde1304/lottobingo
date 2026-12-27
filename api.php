@@ -23,12 +23,14 @@ if (isset($_GET['paypal'])) {
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
+// Antworten komprimieren (spart Datenverkehr), sofern der Server das nicht schon selbst macht
+if (!ini_get('zlib.output_compression') && function_exists('ob_gzhandler')) ob_start('ob_gzhandler');
 
 $dir  = __DIR__ . '/data';
 $file = $dir . '/store.json';
 $COLS = ['players', 'tips', 'draws', 'config'];
 require_once __DIR__ . '/push.php';
-function lb_finish() { if (function_exists('fastcgi_finish_request')) { @fastcgi_finish_request(); } else { @ob_end_flush(); @flush(); } ignore_user_abort(true); }
+function lb_finish() { while (ob_get_level() > 0) @ob_end_flush(); if (function_exists('fastcgi_finish_request')) { @fastcgi_finish_request(); } else { @flush(); } ignore_user_abort(true); }
 
 function fail($code, $msg) {
     http_response_code($code);
@@ -144,7 +146,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && !$cron) {
     // unverändert seit dem letzten Abruf? Dann nur "304" statt aller Daten schicken
     $etag = '"' . md5($outj) . '"';
     header('ETag: ' . $etag);
-    if (isset($_SERVER['HTTP_IF_NONE_MATCH']) && trim($_SERVER['HTTP_IF_NONE_MATCH']) === $etag) { http_response_code(304); exit; }
+    // Vergleich tolerant: manche Server hängen beim Komprimieren "-gzip" o. Ä. an oder machen ein schwaches W/-ETag daraus
+    $inm = isset($_SERVER['HTTP_IF_NONE_MATCH']) ? (string)$_SERVER['HTTP_IF_NONE_MATCH'] : '';
+    if ($inm !== '' && strpos($inm, md5($outj)) !== false) { while (ob_get_level() > 0) @ob_end_clean(); http_response_code(304); exit; }
     echo $outj;
     exit;
 }
@@ -516,6 +520,7 @@ if ($in->op === 'ping' || $in->op === 'online') {
         ftruncate($h, 0); rewind($h); fwrite($h, json_encode($on)); fflush($h);
     }
     flock($h, LOCK_UN); fclose($h);
+    if ($in->op === 'ping') { echo json_encode(['ok' => true]); exit; }
     echo json_encode(['ok' => true, 'now' => time(), 'online' => (object)$on]);
     exit;
 }

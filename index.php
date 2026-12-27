@@ -1,4 +1,11 @@
-<?php header('Cache-Control: no-cache'); header('Content-Type: text/html; charset=utf-8'); ?>
+<?php
+header('Cache-Control: no-cache'); header('Content-Type: text/html; charset=utf-8');
+// Seite nur neu übertragen, wenn sie sich geändert hat; sonst nutzt der Browser seine Kopie
+$lbTag = '"lb-' . filemtime(__FILE__) . '-' . filesize(__FILE__) . '"';
+header('ETag: ' . $lbTag);
+if (isset($_SERVER['HTTP_IF_NONE_MATCH']) && strpos($_SERVER['HTTP_IF_NONE_MATCH'], trim($lbTag, '"')) !== false) { http_response_code(304); exit; }
+if (!ini_get('zlib.output_compression') && function_exists('ob_gzhandler')) ob_start('ob_gzhandler');
+?>
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -463,7 +470,7 @@ function makeDb(){
     onSnapshot:function(cb){return listen(function(){cb(snapCol(n,order))})}
   }}
   return load().then(function(){
-    setInterval(function(){if(!document.hidden)load().catch(function(){})},4000);
+    setInterval(function(){if(!document.hidden)load().catch(function(){})},5000);
     document.addEventListener("visibilitychange",function(){if(!document.hidden)load().catch(function(){})});
     return{collection:function(n){return colRef(n)},doc:docRef,reload:load};
   });
@@ -2146,7 +2153,7 @@ function makeDb(){
     setInterval(function(){if(!document.hidden)ping()},5000);
     // Lottozahlen werden nicht mehr automatisch abgerufen – nur noch per Knopf „Zahlen abrufen“
     setTimeout(loadSources,1500);setInterval(function(){if(!document.hidden)loadSources()},10*60000);
-    loadOnline();setInterval(function(){if(!document.hidden&&S.sess)loadOnline()},3000);
+    loadOnline();setInterval(function(){if(!document.hidden&&S.sess)loadOnline()},5000);
     setInterval(function(){if(isAdmin()&&!document.hidden&&(S.tab==="spieler")){loadOnline();loadPw();loadPushList()}},10000);
     setTimeout(loadPushList,1200); // schon beim Start laden, nicht erst beim Öffnen der Spielerliste
     document.addEventListener("visibilitychange",function(){if(document.hidden)pingOff();else{ping();if(isAdmin())loadOnline()}});
