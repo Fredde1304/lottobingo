@@ -428,6 +428,7 @@ html body .nums b{flex:0 0 var(--ball) !important;width:var(--ball) !important;m
 // Datenanbindung an api.php auf dem eigenen Webspace (ersetzt die Claude-Datenbank).
 // Anmeldung (Schlüssel) für alle Anfragen an api.php – wird von der Seite gesetzt
 var LB_AUTH=null;
+var LB_EXPIRED=null; // wird aufgerufen, wenn der Server die Anmeldung nicht mehr kennt
 function makeDb(){
   var API="api.php",data={},sig="",subs=[],etag="";
   function clone(v){return v===undefined?undefined:JSON.parse(JSON.stringify(v))}
@@ -443,7 +444,10 @@ function makeDb(){
     if(tk)h["X-LB-Token"]=tk;
     // nur neu laden, wenn sich seit dem letzten Abruf etwas geändert hat (Server antwortet sonst mit 304)
     if(etag&&etag.indexOf(tk+"|")===0)h["If-None-Match"]=etag.slice(tk.length+1);
-    return fetch(API,{cache:"no-store",headers:h}).then(function(r){if(r.status===304)return null;if(!r.ok)throw new Error("Server antwortet mit Fehler "+r.status);var et=r.headers.get("ETag");etag=et?tk+"|"+et:"";return r.json()}).then(function(d){
+    return fetch(API,{cache:"no-store",headers:h}).then(function(r){if(r.status===304)return null;if(!r.ok)throw new Error("Server antwortet mit Fehler "+r.status);var et=r.headers.get("ETag");etag=et?tk+"|"+et:"";var out=r.headers.get("X-LB-Login")==="0";return r.json().then(function(d){
+      // Anmeldung abgelaufen: zurück zur Anmeldeseite (nur, wenn inzwischen keine neue Anmeldung erfolgt ist)
+      if(out&&LB_AUTH&&(LB_AUTH.token||"")===tk&&LB_EXPIRED)LB_EXPIRED();
+      return d})}).then(function(d){
       if(d===null)return;
       var s=JSON.stringify(d);if(s!==sig){sig=s;data=(d&&typeof d==="object"&&!Array.isArray(d))?d:{};subs.forEach(function(f){f()})}
     });
@@ -530,6 +534,7 @@ function makeDb(){
   function sha(t){return crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("")})}
   function phash(name,pw){return sha("tg2:"+name.trim().toLowerCase()+":"+pw)}
   function setSess(v){S.sess=v;LB_AUTH=v;S.menuOpen=false;S.profileOpen=false;S.numsOpen=false;S.pushOpen=false;S.badgeOpen=false;S.manOpen=false;document.body.classList.remove("modalopen");S.tab="start";S.ptab="ueb";S.view=null;S.newOpen=false;S.editRound=null;S.pedit=null;S.aedit=null;S.redit=null;S.asPlayer=false;try{sessionStorage.removeItem("asPlayer")}catch(e){}if(v)setTimeout(function(){ping()},0);S.apw=null;S.pwl=null;S.cpOpen=false;S.cpOld=S.cpNew=S.cpNew2="";S.aedit=null;S.asel=[];S.redit=null;S.err="";S.choosing=false;S.picking=false;S.sel=[];try{if(v)localStorage.setItem("sess",JSON.stringify(v));else localStorage.removeItem("sess")}catch(e){}render()}
+  LB_EXPIRED=function(){if(!S.sess)return;setSess(null);S.err="Du wurdest automatisch abgemeldet. Bitte melde dich neu an.";render()};
   function saveRound(patch){var o=Object.assign({n:S.round,deadline:S.deadline,draws:S.rdraws,active:S.active,ended:S.ended},S.rE?{e:S.rE}:{},patch);return db.doc("config/round").set(o)}
   function setNames(n,name){var m=Object.assign({},S.names);m[n]=name;return db.doc("config/names").set({m:m})}
   function dlg(o){return new Promise(function(res){if(document.getElementById("dlgW")){res(o.input?null:false);return}var w=document.createElement("div");w.id="dlgW";w.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50";w.innerHTML='<div class="card" style="max-width:420px;width:100%;margin:0">'+(o.html||"<p>"+esc(o.msg)+"</p>")+(o.input?'<input type="'+(o.pw?"password":"text")+'" id="dlgIn" value="'+esc(o.def||"")+'">':"")+'<div class="row" style="margin-top:12px"><button id="dlgOk">'+(o.ok||"OK")+"</button>"+(o.cancel?'<button class="sec" id="dlgNo">'+(o.no||"Abbrechen")+'</button>':"")+"</div></div>";document.body.appendChild(w);var inp=w.querySelector("#dlgIn");if(inp){inp.focus();inp.onkeydown=function(e){if(e.key==="Enter")w.querySelector("#dlgOk").click()}}function done(v){w.remove();res(v)}w.querySelector("#dlgOk").onclick=function(){done(o.input?inp.value:true)};var n=w.querySelector("#dlgNo");if(n)n.onclick=function(){done(o.input?null:false)}})}
