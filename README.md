@@ -10,4 +10,4 @@ Der Ordner `data/` (Spieler, Tipps, Passwörter) liegt nur auf dem Server und is
 - Änderungen nur mit gültigem Schlüssel: Spieler dürfen ihren eigenen Tipp, ihr Profil und Zahlungen an sich selbst abhaken – alles andere nur Admins.
 - Passwörter werden auf dem Server geprüft und zusätzlich mit `password_hash` gespeichert (`ph2`). Der alte Hash (`ph`) bleibt, damit ein Zurücksetzen auf die alte Version weiter funktioniert.
 - Klartext-Passwörter werden nicht mehr gespeichert oder angezeigt. Eine alte `data/passwords.json` kann gelöscht werden, sobald alles läuft.
-- Anmeldungen laufen nach 90 Tagen ohne Nutzung ab.
+- Anmeldungen laufen ab, wenn die Seite 14 Tage nicht geöffnet wurde (je nach Uhrzeit bis zu einen Tag später). Jeder Besuch startet die Frist neu.

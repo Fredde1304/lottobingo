@@ -40,10 +40,16 @@ function fail($code, $msg) {
 
 // ---- Anmeldung, Schlüssel (Tokens) und Passwörter ----
 define('LB_ADMIN_DEFAULT', '9e94eecac93dbbd7dff7af2ccc539c4dfa6b4678d4387917e2be18aa52e6328c');
-define('LB_TOKEN_IDLE', 90 * 86400);   // Anmeldung läuft ab, wenn sie 90 Tage nicht benutzt wurde
+define('LB_TOKEN_TOUCH', 86400);      // letzte Nutzung höchstens einmal am Tag speichern
+// Anmeldung läuft ab, wenn die Seite 14 Tage nicht geöffnet wurde. Weil die letzte Nutzung nur einmal am Tag
+// gespeichert wird, kommt dieser eine Tag dazu – so wird niemand vor Ablauf der 14 Tage abgemeldet.
+define('LB_TOKEN_IDLE', 14 * 86400 + LB_TOKEN_TOUCH);
 function lb_low($t) { $t = trim((string)$t); return function_exists('mb_strtolower') ? mb_strtolower($t, 'UTF-8') : strtolower($t); }
 function lb_tokens_load($dir) { $f = $dir . '/tokens.json'; $t = file_exists($f) ? json_decode((string)@file_get_contents($f), true) : null; return is_array($t) ? $t : []; }
-function lb_tokens_save($dir, $toks) { @file_put_contents($dir . '/tokens.json', json_encode($toks), LOCK_EX); }
+function lb_tokens_save($dir, $toks) {   // erst fertig schreiben, dann austauschen: so liest niemand eine halb geschriebene Datei
+    $f = $dir . '/tokens.json'; $tmp = $f . '.' . bin2hex(random_bytes(4)) . '.tmp';
+    if (@file_put_contents($tmp, json_encode($toks)) === false || !@rename($tmp, $f)) @unlink($tmp);
+}
 // Passwort prüfen. Neu: sicherer Hash (ph2, password_hash). Der alte Hash (ph) bleibt erhalten,
 // damit ein Zurücksetzen auf die alte Version weiter funktioniert. ph2 gilt nur, solange ph unverändert ist.
 function lb_pw_ok($db, $id, $pw) {
@@ -100,7 +106,7 @@ function lb_whoami($dir, $db, $auth) {
                 $claim = (isset($auth->role) && $auth->role === 'admin') ? 'admin' : (isset($auth->id) ? (string)$auth->id : $tid);
                 if ($claim === $tid) {
                     $id = $tid;
-                    if (!isset($toks[$tok]['u']) || time() - $u > 86400) { $toks[$tok]['u'] = time(); lb_tokens_save($dir, $toks); }
+                    if (!isset($toks[$tok]['u']) || time() - $u > LB_TOKEN_TOUCH) { $toks[$tok]['u'] = time(); lb_tokens_save($dir, $toks); }
                 }
             }
         }
@@ -141,7 +147,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && !$cron) {
     $db = ($raw !== false && trim($raw) !== '') ? json_decode($raw) : null;
     // Daten nur für angemeldete Spieler (Schlüssel im Kopf "X-LB-Token"); sonst leer -> Anmeldeseite
     $gtok = isset($_SERVER['HTTP_X_LB_TOKEN']) ? (string)$_SERVER['HTTP_X_LB_TOKEN'] : '';
-    if ($gtok === '' || !lb_whoami($dir, $db, (object)['token' => $gtok])) { echo '{}'; exit; }
+    if ($gtok === '' || !lb_whoami($dir, $db, (object)['token' => $gtok])) { header('X-LB-Login: 0'); echo '{}'; exit; }
     $outj = json_encode(lb_public($db), JSON_UNESCAPED_UNICODE);
     // unverändert seit dem letzten Abruf? Dann nur "304" statt aller Daten schicken
     $etag = '"' . md5($outj) . '"';
